@@ -13,6 +13,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "node-fetch": "^3.3.2",
     "vitepress": "^1.6.4"
   }
 }
