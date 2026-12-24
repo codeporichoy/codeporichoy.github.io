@@ -1,4 +1,4 @@
-# ৪১. NumPy ও Pandas
+# ৪২. NumPy ও Pandas
 
 > **এই অধ্যায় শেষে পারবেন:** লাখ লাখ সারির ডেটা পড়তে, পরিষ্কার করতে, আর তা থেকে প্রশ্নের উত্তর বের করতে।
 >
@@ -123,7 +123,7 @@ print(monthly.to_dict())
 {'2026-01': 80.0, '2026-02': 140.0}
 ```
 
-`monthly.plot(kind="bar")` দিলে গ্রাফ (`matplotlib` লাগবে)। দুই টেবিল জোড়া দিতে `sales.merge(products, on="item", how="left")`, SQL-এর JOIN-এর মতোই।
+`monthly.plot(kind="bar")` দিলে গ্রাফ, [পরের অধ্যায়ে](./matplotlib) বিস্তারিত। দুই টেবিল জোড়া দিতে `sales.merge(products, on="item", how="left")`, SQL-এর JOIN-এর মতোই।
 
 ## বলুন তো, আউটপুট কী?
 

@@ -10,6 +10,7 @@
 | "অনেক ফাংশনের আগে-পরে একই কাজ" | [Decorator](./adv-decorators) |
 | "শেষে অবশ্যই বন্ধ বা ফেরত" | [Context manager](./context-managers) |
 | "কতবার এসেছে", "দলে ভাগ" | [collections](./collections) |
+| "সবচেয়ে জরুরিটি আগে", "কোন ধাপে পড়ে" | [heapq ও bisect](./heapq-bisect) |
 | "এই হিসাব test করতে কষ্ট" | [Pure function](./functional) |
 | "এখানে কী পাঠাব?" | [Type hint](./type-hints) |
 
@@ -109,4 +110,10 @@ wrapper-এ `return` নেই। ([Decorator](./adv-decorators))
 
 ::: details উত্তর
 চালানোর সময় hint যাচাই হয় না। ([Type Hint](./type-hints))
+:::
+
+**৬. `bisect_left` ভুল index দিচ্ছে, কোনো error নেই।**
+
+::: details উত্তর
+লিস্টটি সাজানো নয়। আগে `sort()`। ([heapq ও bisect](./heapq-bisect))
 :::

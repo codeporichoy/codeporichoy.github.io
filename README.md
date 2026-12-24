@@ -8,7 +8,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 
 ## 🔥 Features
 
-- 🐍 **Python Book**: 50 chapters in 8 parts, with stories, quizzes, projects and checked code output.
+- 🐍 **Python Book**: 53 chapters in 8 parts, with stories, quizzes, projects and checked code output.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.

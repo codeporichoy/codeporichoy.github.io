@@ -1,4 +1,4 @@
-# ৪০. Database: SQLite ও ORM
+# ৪১. Database: SQLite ও ORM
 
 > **এই অধ্যায় শেষে পারবেন:** Python থেকে ডেটাবেসে তথ্য রাখতে, খুঁজতে, আর টাকার হিসাবের মতো কাজ অর্ধেক হয়ে থেকে যাওয়া ঠেকাতে।
 >
@@ -150,6 +150,50 @@ with Session(engine) as session:
 | Redis | cache, session, গণনা |
 
 নিশ্চিত না হলে **PostgreSQL**। সংযোগের driver: `psycopg` (PostgreSQL), `pymongo` (MongoDB)।
+
+### ৬. চলমান ডেটাবেসের গঠন বদলানো: migration
+
+অ্যাপ চালু, ১০ হাজার পণ্য জমা। এখন `stock` কলাম লাগবে। `create_all` আগে থেকে থাকা টেবিল **বদলায় না**, আর টেবিল মুছে আবার বানালে সব ডেটা শেষ। সমাধান **migration**: গঠনের প্রতিটি বদল একটি ছোট ফাইল, অনেকটা ডেটাবেসের Git।
+
+```bash
+python -m pip install alembic
+alembic init migrations
+```
+
+`alembic.ini`-তে ঠিকানা, আর `migrations/env.py`-তে আপনার class-গুলো দিন:
+
+```ini
+sqlalchemy.url = sqlite:///shop.db
+```
+
+```python [চালাবেন না]
+from models import Base
+target_metadata = Base.metadata
+```
+
+এবার class-এ নতুন কলাম লিখুন: `stock: Mapped[int] = mapped_column(server_default="0")`। তারপর:
+
+```bash
+alembic revision --autogenerate -m "add stock"   # পার্থক্য দেখে ফাইল বানায়
+alembic upgrade head                             # ডেটাবেসে প্রয়োগ
+alembic downgrade -1                             # এক ধাপ পেছনে
+```
+
+তৈরি হওয়া ফাইলের মূল অংশ:
+
+```python [চালাবেন না]
+def upgrade() -> None:
+    op.add_column("products", sa.Column("stock", sa.Integer(), server_default="0", nullable=False))
+
+def downgrade() -> None:
+    op.drop_column("products", "stock")
+```
+
+- **ফাইলটি পড়ে দেখুন, তারপর চালান।** কলামের নাম বদলালে Alembic ভাবে একটি মুছেছেন, আরেকটি যোগ করেছেন, আর তাতে পুরনো ডেটা যায়।
+- `server_default` না দিলে পুরনো সারিতে কী বসবে তা ডেটাবেস জানে না, তাই `NOT NULL` কলাম যোগ হয় না।
+- Migration ফাইল Git-এ রাখুন, আর আসল ডেটাবেসে চালানোর আগে backup নিন।
+
+Django-তে একই ধারণা: `makemigrations` ও `migrate`।
 
 ## বলুন তো, সমস্যা কোথায়?
 

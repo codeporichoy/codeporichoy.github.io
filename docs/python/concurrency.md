@@ -1,4 +1,4 @@
-# ৪৪. Thread ও Process
+# ৪৬. Thread ও Process
 
 > **এই অধ্যায় শেষে পারবেন:** অপেক্ষার কাজ আর হিসাবের কাজ আলাদা করে চিনতে, আর প্রতিটির জন্য ঠিক টুল বেছে প্রোগ্রাম দ্রুত করতে।
 >
@@ -130,6 +130,64 @@ print(balance)
 `with lock:` সরিয়ে দিলে ফল প্রায়ই ৫০০-এর কম: দুজন একসাথে পড়ে ১০, দুজনেই লেখে ১১। একটি জমা হারিয়ে গেল। Lock বলে "একবারে একজন"।
 
 আরও ভালো উপায়: **ভাগই করবেন না**। প্রতিটি কাজ নিজের ফল ফেরত দিক, শেষে একজন যোগ করুক।
+
+### ৫. Lock ছাড়াই নিরাপদ: Queue
+
+ভাগ করা ভ্যারিয়েবলের বদলে মাঝখানে একটি **কনভেয়র বেল্ট** রাখুন। একজন রাখে, অন্যরা তোলে:
+
+```python
+from queue import Queue
+
+orders = Queue(maxsize=3)
+done = Queue()
+
+def cook_worker():
+    while (order := orders.get()) is not None:
+        done.put(f"{order} ✓")
+
+workers = [threading.Thread(target=cook_worker) for _ in range(2)]
+for w in workers:
+    w.start()
+for order in ["চা", "কেক", "ডিম", "রুটি"]:
+    orders.put(order)      # বেল্ট ভরা থাকলে এখানে অপেক্ষা করে
+for _ in workers:
+    orders.put(None)       # প্রতি কর্মীকে "ছুটি"
+for w in workers:
+    w.join()
+
+print(sorted(done.get() for _ in range(4)))
+```
+
+```text [আউটপুট]
+['কেক ✓', 'চা ✓', 'ডিম ✓', 'রুটি ✓']
+```
+
+`Queue` নিজেই lock সামলায়। `maxsize` থাকায় যে রাখে সে খুব এগিয়ে গিয়ে মেমরি ভরাতে পারে না। এই নকশার নাম **producer-consumer**। Process-এর মধ্যে চাইলে `multiprocessing.Queue`।
+
+| টুল | কাজ |
+| --- | --- |
+| `Lock` | একবারে একজন |
+| `RLock` | একই thread একই lock আবার নিতে পারে |
+| `Semaphore(n)` | একবারে n জন |
+| `Event` | "শুরু করো" বা "থামো" বলে সবাইকে জানানো |
+| `Queue` | কাজ হাতবদল, বেশিরভাগ সময় এটিই যথেষ্ট |
+
+### ৬. মাঝামাঝি পথ: একাধিক interpreter (3.14)
+
+Python 3.14 থেকে এক process-এর ভেতরেই কয়েকটি আলাদা interpreter চালানো যায়। প্রত্যেকের **নিজের GIL**, অর্থাৎ নিজের ছুরি, কিন্তু রান্নাঘর একটিই:
+
+```python [চালাবেন না]
+from concurrent.futures import InterpreterPoolExecutor
+
+def count_primes(limit):
+    return sum(all(n % d for d in range(2, int(n**0.5) + 1)) for n in range(2, limit))
+
+if __name__ == "__main__":
+    with InterpreterPoolExecutor() as pool:
+        print(list(pool.map(count_primes, [10_000, 20_000, 30_000])))
+```
+
+ফল `ProcessPoolExecutor`-এর মতোই। আলাদা process লাগে না, তবে ভ্যারিয়েবল ভাগ হয় না, আর C-তে লেখা অনেক লাইব্রেরি এখনও এতে চলে না। আজকের প্রজেক্টে `ProcessPoolExecutor` নিরাপদ, এটি জেনে রাখুন আগামীর জন্য।
 
 ## বলুন তো, thread না process?
 

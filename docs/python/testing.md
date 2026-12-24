@@ -1,4 +1,4 @@
-# ৩৩. Testing: pytest
+# ৩৪. Testing: pytest
 
 > **এই অধ্যায় শেষে পারবেন:** এমন কোড লিখতে যা বদলানোর পর এক কমান্ডেই জানা যায় কিছু ভাঙল কি না।
 >
@@ -139,6 +139,65 @@ print(sms.send.call_count)
 ### ৬. সাথে আসা unittest
 
 Python-এ `unittest` ইনস্টল ছাড়াই আছে, পুরনো প্রজেক্টে দেখবেন: `class TestX(unittest.TestCase)` ও `self.assertEqual(a, b)`। pytest এগুলোও চালাতে পারে।
+
+### ৭. কোন লাইন কখনো চলেনি: coverage
+
+```bash
+python -m pip install pytest-cov hypothesis
+pytest --cov=pricing --cov-report=term-missing
+```
+
+শুধু `test_applies_discount` থাকলে:
+
+```text
+Name         Stmts   Miss  Cover   Missing
+------------------------------------------
+pricing.py       4      1    75%   3
+```
+
+৩ নম্বর লাইন, অর্থাৎ `raise ValueError`, কোনো test-এ চলেনি। Coverage দিয়ে **ফাঁক খুঁজুন**, সংখ্যার পেছনে ছুটবেন না। ১০০% বানাতে গিয়ে অর্থহীন test লেখা হয়।
+
+### ৮. ইনপুট বাছুক যন্ত্র: Hypothesis
+
+আপনি যে ইনপুট ভাবেননি, বাগ সেখানেই। **Property-based testing**-এ আপনি বলেন কোন কথাটি **সবসময়** সত্য হবে, আর Hypothesis শত শত ইনপুট দিয়ে তা ভাঙার চেষ্টা করে।
+
+বিল ভাগ করার ফাংশন, দেখতে ঠিকই লাগে:
+
+```python [চালাবেন না]
+def split_bill(total, people):
+    return [total // people] * people
+```
+
+```python [চালাবেন না]
+from hypothesis import given, strategies as st
+
+@given(st.integers(min_value=0), st.integers(min_value=1, max_value=20))
+def test_nothing_is_lost(total, people):
+    assert sum(split_bill(total, people)) == total
+```
+
+```text
+E       Failing test case: test_nothing_is_lost(
+E           total=1,
+E           people=2,
+E       )
+```
+
+ভাগশেষের টাকা হারিয়ে যাচ্ছে! শুধু ভুলই ধরেনি, সবচেয়ে **ছোট** উদাহরণটি বের করে দিয়েছে। ঠিক করা সংস্করণ:
+
+```python
+def split_bill(total, people):
+    share, extra = divmod(total, people)
+    return [share + 1] * extra + [share] * (people - extra)
+
+print(split_bill(100, 3), sum(split_bill(100, 3)))
+```
+
+```text [আউটপুট]
+[34, 33, 33] 100
+```
+
+"সবসময় সত্য" কথা খোঁজার সহজ জায়গা: রেখে আবার পড়লে একই ফেরত আসে, সাজানোর পর সংখ্যা কমে না, ভাগের যোগফল মোটের সমান।
 
 ## বলুন তো, এই test-এর সমস্যা কী?
 

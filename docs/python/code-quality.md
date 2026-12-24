@@ -1,4 +1,4 @@
-# ৩৫. Code Quality: Ruff ও mypy
+# ৩৬. Code Quality: Ruff ও mypy
 
 > **এই অধ্যায় শেষে পারবেন:** এমন কোড লিখতে যা অন্যরা (এবং ছয় মাস পরের আপনি) সহজে পড়তে পারে, আর একঘেয়ে যাচাই যন্ত্রের হাতে দিতে।
 >
@@ -108,7 +108,31 @@ python -m pip install pre-commit
 pre-commit install
 ```
 
-এখন প্রতি commit-এর আগে নিজেই চলবে। CI-তেও একই যাচাই রাখুন।
+এখন প্রতি commit-এর আগে নিজেই চলবে।
+
+**CI (Continuous Integration)** হলো শেষ পাহারাদার: প্রতিটি push ও PR-এ GitHub নিজের পরিষ্কার কম্পিউটারে সব যাচাই চালায়। তাই "আমার কম্পিউটারে তো চলে" আর খাটে না। `.github/workflows/test.yml`:
+
+```yaml
+name: test
+on: [push, pull_request]
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    strategy:
+      matrix:
+        python-version: ["3.12", "3.14"]
+    steps:
+      - uses: actions/checkout@v7
+      - uses: actions/setup-python@v7
+        with:
+          python-version: ${{ matrix.python-version }}
+      - run: python -m pip install -r requirements.txt ruff mypy pytest
+      - run: ruff check .
+      - run: mypy .
+      - run: pytest
+```
+
+`matrix` থাকায় দুটি Python সংস্করণে আলাদা করে চলে। `"3.12"` উদ্ধৃতি চিহ্নে লিখুন, নাহলে YAML `3.10`-কে `3.1` পড়ে। একটি ধাপ ব্যর্থ হলে PR-এ লাল চিহ্ন আসে।
 
 ### ৫. ছোট ফাংশন, আগে বেরিয়ে যাওয়া
 

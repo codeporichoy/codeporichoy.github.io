@@ -176,6 +176,52 @@ print(list(islice(ticket_numbers(), 3)))
 
 `itertools` মডিউলে এমন আরও তৈরি টুল আছে: `count`, `cycle`, `chain`।
 
+### ৬. আরেকজনের হাতে তুলে দেওয়া: yield from
+
+ফোল্ডারের ভেতরে ফোল্ডার, তার ভেতরে ফাইল। কত গভীর জানা নেই:
+
+```python
+def all_files(folder):
+    for name, content in folder.items():
+        if isinstance(content, dict):
+            yield from all_files(content)
+        else:
+            yield name
+
+disk = {"cv.pdf": 1, "ছবি": {"eid.jpg": 1, "কক্সবাজার": {"sea.jpg": 1}}}
+print(list(all_files(disk)))
+```
+
+```text [আউটপুট]
+['cv.pdf', 'eid.jpg', 'sea.jpg']
+```
+
+`yield from x` মানে "`x` যা যা দেয়, সব আমার হয়ে দাও"। শুধু `yield all_files(content)` লিখলে ফাইলের নাম নয়, একটি generator বস্তুই বেরিয়ে আসত।
+
+### ৭. ভেতরে মান পাঠানো: send
+
+`yield` শুধু দেয় না, নিতেও পারে:
+
+```python
+def running_average():
+    total = count = 0
+    average = None
+    while True:
+        total += yield average
+        count += 1
+        average = total / count
+
+avg = running_average()
+next(avg)            # প্রথম yield পর্যন্ত এগিয়ে নাও
+print(avg.send(10), avg.send(20))
+```
+
+```text [আউটপুট]
+10.0 15.0
+```
+
+নতুন কোডে `send` কমই লাগে, class দিয়ে প্রায়ই সহজ হয়। তবু জেনে রাখুন: "থামো, মান নাও, আবার চলো", এই ক্ষমতার উপরেই [async](./async) গড়ে উঠেছে।
+
 ## বলুন তো, আউটপুট কী?
 
 আগে নিজে ভাবুন, সম্ভব হলে খাতায় লিখুন। তারপর উত্তর খুলুন। ভুল হলেও এতে মনে থাকে বেশি।

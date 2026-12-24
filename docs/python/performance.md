@@ -1,4 +1,4 @@
-# ৪৭. Performance: মেপে দ্রুত করা
+# ৪৯. Performance: মেপে দ্রুত করা
 
 > **এই অধ্যায় শেষে পারবেন:** কোড কোথায় ধীর তা অনুমান না করে মাপতে, আর ঠিক সেই জায়গাটি দ্রুত করতে।
 >
@@ -114,6 +114,66 @@ print(calls, load_city.cache_info().hits)
 3. **অপেক্ষা:** [thread বা async](./concurrency)।
 4. **খাটুনি:** [process](./concurrency)।
 5. **শেষ উপায়:** ধীর অংশটুকু Numba, Cython বা Rust-এ; অথবা PyPy interpreter।
+
+### ৬. ধীর লুপটিই চাই: Numba ও C
+
+NumPy-তে লেখা যায় না, এমন হিসাবের লুপ থাকলে **Numba** সেটিকে machine code বানায়:
+
+```python [চালাবেন না]
+import time
+from numba import njit
+
+def count_primes(limit):
+    total = 0
+    for n in range(2, limit):
+        d = 2
+        while d * d <= n:
+            if n % d == 0:
+                break
+            d += 1
+        else:
+            total += 1
+    return total
+
+fast = njit(count_primes)
+fast(10)   # প্রথম ডাকে compile হয়, তাই মাপার আগে একবার
+
+for func in (count_primes, fast):
+    start = time.perf_counter()
+    print(func(300_000), f"{time.perf_counter() - start:.2f}s")
+```
+
+```text
+25997 0.50s
+25997 0.02s
+```
+
+একটি লাইনে প্রায় ২৫ গুণ (আমার মেশিনে, আপনার সংখ্যা আলাদা হবে)। কাজ করে সংখ্যা ও NumPy array-তে; ডিকশনারি, নিজের class বা স্ট্রিং-ভরা কোডে নয়।
+
+আগে থেকে C-তে লেখা কোড থাকলে `ctypes` দিয়ে সরাসরি ডাকা যায়। `fast.c`:
+
+```c
+long long sum_squares(long long n) {
+    long long total = 0;
+    for (long long i = 1; i <= n; i++) total += i * i;
+    return total;
+}
+```
+
+```bash
+gcc -O2 -shared -fPIC fast.c -o libfast.so   # Linux
+```
+
+```python [চালাবেন না]
+import ctypes
+
+lib = ctypes.CDLL("./libfast.so")
+lib.sum_squares.argtypes = [ctypes.c_longlong]
+lib.sum_squares.restype = ctypes.c_longlong
+print(lib.sum_squares(1000))   # 333833500
+```
+
+`argtypes` ও `restype` বাদ দিলে ভুল সংখ্যা আসতে পারে, এমনকি প্রোগ্রাম হঠাৎ বন্ধও হতে পারে; C কোনো `Exception` দেয় না। নতুন করে লিখলে **Cython** (Python-এর মতো লেখা, C-র গতি) বা **Rust** (`PyO3` ও `maturin`) বেশি আরামের।
 
 ## বলুন তো, কোনটি ধীর?
 

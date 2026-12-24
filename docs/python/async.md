@@ -1,4 +1,4 @@
-# ৪৫. Async: asyncio
+# ৪৭. Async: asyncio
 
 > **এই অধ্যায় শেষে পারবেন:** এক thread-এই শত শত অপেক্ষার কাজ একসাথে চালাতে, আর `async`/`await` কখন কী করে তা বুঝতে।
 >
@@ -141,6 +141,63 @@ asyncio.run(main(["https://example.com", "https://www.python.org"]))
 ```
 
 FastAPI, Discord bot, WebSocket: সবই এই ধারণার উপর দাঁড়িয়ে।
+
+### ৫. একটি একটি করে আসা ডেটা: async for
+
+[Generator](./iter-gen)-এর প্রতিটি মানের আগে যদি অপেক্ষা থাকে, `async def`-এর ভেতরে `yield` লিখুন। হয়ে গেল **async generator**:
+
+```python
+async def read_pages(total):
+    for page in range(1, total + 1):
+        await asyncio.sleep(0.01)   # নেট থেকে আসছে
+        yield f"পাতা {page}"
+
+async def show_pages():
+    async for page in read_pages(2):
+        print(page)
+    print([p async for p in read_pages(3) if p != "পাতা 2"])
+
+asyncio.run(show_pages())
+```
+
+```text [আউটপুট]
+পাতা 1
+পাতা 2
+['পাতা 1', 'পাতা 3']
+```
+
+LLM-এর উত্তর শব্দে শব্দে আসা, ডেটাবেসের লাখো সারি, chat-এর বার্তা, সব `async for`-এর কাজ। সাবধান: `async for` পাতাগুলো **একসাথে** আনে না, একটির পর একটিই আনে। শুধু অপেক্ষার সময় অন্য কাজ চলতে দেয়।
+
+### ৬. প্রতিটি কাজের নিজের পকেট: contextvars
+
+একসাথে ১০০টি অনুরোধ চলছে। Log-এ লিখতে চান কোনটি কার, কিন্তু প্রতিটি ফাংশনে `user` পাঠাতে চান না। Global রাখলে একজনের নাম আরেকজনের log-এ যাবে।
+
+```python
+from contextvars import ContextVar
+
+current_user = ContextVar("current_user", default="অতিথি")
+
+async def log(message):
+    await asyncio.sleep(0.01)
+    return f"[{current_user.get()}] {message}"
+
+async def handle(user):
+    current_user.set(user)
+    return await log("অর্ডার করলেন")
+
+async def serve():
+    print(await asyncio.gather(handle("রিনা"), handle("করিম")))
+    print(current_user.get())
+
+asyncio.run(serve())
+```
+
+```text [আউটপুট]
+['[রিনা] অর্ডার করলেন', '[করিম] অর্ডার করলেন']
+অতিথি
+```
+
+প্রতিটি task শুরুর সময় নিজের একটি কপি পায়, তাই একজনের `set` অন্যজন দেখে না। Request ID, ভাষা, লগইন করা ব্যবহারকারী, framework-গুলো এভাবেই রাখে। সাধারণ মান কিন্তু parameter দিয়েই পাঠান, সেটিই পরিষ্কার।
 
 ## বলুন তো, কত সময় লাগবে?
 

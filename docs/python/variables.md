@@ -148,6 +148,30 @@ False
 কম্পিউটার দশমিক সংখ্যা রাখে বাইনারিতে, আর ০.১ বাইনারিতে পুরোপুরি মেলে না। তাই টাকার হিসাবে `float` নয়, পয়সাকে `int` ধরুন, অথবা `decimal.Decimal` নিন।
 :::
 
+## টাকার হিসাব: Decimal
+
+```python
+from decimal import ROUND_HALF_UP, Decimal
+
+print(Decimal("0.1") + Decimal("0.2") == Decimal("0.3"))
+print(Decimal(0.1) == Decimal("0.1"))
+
+vat = Decimal("19.90") * Decimal("0.15")
+print(vat, vat.quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+```
+
+```text [আউটপুট]
+True
+False
+2.9850 2.99
+```
+
+- মান দিন **উদ্ধৃতি চিহ্নের ভেতরে**। `Decimal(0.1)` লিখলে `float`-এর ভুলটিই ভেতরে ঢুকে যায়।
+- `quantize` ঠিক দুই ঘরে আনে, আর কীভাবে গোল হবে তা আপনি বলে দেন।
+- `float`-এর সাথে যোগ করলে `TypeError` আসে। ভালোই, নীরব ভুলের চেয়ে ভালো।
+
+(প্রথম লাইনের `import` মানে তৈরি টুল আনা, পরে [শিখবেন](./modules-packages)।) বিজ্ঞান, গেম বা গড়ের হিসাবে `float`-ই ঠিক; টাকায় `Decimal`, বা পয়সা ধরে `int`।
+
 ## সাধারণ ভুল
 
 **১. লেখা আর সংখ্যা যোগ করা।**

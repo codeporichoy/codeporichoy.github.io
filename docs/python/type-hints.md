@@ -1,4 +1,4 @@
-# ৩২. Type Hint: টাইপ লিখে রাখা
+# ৩৩. Type Hint: টাইপ লিখে রাখা
 
 > **এই অধ্যায় শেষে পারবেন:** কোডে টাইপ লিখে প্রোগ্রাম চালানোর আগেই অনেক ভুল ধরতে।
 >
@@ -138,6 +138,54 @@ print(first(["ক", "খ"]), first([1, 2]))
 ```
 
 "যে টাইপের লিস্ট দেবেন, সেই টাইপই ফেরত।" এই লেখা Python 3.12 থেকে; আগে `TypeVar` লাগত।
+
+### ৭. নিজের generic class, আর Self
+
+```python
+from typing import Self
+
+class Stack[T]:
+    def __init__(self) -> None:
+        self._items: list[T] = []
+
+    def push(self, item: T) -> Self:
+        self._items.append(item)
+        return self
+
+    def pop(self) -> T:
+        return self._items.pop()
+
+numbers = Stack[int]().push(1).push(2)
+print(numbers.pop() + 10)
+```
+
+```text [আউটপুট]
+12
+```
+
+`Stack[int]` লেখায় checker জানে `pop()` থেকে `int` আসবে। `numbers.push("x")` লিখলে `mypy` ধরে: `incompatible type "str"; expected "int"`। `Self` মানে "যে class-এর object, সেটিই ফেরত", তাই সন্তান class-এও ঠিক থাকে।
+
+T-কে সীমাবদ্ধ করা যায়, আর পুরনো কোডে একই জিনিস `TypeVar` দিয়ে লেখা:
+
+```python
+from typing import TypeVar
+
+def larger[N: (int, float)](a: N, b: N) -> N:      # 3.12+
+    return a if a > b else b
+
+M = TypeVar("M", int, float)
+
+def larger_old(a: M, b: M) -> M:                   # আগের লেখা, মানে একই
+    return a if a > b else b
+
+print(larger(3, 8), larger_old(2.5, 1.0))
+```
+
+```text [আউটপুট]
+8 2.5
+```
+
+`[N: (int, float)]` মানে শুধু এই দুটির একটি। `[T: Animal]` লিখলে মানে `Animal` বা তার সন্তান।
 
 ## বলুন তো, আউটপুট কী?
 
