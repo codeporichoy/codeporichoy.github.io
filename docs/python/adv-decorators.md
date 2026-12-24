@@ -1,4 +1,4 @@
-# ২৮. Decorator
+# ২৮. Decorator: Function সাজানো
 
 > **এই অধ্যায় শেষে পারবেন:** ফাংশনের ভেতরে হাত না দিয়ে তাতে নতুন ক্ষমতা যোগ করতে, আর `@` চিহ্নের রহস্য বুঝতে।
 >
@@ -125,7 +125,7 @@ print(fetch())
 
 | Decorator | কাজ |
 | --- | --- |
-| `@property`, `@classmethod` | [আগের খণ্ডে](./oop-advanced) দেখেছেন |
+| `@property`, `@classmethod` | [আগের Part-এ](./oop-advanced) দেখেছেন |
 | `@functools.cache` | একই argument-এ আগের ফল |
 | `@dataclass` | class-এ method বসিয়ে দেয় |
 | `@app.get("/users")` | FastAPI, Flask-এ URL-এর সাথে ফাংশন জোড়া |
