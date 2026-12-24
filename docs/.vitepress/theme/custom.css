@@ -25,6 +25,13 @@
   line-height: 1.9;
 }
 
+/* Mermaid sizes its boxes for 1.5. Anything taller cuts off the last line. */
+.vp-doc .mermaid p,
+.vp-doc .mermaid li {
+  margin: 0;
+  line-height: 1.5;
+}
+
 .vp-doc h1,
 .vp-doc h2,
 .vp-doc h3 {
