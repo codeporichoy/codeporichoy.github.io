@@ -10,6 +10,10 @@ export default withMermaid({
       disable: true
     }
   },
+  vite: {
+    // Without this the dev server serves mermaid's CommonJS dependencies as-is and every page is blank.
+    optimizeDeps: { include: ['mermaid'] }
+  },
   themeConfig: {
     search: {
       provider: 'local',
