@@ -1,65 +1,169 @@
-# Networking
+# ৪২. Socket: নেটওয়ার্কের ভেতরে
 
-পাইথনে নেটওয়ার্কিং নিয়ে কাজ করার জন্য বিল্ট-ইন **`socket`** মডিউলটি সবচেয়ে শক্তিশালী। এটি দিয়ে আপনি নিজের চ্যাট অ্যাপ্লিকেশন, ফাইল ট্রান্সফার সিস্টেম বা কাস্টম এইচটিটিপি সার্ভার তৈরি করতে পারেন।
+> **এই অধ্যায় শেষে পারবেন:** দুটি প্রোগ্রামকে সরাসরি কথা বলাতে, আর `requests`-এর নিচে আসলে কী ঘটে তা বুঝতে।
+>
+> **আগে জানা দরকার:** [API ও requests](./apis), [Context Manager](./context-managers)। নেটওয়ার্কের মূল ধারণা: [Networking](/networking/)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Socket কী?
+ব্রাউজার, WhatsApp, গেম, ডেটাবেস: সবার নিচে একই জিনিস, **socket**। রোজকার কাজে হয়তো সরাসরি লিখবেন না। কিন্তু "Connection refused" বা "Address already in use" দেখলে, যে socket চেনে সে ৫ মিনিটে সমাধান করে।
 
-সকেট হলো নেটওয়ার্কের দুটি ডিভাইসের মধ্যে আলোচনার জন্য একটি সংযোগ বিন্দু। এটি মূলত **IP Address** এবং **Port Number** এর সমন্বয়।
+## সহজ করে ভাবুন: ফোনকল
 
----
+| ফোন | Socket |
+| --- | --- |
+| বাড়ির ঠিকানা | IP address |
+| ঘরের এক্সটেনশন নম্বর | port |
+| ফোন সেট নিয়ে বসা | `bind`, `listen` |
+| রিসিভার তোলা | `accept` |
+| ডায়াল করা | `connect` |
+| কথা বলা | `send`, `recv` |
 
-## ২. Simple Server (সার্ভার তৈরি)
+- **TCP** হলো ফোনকল: সংযোগ আছে, সব কথা ক্রমে পৌঁছায়।
+- **UDP** হলো মাইকে ঘোষণা: দ্রুত, কিন্তু কেউ শুনল কি না জানা নেই। ভিডিও কল, গেম।
 
-```python
-import socket
+## কোডে দেখি
 
-# সকেট অবজেক্ট তৈরি করা
-server = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-server.bind(('localhost', 12345)) # আইপি এবং পোর্ট সেট করা
-server.listen(1) # কল শোনার জন্য অপেক্ষা
+### ১. সার্ভার ও ক্লায়েন্ট
 
-print("সার্ভার চালু হয়েছে, কানেকশনের জন্য অপেক্ষা করছে...")
-
-conn, addr = server.accept()
-print(f"কানেক্টেড হয়েছে: {addr}")
-
-conn.send(b"Hello from Server!")
-conn.close()
-```
-
----
-
-## ৩. Simple Client (ক্লায়েন্ট তৈরি)
+একই ফাইলে দেখাতে সার্ভারকে আলাদা thread-এ রেখেছি ([৪৪ নম্বর অধ্যায়](./concurrency))।
 
 ```python
 import socket
+import threading
 
-client = socket.socket(socket.AF_INET, socket.SOCK_STREAM)
-client.connect(('localhost', 12345))
+def serve_once(server):
+    connection, address = server.accept()
+    with connection:
+        text = connection.recv(1024).decode()
+        connection.sendall(f"পেলাম: {text}".encode())
 
-message = client.recv(1024)
-print(message.decode())
+server = socket.create_server(("127.0.0.1", 0))
+port = server.getsockname()[1]
+threading.Thread(target=serve_once, args=(server,)).start()
 
-client.close()
+with socket.create_connection(("127.0.0.1", port), timeout=5) as client:
+    client.sendall("হ্যালো".encode())
+    print(client.recv(1024).decode())
+server.close()
 ```
 
----
+```text [আউটপুট]
+পেলাম: হ্যালো
+```
 
-## ৪. TCP vs UDP
+- `127.0.0.1` মানে এই কম্পিউটার নিজে। Port `0` মানে "খালি একটি বেছে দাও"।
+- নেটওয়ার্কে যায় শুধু **bytes**, তাই `encode()` ও `decode()`।
 
-- **TCP (Transmission Control Protocol)**: ডাটা পৌঁছানোর গ্যারান্টি দেয় এবং ডাটাগুলো সঠিক সিরিয়ালে যায় (যেমন- ব্রাউজিং, ইমেইল)।
-- **UDP (User Datagram Protocol)**: অনেক দ্রুত কিন্তু ডাটা পৌঁছানোর গ্যারান্টি দেয় না (যেমন- ভিডিও কলিং, গেমিং)।
+### ২. TCP একটি নদী, চিঠি নয়
 
----
+সবচেয়ে বড় ভুল ধারণা: "একবার `send` = একবার `recv`"। আসলে bytes নদীর মতো বয়ে আসে; টুকরো হতে পারে, জোড়াও লাগতে পারে। তাই বার্তার সীমানা নিজেকে ঠিক করতে হয়। সহজ নিয়ম: এক লাইনে এক বার্তা।
 
-## ৫. URL Handling and HTML Requests
+```python
+def handle(server):
+    connection, _ = server.accept()
+    with connection, connection.makefile("rw", encoding="utf-8", newline="\n") as stream:
+        for line in stream:
+            stream.write(line.strip().upper() + "\n")
+            stream.flush()
 
-নেটওয়ার্কিংয়ের একটু হাই-লেভেল কাজ (যেমন ওয়েবসাইট থেকে ডাটা আনা) করার জন্য পাইথনে `urllib` মডিউল আছে। তবে অধিকাংশ ক্ষেত্রে আমরা `requests` লাইব্রেরি ব্যবহার করি (বিস্তারিত লেভেল ৪: [Working with APIs](/python/apis))।
+server = socket.create_server(("127.0.0.1", 0))
+threading.Thread(target=handle, args=(server,)).start()
 
----
+with socket.create_connection(server.getsockname(), timeout=5) as client:
+    with client.makefile("rw", encoding="utf-8", newline="\n") as stream:
+        stream.write("one\ntwo\n")
+        stream.flush()
+        print(stream.readline().strip(), stream.readline().strip())
+server.close()
+```
 
-::: tip
-নেটওয়ার্কিংয়ের মাধ্যমে আপনি শিখতে পারবেন কিভাবে ইন্টারনেট কাজ করে এবং কিভাবে সিকিউর কানেকশন তৈরি করতে হয়।
+```text [আউটপুট]
+ONE TWO
+```
+
+`makefile` socket-কে ফাইলের মতো করে দেয়, তখন লাইন ধরে পড়া যায়।
+
+### ৩. HTTP-ও শুধু লেখা
+
+`requests.get("http://example.com")` ভেতরে socket দিয়ে এই লেখাটিই পাঠায়:
+
+```python [চালাবেন না]
+import socket
+
+with socket.create_connection(("example.com", 80), timeout=10) as sock:
+    sock.sendall(b"GET / HTTP/1.1\r\nHost: example.com\r\nConnection: close\r\n\r\n")
+    print(sock.recv(200).decode())
+```
+
+```text
+HTTP/1.1 200 OK
+Content-Type: text/html
+...
+```
+
+`https` হলে মাঝখানে `ssl` স্তর বসে, লেখাটি তালাবদ্ধ হয়ে যায়।
+
+### ৪. এক লাইনে ফাইল শেয়ার
+
+```bash
+python -m http.server 8000
+```
+
+এই ফোল্ডার এখন `http://localhost:8000`-এ। একই Wi-Fi-র সবাই দেখতে পাবে, তাই গোপন ফাইলের ফোল্ডারে চালাবেন না। শুধু নিজের জন্য: `--bind 127.0.0.1`।
+
+## বলুন তো, কোন error কী বলছে?
+
+১. `ConnectionRefusedError`
+২. `TimeoutError`
+৩. `OSError: Address already in use`
+৪. `socket.gaierror`
+
+::: details উত্তর দেখুন
+১. কম্পিউটার আছে, কিন্তু ওই port-এ কেউ শুনছে না। সার্ভার চালু তো?
+২. কোনো সাড়াই নেই। Firewall, ভুল IP, বা নেট নেই।
+৩. ওই port-এ আরেকটি প্রোগ্রাম (প্রায়ই আপনার আগেরবারেরটি) চলছে।
+৪. নামটি থেকে IP পাওয়া গেল না। বানান বা DNS।
 :::
+
+## সাধারণ ভুল
+
+**১. একবার `recv` করেই পুরো বার্তা পেয়েছি ভাবা।** নিজের কম্পিউটারে চলে, আসল নেটওয়ার্কে মাঝেমধ্যে ভাঙে।
+
+**২. `send`-এর বদলে `sendall` না নেওয়া।** `send` আংশিক পাঠিয়েও ফিরতে পারে।
+
+**৩. `0.0.0.0`-তে শোনা।** মানে সব দিক থেকে ঢোকা যাবে। পরীক্ষার সময় `127.0.0.1`।
+
+**৪. সব নিজে বানানো।** বার্তার সীমানা, নিরাপত্তা, আবার সংযোগ: HTTP, WebSocket এগুলো আগেই সমাধান করেছে।
+
+## পাঁচ লাইনে সারাংশ
+
+1. IP হলো ঠিকানা, port হলো ঘর।
+2. সার্ভার: `create_server`, `accept`। ক্লায়েন্ট: `create_connection`।
+3. TCP ক্রমে ও নিশ্চিত, UDP দ্রুত কিন্তু অনিশ্চিত।
+4. TCP-তে বার্তার সীমানা নেই, নিজে ঠিক করুন।
+5. কাজে সাধারণত HTTP; socket জানা লাগে বোঝার জন্য।
+
+## নিজেকে যাচাই করুন
+
+**১. `recv` খালি `b""` দিলে মানে কী?**
+
+::: details উত্তর
+অপর পক্ষ সংযোগ বন্ধ করেছে। লুপ থামান। Error নয়।
+:::
+
+**২. ভিডিও কলে হারানো অংশ আবার পাঠানো হয় না কেন?**
+
+::: details উত্তর
+আধা সেকেন্ড আগের ছবি এখন এসে লাভ নেই। দেরির চেয়ে একটু ঝাপসা ভালো।
+:::
+
+## হাতে-কলমে
+
+"সময় সার্ভার" বানান: ক্লায়েন্ট `time` পাঠালে এখনকার সময়, `quit` পাঠালে বিদায় জানিয়ে বন্ধ, অন্য কিছু হলে "বুঝিনি"। দ্বিতীয় terminal থেকে পরীক্ষা করুন: `nc 127.0.0.1 9000` (Linux/macOS)।
+
+## রিভিশন
+
+- ফোনকলের তুলনায় `bind`, `accept`, `connect`?
+- "TCP নদী, চিঠি নয়" মানে কী?
+- `ConnectionRefused` আর `Timeout` এর পার্থক্য?

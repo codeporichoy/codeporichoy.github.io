@@ -6,14 +6,16 @@ import { bn, isDue, loadProgress, progress, toKey } from '../progress'
 const props = defineProps<{ section: string }>()
 const { theme } = useData()
 
-const chapters = computed<{ text: string; link: string }[]>(() =>
+const pages = computed<{ text: string; link: string }[]>(() =>
   theme.value.sidebar[props.section]
-    .flatMap((group: any) => group.items)
+    .flatMap((group: any) => group.items ?? [group])
     .filter((item: any) => !item.link.endsWith('/'))
 )
+// Part review pages get revision reminders but are not counted as chapters.
+const chapters = computed(() => pages.value.filter((p) => !p.link.endsWith('-review')))
 const done = computed(() => chapters.value.filter((c) => progress[toKey(c.link)]))
-const due = computed(() => chapters.value.filter((c) => isDue(toKey(c.link))))
-const next = computed(() => chapters.value.find((c) => !progress[toKey(c.link)]))
+const due = computed(() => pages.value.filter((c) => isDue(toKey(c.link))))
+const next = computed(() => pages.value.find((c) => !progress[toKey(c.link)]))
 
 onMounted(loadProgress)
 </script>
