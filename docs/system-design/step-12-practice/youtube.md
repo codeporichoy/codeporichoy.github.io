@@ -58,7 +58,7 @@
 
 ```mermaid
 flowchart TD
-    User[Clients (Mobile/Web)]
+    User["Clients (Mobile/Web)"]
     LB[Load Balancer]
     WebServer[API Servers]
 
@@ -75,7 +75,7 @@ flowchart TD
         Cache[(Redis Cache)]
     end
 
-    CDN[CDN (Cloudflare/Akamai)]
+    CDN["CDN (Cloudflare/Akamai)"]
 
     User -->|1. HTTPS Request| LB
     LB -->|2. Forward| WebServer
@@ -113,7 +113,7 @@ flowchart TD
 flowchart LR
     User -->|1. Request Upload URL| APIServer
     APIServer -->|2. Returns Pre-signed URL| User
-    User -->|3. Upload Video| S3[Original Storage (S3)]
+    User -->|3. Upload Video| S3["Original Storage (S3)"]
     S3 -->|4. Trigger Event| Kafka[Message Queue]
     Kafka -->|5. Consume Task| Encoder[Transcoding Service]
     Encoder -->|6. Process Video| S3Final[Processed Storage]

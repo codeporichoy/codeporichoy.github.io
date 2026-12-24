@@ -14,9 +14,42 @@
   --vp-c-border: #30363d;
 }
 
-/* Custom Typography */
-body {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Oxygen, Ubuntu, Cantarell, "Fira Sans", "Droid Sans", "Helvetica Neue", sans-serif;
+/* Latin text uses Inter, Bangla falls through to Noto Sans Bengali */
+:root {
+  --vp-font-family-base: 'Inter', 'Noto Sans Bengali Variable', ui-sans-serif, system-ui, sans-serif;
+}
+
+/* Bangla vowel signs need more line height than Latin text */
+.vp-doc p,
+.vp-doc li {
+  line-height: 1.9;
+}
+
+.vp-doc h1,
+.vp-doc h2,
+.vp-doc h3 {
+  line-height: 1.5;
+}
+
+@media print {
+  .VPNav,
+  .VPLocalNav,
+  .VPSidebar,
+  .VPDocAside,
+  .VPDocFooter,
+  .chapter-done {
+    display: none !important;
+  }
+
+  .VPContent {
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+
+  .vp-doc div[class*='language-'],
+  .vp-doc .custom-block {
+    break-inside: avoid;
+  }
 }
 
 /* Home Hero Gradient */

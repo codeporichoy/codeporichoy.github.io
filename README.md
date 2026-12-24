@@ -70,6 +70,18 @@ To run this project on your local machine, follow these steps:
 
 ---
 
+## 📝 Baki ache (planned pages)
+
+These were listed in the sidebar before they were written. Add the sidebar entry back when the page exists (`npm run docs:check` verifies both).
+
+- **Node.js:** API Documentation, Logging & Monitoring, Caching (Redis), Background Jobs & Queues, GraphQL, Microservices, Message Queues, Docker & Kubernetes, CI/CD, Cloud Platforms, Performance, Advanced Security, TypeScript with Node.js, System Design
+- **Design Patterns:** Singleton, Factory Method, Builder
+- **Networking:** Network Components
+
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python chapter's code against its printed output.
+
+---
+
 ## 🚀 Deployment
 
 This project is automatically deployed to **GitHub Pages** whenever code is pushed to the `main` branch. 

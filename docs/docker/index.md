@@ -6,17 +6,17 @@
 2. **Beginner:** [Node.js App](./project-nodejs-app.md)
 3. **Beginner:** [Python Flask App](./project-flask-app.md)
 4. **Beginner:** [WordPress (Compose)](./project-wordpress.md)
-5. **Beginner:** [Database Container](../docs/docker/project-database.md): PostgreSQL/MongoDB setup
+5. **Beginner:** [Database Container](./project-database.md): PostgreSQL/MongoDB setup
 
 ### Intermediate Projects:
 
-6. **[MERN Stack](../docs/docker/project-mern.md)**: MongoDB + Express + React + Node
-7. **[Microservices Demo](../docs/docker/project-microservices.md)**: Multiple interconnected services
-8. **[CI/CD Pipeline](../docs/docker/project-cicd.md)**: Automated build and deployment
-9. **[Reverse Proxy Setup](../docs/docker/project-reverse-proxy.md)**: Nginx + multiple backends
-10. **[Monitoring Stack](../docs/docker/project-monitoring-stack.md)**: Prometheus + Grafana + Alertmanager
-11. **[ELK Stack](../docs/docker/project-elk-stack.md)**: Elasticsearch + Logstash + Kibana
-12. **[Redis Cache](../docs/docker/project-redis.md)**: Application with Redis caching
+6. **[MERN Stack](./project-mern.md)**: MongoDB + Express + React + Node
+7. **[Microservices Demo](./project-microservices.md)**: Multiple interconnected services
+8. **[CI/CD Pipeline](./project-cicd.md)**: Automated build and deployment
+9. **[Reverse Proxy Setup](./project-reverse-proxy.md)**: Nginx + multiple backends
+10. **[Monitoring Stack](./project-monitoring-stack.md)**: Prometheus + Grafana + Alertmanager
+11. **[ELK Stack](./project-elk-stack.md)**: Elasticsearch + Logstash + Kibana
+12. **[Redis Cache](./project-redis.md)**: Application with Redis caching
 
 স্বাগতম! এটি একটি প্রফেশনাল এবং স্টেপ-বাই-স্টেপ **Docker & Containerization** লার্নিং গাইড। আধুনিক সফটওয়্যার ইঞ্জিনিয়ারিং এবং DevOps এর জগতে Docker শেখা এখন কোনো অপশন নয়, বরং একটি অপরিহার্য দক্ষতা।
 
@@ -54,7 +54,7 @@
 
 প্রোডাকশন লেভেল অপ্টিমাইজেশন এবং সিকিউরিটি নিয়ে গভীর আলোচনা।
 
-- **Highlights:** [Container Logs](/docker/container-logs), [Resource Management](/docker/resource-management), [Dockerfile Best Practices](/docker/dockerfile-best-practices), [.dockerignore File](/docker/dockerignore), [Image Optimization](/docker/image-optimization), [Alpine Linux Images](/docker/alpine), [Distroless Images](/docker/distroless), [Security Basics](/docker/security-basics), [USER Instruction](/docker/user-instruction), [Security Scanning](/docker/security-scanning), [Docker Secrets](/docker/secrets), [Health Checks](/docker/healthchecks), [Docker Registry](/docker/registry), [Harbor Registry](/docker/harbor), [Image Tagging Strategy](/docker/tagging-strategy), [Docker Context](/docker/context), [Docker BuildKit](/docker/buildkit), [Cache Optimization](/docker/cache-optimization), [Docker Plugins](/docker/plugins), [Docker APIs](/docker/apis), [Container Monitoring](/docker/monitoring).
+- **Highlights:** [Container Logs](/docker/container-logs), [Resource Management](/docker/resource-management), [Dockerfile Best Practices](/docker/dockerfile-best-practices), [.dockerignore File](/docker/dockerignore), [Image Optimization](/docker/image-optimization), [Alpine Linux Images](/docker/alpine), [Distroless Images](/docker/distroless), [Security Basics](/docker/security-basics), [USER Instruction](/docker/user-instruction), [Security Scanning](/docker/security-scanning), [Docker Secrets](/docker/secrets), [Health Checks](/docker/healthchecks), [Docker Registry](/docker/registry), [Harbor Registry](/docker/harbor), [Image Tagging Strategy](/docker/tagging-strategy), [Docker Context](/docker/context), [Docker BuildKit](/docker/buildkit), [Cache Optimization](/docker/cache-optimization), [Docker Plugins](/docker/plugins), [Docker APIs](/docker/apis), [Container Monitoring](/docker/project-monitoring-stack).
 
 ### 🟣 Level 4: Expert (Orchestration & Beyond)
 
