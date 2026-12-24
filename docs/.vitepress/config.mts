@@ -1,10 +1,26 @@
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
+const site = 'https://riponahmed2201.github.io/dev-guides/'
+
 export default withMermaid({
   lang: 'bn',
   base: '/dev-guides/',
   title: "Dev Guides Hub",
-  description: "Comprehensive roadmaps for Python, Networking, and more.",
+  description: 'বাংলায় সফটওয়্যার ইঞ্জিনিয়ারিং শেখার বিনামূল্যের বই: Python, Backend, DevOps, System Design থেকে AI Engineering।',
+  head: [
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/dev-guides/logo.svg' }],
+    ['meta', { name: 'theme-color', content: '#07382c' }],
+    ['meta', { property: 'og:type', content: 'website' }],
+    ['meta', { property: 'og:site_name', content: 'Dev Guides Hub' }],
+    ['meta', { property: 'og:locale', content: 'bn_BD' }],
+    ['meta', { property: 'og:image', content: `${site}og.png` }],
+    ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
+  ],
+  transformHead: ({ title, description }) => [
+    ['meta', { property: 'og:title', content: title }],
+    ['meta', { property: 'og:description', content: description }]
+  ],
+  sitemap: { hostname: site },
   markdown: {
     attrs: {
       disable: true
@@ -15,6 +31,7 @@ export default withMermaid({
     optimizeDeps: { include: ['mermaid'] }
   },
   themeConfig: {
+    logo: '/logo.svg',
     search: {
       provider: 'local',
       options: {
@@ -36,7 +53,6 @@ export default withMermaid({
     returnToTopLabel: 'উপরে যান',
     darkModeSwitchLabel: 'থিম',
     nav: [
-      { text: 'Home', link: '/' },
       {
         text: 'Languages',
         items: [

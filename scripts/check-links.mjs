@@ -17,7 +17,8 @@ const pages = readdirSync(docs, { recursive: true, withFileTypes: true })
   .filter((p) => !p.startsWith('.vitepress/'))
 
 const broken = [...linked].filter((f) => !existsSync(join(docs, f)))
-const orphans = pages.filter((p) => !linked.has(p))
+// The logo links to the home page.
+const orphans = pages.filter((p) => p !== 'index.md' && !linked.has(p))
 
 for (const f of broken) console.error(`Broken link in config: ${f}`)
 for (const f of orphans) console.error(`Page missing from sidebar: ${f}`)
