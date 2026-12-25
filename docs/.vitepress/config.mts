@@ -1,14 +1,13 @@
 import { withMermaid } from 'vitepress-plugin-mermaid'
 
-const site = 'https://riponahmed2201.github.io/dev-guides/'
+const site = 'https://codeporichoy.github.io/'
 
 export default withMermaid({
   lang: 'bn',
-  base: '/dev-guides/',
   title: 'কোড পরিচয়',
   description: 'কোড পরিচয় (CodePorichoy): বাংলায় সফটওয়্যার ইঞ্জিনিয়ারিং শেখার বিনামূল্যের বই, শুরু থেকে expert level পর্যন্ত। Python, Backend, DevOps, System Design থেকে AI Engineering।',
   head: [
-    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/dev-guides/logo.svg' }],
+    ['link', { rel: 'icon', type: 'image/svg+xml', href: '/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#07382c' }],
     ['meta', { property: 'og:type', content: 'website' }],
     ['meta', { property: 'og:site_name', content: 'কোড পরিচয়' }],
