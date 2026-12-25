@@ -145,11 +145,11 @@ print(find_anagrams("cbaebabacd", "abc"))
 print(build_lps("aaaa"), build_lps("abcd"))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 [0, 1, 2, 3] [0, 0, 0, 0]
 ```
 
-::: details উত্তর দেখুন
 `aaaa`-তে প্রতি ধাপে মিল লম্বা হয়, `abcd`-তে শুরুর কিছুই শেষে ফেরে না। সব ০ হলে KMP প্রায় সরল উপায়ের মতোই চলে।
 :::
 

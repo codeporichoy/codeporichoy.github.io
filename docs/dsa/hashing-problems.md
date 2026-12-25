@@ -159,11 +159,11 @@ board = {n: i for i, n in enumerate(numbers)}
 print([(i, board[6 - n]) for i, n in enumerate(numbers) if 6 - n in board])
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 [(0, 0), (1, 2), (2, 1)]
 ```
 
-::: details উত্তর দেখুন
 প্রথম জোড়া `(0, 0)`: ৩ নিজের সাথেই জোড়া বেঁধেছে! পুরো বোর্ড আগে বানালে `board[6 - n] != i` শর্ত লাগে।
 :::
 
