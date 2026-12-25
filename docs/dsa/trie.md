@@ -158,11 +158,11 @@ t = Trie(["app"])
 print("apple" in t, "app" in t, "ap" in t, t.suggest(""))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 False True False ['app']
 ```
 
-::: details উত্তর দেখুন
 "ap"-এর পথ আছে, কিন্তু ✓ নেই। খালি prefix মানে সব শব্দ।
 :::
 

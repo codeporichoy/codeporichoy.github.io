@@ -199,11 +199,11 @@ new_head = reverse(head)
 print(values(head), values(new_head))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 [1] [3, 2, 1]
 ```
 
-::: details উত্তর দেখুন
 `head` এখনো ১-এর node, কিন্তু ১ এখন **শেষ** node। উল্টানোর পর সবসময় ফেরত আসা head ব্যবহার করুন।
 :::
 

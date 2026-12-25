@@ -207,11 +207,11 @@ for k in (1, 2, 3): b = insert(b, k)
 print(height(a), height(b), list(inorder(a)) == list(inorder(b)))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 1 2 True
 ```
 
-::: details উত্তর দেখুন
 আকৃতি আলাদা, কিন্তু inorder একই।
 :::
 

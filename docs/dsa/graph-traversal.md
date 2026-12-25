@@ -213,11 +213,11 @@ full = {i: [j for j in range(50) if j != i] for i in range(50)}
 print(late_bfs(full, 0), len(bfs(full, 0)))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 1226 50
 ```
 
-::: details উত্তর দেখুন
 উত্তর ঠিকই আসে, কিন্তু একই node বহুবার queue-তে ঢোকে: ৫০-এর জায়গায় ১২২৬ বার। **ঢোকানোর সময়ই** চিহ্ন দিন।
 :::
 

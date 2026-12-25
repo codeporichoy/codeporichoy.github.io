@@ -140,11 +140,11 @@ s.upper()
 print(s, s.replace("l", "L", 1), "ab" * 2 in "xababy")
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 hello heLlo True
 ```
 
-::: details উত্তর দেখুন
 `s.upper()` নতুন string দেয়, `s` একই থাকে। ফল রাখতে হলে `s = s.upper()`।
 :::
 

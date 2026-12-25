@@ -133,11 +133,11 @@ def f(text):
 print(f("racecar"), f("abca"))
 ```
 
+::: details উত্তর দেখুন
 ```text [আউটপুট]
 True False
 ```
 
-::: details উত্তর দেখুন
 Palindrome যাচাই। দুই প্রান্ত মিললে মাঝেরটুকু সহকারীর। `abca`-তে প্রান্ত মেলে, কিন্তু `bc` মেলে না।
 :::
 
