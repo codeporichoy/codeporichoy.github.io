@@ -1,69 +1,191 @@
-# Functional Programming
+# ৩২. Functional Programming
 
-পাইথন পুরোপুরি একটি ফাংশনাল ল্যাঙ্গুয়েজ না হলেও এতে ফাংশনাল প্রোগ্রামিংয়ের অনেক পাওয়ারফুল ফিচার আছে। এটি কোডকে গাণিতিকভাবে পরিষ্কার এবং বাগ-ফ্রি রাখতে সাহায্য করে।
+> **এই অধ্যায় শেষে পারবেন:** এমন ফাংশন লিখতে যা পরীক্ষা করা সহজ, আর ছোট ফাংশন জুড়ে বড় কাজ করাতে।
+>
+> **আগে জানা দরকার:** [ল্যাম্বডা ও ক্লোজার](./advanced-functions), [Generator](./iter-gen)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Pure Functions (পিউর ফাংশন)
+একটি ফাংশন সকালে ঠিক চলে, বিকেলে ভুল ফল দেয়। কোড একই! দুই ঘণ্টা পর জানা গেল সেটি একটি global `rate` পড়ে, আর দুপুরে অন্য কেউ সেটি বদলেছে। ফাংশনের **লুকানো ইনপুট** ছিল।
 
-একটি পিউর ফাংশনের দুটি প্রধান গুণ থাকে:
-- একই ইনপুট দিলে সবসময় একই আউটপুট দিবে।
-- এটি ফাংশনের বাইরের কোনো ভেরিয়েবল বা স্টেট পরিবর্তন করবে না (No Side Effects)।
+## সহজ করে ভাবুন: ক্যালকুলেটর বনাম মেজাজি রাঁধুনি
+
+ক্যালকুলেটরে `2 + 3` দিলে সবসময় ৫, আর ঘরের আর কিছু বদলায় না। এটি **pure function**। মেজাজি রাঁধুনি একই উপকরণে একেক দিন একেক স্বাদ দেন, আর যাওয়ার সময় ফ্রিজের জিনিসও সরিয়ে যান (**side effect**)।
+
+## কোডে দেখি
+
+### ১. Pure বনাম impure
 
 ```python
-# Pure Function
-def add(a, b):
-    return a + b
+prices = [100, 200]
 
-# Not Pure (ফাইলের স্টেট চেঞ্জ করছে)
-def add_to_file(val):
-    with open("data.txt", "a") as f:
-        f.write(str(val))
+def add_vat_impure(items):
+    for i in range(len(items)):
+        items[i] = items[i] * 1.15
+
+def add_vat(items, rate):
+    return [round(p * (1 + rate), 2) for p in items]
+
+print(add_vat(prices, 0.15), prices)
+add_vat_impure(prices)
+print(len(prices), prices != [100, 200])
 ```
 
----
+```text [আউটপুট]
+[115.0, 230.0] [100, 200]
+2 True
+```
 
-## ২. Immutability (অপরিবর্তনীয়তা)
+প্রথমটি ডাকলে আসল লিস্ট অক্ষত। দ্বিতীয়টি চুপচাপ আপনার ডেটা বদলে দিল।
 
-ফাংশনাল প্রোগ্রামিংয়ে ডাটা পরিবর্তন করার বদলে সবসময় নতুন ডাটা তৈরি করা হয়। পাইথনে `Tuple` এবং `FrozenSet` এর মাধ্যমে এটি অর্জন করা যায়।
+সব ফাংশন pure হয় না: ফাইল লেখা, ইমেইল পাঠানো তো side effect-ই। কৌশল হলো **হিসাবটুকু pure রেখে side effect-কে কিনারায় ঠেলে দেওয়া**।
 
----
+```mermaid
+flowchart LR
+    R["ফাইল পড়া<br/>(কিনারা)"] --> P["হিসাব<br/>(pure, test সহজ)"] --> W["ফল লেখা<br/>(কিনারা)"]
+```
 
-## ৩. `functools` মডিউল
-
-এডভান্সড ফাংশনাল প্রোগ্রামিংয়ের জন্য এটি অত্যন্ত প্রয়োজনীয়।
-
-### Partial Functions:
-একটি ফাংশনের কিছু প্যারামিটার আগে থেকেই ফিক্স করে রাখার জন্য এটি ব্যবহার করা হয়।
+### ২. partial: অর্ধেক ভরা ফর্ম
 
 ```python
 from functools import partial
 
-def power(base, exponent):
-    return base ** exponent
+def send(channel, to, text):
+    return f"[{channel}] {to}: {text}"
 
-# সবসময় স্কয়ার করবে এমন একটি ফাংশন বানানো
-square = partial(power, exponent=2)
-print(square(5)) # ২৫
+sms = partial(send, "SMS")
+print(sms("0171", "হ্যালো"))
+
+from_binary = partial(int, base=2)
+print(from_binary("1010"))
 ```
 
----
+```text [আউটপুট]
+[SMS] 0171: হ্যালো
+10
+```
 
-## ৪. First-Class Functions & Higher-Order Functions
+### ৩. ধাপ জুড়ে পাইপলাইন
 
-- **First-Class**: ফাংশনকে ভেরিয়েবলে রাখা যায়।
-- **Higher-Order**: এমন ফাংশন যা অন্য কোনো ফাংশনকে আর্গুমেন্ট হিসেবে নেয় বা ফাংশন রিটার্ন করে (যেমন: `map`, `filter`, `decorators`)।
+```python
+def read(lines):
+    return (line.strip() for line in lines)
 
----
+def only_errors(lines):
+    return (line for line in lines if line.startswith("ERROR"))
 
-## ৫. কেন ব্যবহার করবেন?
+def messages(lines):
+    return (line.removeprefix("ERROR ") for line in lines)
 
-- **Parallelism**: পিউর ফাংশনগুলো মাল্টি-থ্রেডিং এ কোনো সমস্যা ছাড়াই কাজ করতে পারে।
-- **Testing**: পিউর ফাংশন টেস্ট করা অনেক সহজ।
-- **Predictability**: কোড কী করবে তা অনেক বেশি প্রিডিক্টেবল থাকে।
+raw = ["INFO ok\n", "ERROR db down\n", "ERROR timeout\n"]
+print(list(messages(only_errors(read(raw)))))
+```
 
----
+```text [আউটপুট]
+['db down', 'timeout']
+```
 
-::: tip
-আধুনিক পাইথনে লিস্ট কমপ্রিহেনশন এবং জেনারেটর ব্যবহার করে ফাংশনাল প্রোগ্রামিংয়ের অনেক কাজ খুব সহজে করা যায়।
+প্রতিটি ধাপ ছোট, আলাদা করে পরীক্ষা করা যায়, আর generator বলে বড় ফাইলেও মেমরি বাড়ে না।
+
+### ৪. itertools-এর কয়েকটি রত্ন
+
+```python
+from itertools import accumulate, chain, groupby, pairwise
+
+print(list(chain([1, 2], [3])))
+print(list(accumulate([10, 20, 30])))
+print([b - a for a, b in pairwise([5, 8, 6])])
+
+words = sorted(["আম", "কলা", "আতা", "কমলা"])
+print({letter: len(list(group)) for letter, group in groupby(words, key=lambda w: w[0])})
+```
+
+```text [আউটপুট]
+[1, 2, 3]
+[10, 30, 60]
+[3, -2]
+{'আ': 2, 'ক': 2}
+```
+
+`groupby` শুধু **পাশাপাশি** থাকা জিনিস দলে ভাগ করে, তাই আগে `sorted`।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+numbers = [1, 2, 3]
+doubled = map(lambda n: n * 2, numbers)
+numbers.append(4)
+print(list(doubled))
+print(list(doubled))
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+[2, 4, 6, 8]
+[]
+```
+`map` অলস: `list()` ডাকার আগে কিছুই করেনি, তাই ৪-ও পেয়েছে। আর একবার শেষ হলে খালি।
 :::
+
+## সাধারণ ভুল
+
+**১. সব কিছু `map`/`filter`/`lambda` দিয়ে।** `list(map(lambda x: x * 2, filter(lambda x: x > 0, xs)))` এর চেয়ে `[x * 2 for x in xs if x > 0]` পরিষ্কার।
+
+**২. `groupby`-র আগে না সাজানো।** একই দল কয়েক টুকরো হয়ে যায়।
+
+**৩. "pure" ফাংশনের ভেতরে `datetime.now()` বা `random`।** লুকানো ইনপুট। সময়টি argument হিসেবে নিন, test-ও সহজ হবে।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Pure: একই ইনপুটে একই ফল, বাইরের কিছু বদলায় না।
+2. হিসাব pure রাখুন, side effect কিনারায়।
+3. `partial` কিছু argument আগেই ভরে রাখে।
+4. ছোট generator জুড়ে পাইপলাইন।
+5. পরিষ্কার হলে comprehension-ই ভালো।
+
+## নিজেকে যাচাই করুন
+
+**১. Pure function test করা সহজ কেন?**
+
+::: details উত্তর
+শুধু ইনপুট দিয়ে ফল মেলান। ডেটাবেস, সময় বা ফাইল তৈরি করে রাখতে হয় না।
+:::
+
+**২. `@cache` কেন শুধু pure function-এ নিরাপদ?**
+
+::: details উত্তর
+সে ধরে নেয় একই ইনপুটে ফল একই। ফল বদলালে পুরনো ফল ফেরত দেবে।
+:::
+
+## হাতে-কলমে
+
+এই impure ফাংশন দুটি লুকানো জিনিস ব্যবহার করে। Pure করুন।
+
+```python [চালাবেন না]
+rate = 0.1
+
+def is_offer_active_price(price):
+    if datetime.now().month == 12:
+        return price * (1 - rate)
+    return price
+```
+
+::: details সমাধান
+```python
+def offer_price(price, rate, month):
+    return price * (1 - rate) if month == 12 else price
+
+print(offer_price(200, 0.1, month=12), offer_price(200, 0.1, month=5))
+```
+
+```text [আউটপুট]
+180.0 200
+```
+ডিসেম্বরের অপেক্ষা না করেই পরীক্ষা হয়ে গেল।
+:::
+
+## রিভিশন
+
+- মেজাজি রাঁধুনির দুটি সমস্যা কী?
+- "Side effect কিনারায়" মানে কী?
+- `partial` আর closure-এর মিল কোথায়?

@@ -8,7 +8,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 
 ## 🔥 Features
 
-- 🐍 **Comprehensive Python Roadmap**: Detailed 53+ topics from Beginner to Expert.
+- 🐍 **Python Book**: 53 chapters in 8 parts, with stories, quizzes, projects and checked code output.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.

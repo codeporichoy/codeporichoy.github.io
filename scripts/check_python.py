@@ -29,12 +29,14 @@ def check(path, workdir):
     ]
     namespace = {"__name__": "chapter"}
     ran = compared = failed = 0
+    # One stream for the whole chapter: a log handler keeps the stream it was given.
+    captured = io.StringIO()
 
     for i, (lang, title, code, line) in enumerate(blocks):
         if lang != "python" or SKIP in title:
             continue
         ran += 1
-        captured = io.StringIO()
+        start = captured.tell()
         try:
             with contextlib.redirect_stdout(captured), contextlib.chdir(workdir):
                 exec(compile(code, f"{path}:{line}", "exec"), namespace)
@@ -46,9 +48,10 @@ def check(path, workdir):
         following = blocks[i + 1] if i + 1 < len(blocks) else None
         if following and following[0] == "text" and OUTPUT in following[1]:
             compared += 1
-            if captured.getvalue().rstrip() != following[2].rstrip():
+            actual = captured.getvalue()[start:]
+            if actual.rstrip() != following[2].rstrip():
                 failed += 1
-                print(f"{path}:{line}: output differs\n--- actual\n{captured.getvalue()}--- in chapter\n{following[2]}")
+                print(f"{path}:{line}: output differs\n--- actual\n{actual}--- in chapter\n{following[2]}")
 
     print(f"{path}: {ran} blocks ran, {compared} outputs compared, {failed} failed")
     return failed

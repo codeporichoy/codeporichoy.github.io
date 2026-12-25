@@ -1,71 +1,276 @@
-# Database Operations
+# ৪১. Database: SQLite ও ORM
 
-সফটওয়্যারে ডাটা পার্মানেন্টলি সেভ করার জন্য ডাটাবেস ব্যবহার করা হয়। পাইথনে রিলেশনাল (SQL) এবং নন-রিলেশনাল (NoSQL) উভয় ধরনের ডাটাবেস নিয়ে কাজ করা যায়।
+> **এই অধ্যায় শেষে পারবেন:** Python থেকে ডেটাবেসে তথ্য রাখতে, খুঁজতে, আর টাকার হিসাবের মতো কাজ অর্ধেক হয়ে থেকে যাওয়া ঠেকাতে।
+>
+> **আগে জানা দরকার:** [ফাইল](./file-handling), [Context Manager](./context-managers)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. SQLite (Built-in)
+`expenses.json`-এ ৫ লাখ খরচ জমেছে। একটি যোগ করতে পুরো ফাইল পড়তে ও লিখতে হয়। দুজন একসাথে লিখলে একজনের হিসাব হারায়। "মার্চ মাসের খাবার খরচ" বের করতে সব ঘাঁটতে হয়। ফাইলের দিন শেষ।
 
-পাইথনের সাথে আগে থেকেই **SQLite** ডাটাবেস দেওয়া থাকে। এর জন্য আলাদা কোনো সার্ভার ইন্সটল করতে হয় না। ছোট প্রোজেক্টের জন্য এটি আদর্শ।
+## সহজ করে ভাবুন: লাইব্রেরিয়ান
+
+JSON ফাইল হলো বইয়ের স্তূপ, নিজে খুঁজুন। ডেটাবেস হলো লাইব্রেরিয়ান: আপনি বলেন **কী চান** (SQL), কোথায় কীভাবে খুঁজবে সে জানে। একসাথে দশজন এলেও সামলায়।
+
+## কোডে দেখি
+
+SQLite Python-এর সাথেই আসে। পুরো ডেটাবেস একটি ফাইল, সার্ভার লাগে না।
+
+### ১. টেবিল, রাখা, খোঁজা
 
 ```python
 import sqlite3
 
-# কানেকশন তৈরি করা (ফাইল না থাকলে অটোমেটিক তৈরি হবে)
-conn = sqlite3.connect('example.db')
-cursor = conn.cursor()
+db = sqlite3.connect(":memory:")   # বাস্তবে "shop.db"
+db.row_factory = sqlite3.Row
 
-# টেবিল তৈরি করা
-cursor.execute('''CREATE TABLE IF NOT EXISTS users (id INTEGER PRIMARY KEY, name TEXT)''')
+db.execute("""
+    CREATE TABLE accounts (
+        id INTEGER PRIMARY KEY,
+        owner TEXT NOT NULL UNIQUE,
+        balance INTEGER NOT NULL CHECK (balance >= 0)
+    )
+""")
 
-# ডাটা ইনসার্ট করা
-cursor.execute("INSERT INTO users (name) VALUES ('Ripon')")
-conn.commit() # পরিবর্তনগুলো সেভ করা
+with db:
+    db.executemany(
+        "INSERT INTO accounts (owner, balance) VALUES (?, ?)",
+        [("রিনা", 500), ("করিম", 80), ("মিতা", 300)],
+    )
 
-# ডাটা রিড করা
-cursor.execute("SELECT * FROM users")
-print(cursor.fetchall())
-
-conn.close()
+rows = db.execute(
+    "SELECT owner, balance FROM accounts WHERE balance > ? ORDER BY balance DESC", (100,)
+)
+for row in rows:
+    print(row["owner"], row["balance"])
 ```
 
----
+```text [আউটপুট]
+রিনা 500
+মিতা 300
+```
 
-## ২. PostgreSQL এবং MySQL (External)
+- `?`-তে মান বসান, **কখনো f-string নয়** ([কেন](./security))।
+- `CHECK`, `NOT NULL`, `UNIQUE`: নিয়মগুলো ডেটাবেস নিজেই পাহারা দেয়।
+- `Row` দিলে `row["owner"]` লেখা যায়।
 
-বড় প্রোজেক্টের জন্য এই ডাটাবেসগুলো ব্যবহার করা হয়। এর জন্য `psycopg2` (PostgreSQL) বা `mysql-connector` লাইব্রেরি ইন্সটল করতে হয়।
+### ২. Transaction: হয় পুরোটা, নয় কিছুই না
 
----
+টাকা পাঠানো মানে দুটি কাজ: একজনের কমা, আরেকজনের বাড়া। মাঝখানে গোলমাল হলে?
 
-## ৩. SQLAlchemy (ORM)
-
-ম্যানুয়ালি এসকিউএল (SQL) কোড লেখা কখনো কখনো ভুল হওয়ার সম্ভাবনা থাকে। **ORM (Object-Relational Mapping)** ব্যবহার করে আপনি পাইথন অবজেক্ট দিয়েই ডাটাবেস হ্যান্ডেল করতে পারেন। এর জনপ্রিয় লাইব্রেরি হলো **SQLAlchemy**।
-
-### Example with SQLAlchemy:
 ```python
-from sqlalchemy import create_engine, Column, Integer, String
-from sqlalchemy.ext.declarative import declarative_base
-from sqlalchemy.orm import sessionmaker
+def transfer(db, sender, receiver, amount):
+    with db:
+        db.execute("UPDATE accounts SET balance = balance + ? WHERE owner = ?", (amount, receiver))
+        db.execute("UPDATE accounts SET balance = balance - ? WHERE owner = ?", (amount, sender))
 
-Base = declarative_base()
+def balances(db):
+    return {row["owner"]: row["balance"] for row in db.execute("SELECT * FROM accounts")}
 
-class User(Base):
-    __tablename__ = 'users'
-    id = Column(Integer, primary_key=True)
-    name = Column(String)
+transfer(db, "রিনা", "করিম", 100)
+print(balances(db))
 
-engine = create_engine('sqlite:///new.db')
-Base.metadata.create_all(engine)
+try:
+    transfer(db, "করিম", "রিনা", 9999)
+except sqlite3.IntegrityError:
+    print("ব্যর্থ, সব আগের মতো:", balances(db))
 ```
 
----
+```text [আউটপুট]
+{'রিনা': 400, 'করিম': 180, 'মিতা': 300}
+ব্যর্থ, সব আগের মতো: {'রিনা': 400, 'করিম': 180, 'মিতা': 300}
+```
 
-## ৪. NoSQL: MongoDB
+দ্বিতীয়বারে রিনার টাকা **আগে বেড়েছিল**, তারপর করিমেরটি ঋণাত্মক হতে গিয়ে আটকায়। `with db:` পুরোটাই ফিরিয়ে নিয়েছে (**rollback**)। সফল হলে নিজেই `commit` করে। সাবধান: `with db:` সংযোগ বন্ধ করে না, শেষে `db.close()` দিন।
 
-যদি আপনি আন-স্ট্রাকচারড ডাটা নিয়ে কাজ করতে চান, তবে **MongoDB** ব্যবহার করা হয়। এর জন্য জনপ্রিয় লাইব্রেরি হলো **`pymongo`**।
+### ৩. দুই টেবিল জোড়া
 
----
+```python
+db.execute("CREATE TABLE orders (id INTEGER PRIMARY KEY, account_id INTEGER REFERENCES accounts(id), item TEXT)")
+with db:
+    db.executemany("INSERT INTO orders (account_id, item) VALUES (?, ?)", [(1, "চা"), (1, "কেক"), (2, "চা")])
 
-::: tip
-আধুনিক ওয়েব ফ্রেমওয়ার্কগুলোতে (যেমন- Django, FastAPI) ডাটাবেস ম্যানেজমেন্টের জন্য বিল্ট-ইন টুলস থাকে যা কাজকে অনেক সহজ করে দেয়।
+query = """
+    SELECT a.owner, COUNT(o.id) AS total
+    FROM accounts a LEFT JOIN orders o ON o.account_id = a.id
+    GROUP BY a.id ORDER BY total DESC
+"""
+print([tuple(row) for row in db.execute(query)])
+```
+
+```text [আউটপুট]
+[('রিনা', 2), ('করিম', 1), ('মিতা', 0)]
+```
+
+`LEFT JOIN` বলে মিতাও এসেছে, যার কোনো অর্ডার নেই। শুধু `JOIN` হলে বাদ পড়ত।
+
+### ৪. SQLAlchemy: টেবিলকে class হিসেবে
+
+```bash
+python -m pip install sqlalchemy
+```
+
+```python
+from sqlalchemy import create_engine, select
+from sqlalchemy.orm import DeclarativeBase, Mapped, Session, mapped_column
+
+class Base(DeclarativeBase):
+    pass
+
+class Product(Base):
+    __tablename__ = "products"
+    id: Mapped[int] = mapped_column(primary_key=True)
+    name: Mapped[str] = mapped_column(unique=True)
+    price: Mapped[int]
+
+engine = create_engine("sqlite:///:memory:")
+Base.metadata.create_all(engine)
+
+with Session(engine) as session, session.begin():
+    session.add_all([Product(name="চা", price=10), Product(name="কেক", price=50)])
+
+with Session(engine) as session:
+    cheap = session.scalars(select(Product).where(Product.price < 20)).all()
+    print([p.name for p in cheap])
+```
+
+```text [আউটপুট]
+['চা']
+```
+
+এর নাম **ORM**। সুবিধা: type hint, কম SQL, আর `create_engine(...)`-এর ঠিকানা বদলালে PostgreSQL-এও প্রায় একই কোড। তবু SQL শিখুন: ধীর query ঠিক করতে ওটাই লাগবে।
+
+### ৫. কোনটি কখন?
+
+| ডেটাবেস | মানায় |
+| --- | --- |
+| SQLite | নিজের টুল, মোবাইল অ্যাপ, ছোট সাইট, test |
+| PostgreSQL, MySQL | অনেক ব্যবহারকারী একসাথে লেখে এমন ওয়েব অ্যাপ |
+| MongoDB | গঠন বারবার বদলায় এমন document |
+| Redis | cache, session, গণনা |
+
+নিশ্চিত না হলে **PostgreSQL**। সংযোগের driver: `psycopg` (PostgreSQL), `pymongo` (MongoDB)।
+
+### ৬. চলমান ডেটাবেসের গঠন বদলানো: migration
+
+অ্যাপ চালু, ১০ হাজার পণ্য জমা। এখন `stock` কলাম লাগবে। `create_all` আগে থেকে থাকা টেবিল **বদলায় না**, আর টেবিল মুছে আবার বানালে সব ডেটা শেষ। সমাধান **migration**: গঠনের প্রতিটি বদল একটি ছোট ফাইল, অনেকটা ডেটাবেসের Git।
+
+```bash
+python -m pip install alembic
+alembic init migrations
+```
+
+`alembic.ini`-তে ঠিকানা, আর `migrations/env.py`-তে আপনার class-গুলো দিন:
+
+```ini
+sqlalchemy.url = sqlite:///shop.db
+```
+
+```python [চালাবেন না]
+from models import Base
+target_metadata = Base.metadata
+```
+
+এবার class-এ নতুন কলাম লিখুন: `stock: Mapped[int] = mapped_column(server_default="0")`। তারপর:
+
+```bash
+alembic revision --autogenerate -m "add stock"   # পার্থক্য দেখে ফাইল বানায়
+alembic upgrade head                             # ডেটাবেসে প্রয়োগ
+alembic downgrade -1                             # এক ধাপ পেছনে
+```
+
+তৈরি হওয়া ফাইলের মূল অংশ:
+
+```python [চালাবেন না]
+def upgrade() -> None:
+    op.add_column("products", sa.Column("stock", sa.Integer(), server_default="0", nullable=False))
+
+def downgrade() -> None:
+    op.drop_column("products", "stock")
+```
+
+- **ফাইলটি পড়ে দেখুন, তারপর চালান।** কলামের নাম বদলালে Alembic ভাবে একটি মুছেছেন, আরেকটি যোগ করেছেন, আর তাতে পুরনো ডেটা যায়।
+- `server_default` না দিলে পুরনো সারিতে কী বসবে তা ডেটাবেস জানে না, তাই `NOT NULL` কলাম যোগ হয় না।
+- Migration ফাইল Git-এ রাখুন, আর আসল ডেটাবেসে চালানোর আগে backup নিন।
+
+Django-তে একই ধারণা: `makemigrations` ও `migrate`।
+
+## বলুন তো, সমস্যা কোথায়?
+
+```python [চালাবেন না]
+for order in session.scalars(select(Order)):
+    print(order.customer.name)
+```
+
+::: details উত্তর দেখুন
+১০০টি অর্ডার মানে ১টি query অর্ডারের জন্য, আর প্রতিটির গ্রাহকের জন্য আলাদা একটি করে: ১০১টি। এর নাম **N+1 সমস্যা**, ORM-এ ধীরগতির এক নম্বর কারণ। সমাধান: `select(Order).options(selectinload(Order.customer))`।
 :::
+
+## সাধারণ ভুল
+
+**১. Commit ভোলা।** `with db:` ছাড়া লিখলে `db.commit()` দিতে হয়, নাহলে প্রোগ্রাম বন্ধ হলে তথ্য নেই।
+
+**২. এক মানের টাপলে কমা ভোলা।** `("রিনা")` নয়, `("রিনা",)`। নাহলে প্রতিটি অক্ষরকে আলাদা মান ভাবে।
+
+**৩. খোঁজার কলামে index না থাকা।** `CREATE INDEX idx_owner ON accounts(owner)`। বইয়ের শেষের সূচির মতো।
+
+**৪. টাকা `REAL`-এ রাখা।** [০.১ + ০.২](./variables) মনে আছে? পয়সায় `INTEGER` রাখুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. কী চান বলুন SQL-এ, খোঁজা ডেটাবেসের কাজ।
+2. মান সবসময় `?` দিয়ে।
+3. একসাথে হওয়ার কাজ এক transaction-এ।
+4. নিয়ম (`UNIQUE`, `CHECK`) ডেটাবেসেই বসান।
+5. ORM সুবিধা দেয়, N+1-এ সতর্ক থাকুন।
+
+## নিজেকে যাচাই করুন
+
+**১. "এই ইমেইল আছে কি?" দেখে তারপর insert। দুজন একসাথে এলে?**
+
+::: details উত্তর
+দুজনেই "নেই" দেখে দুজনেই ঢোকায়। `UNIQUE` দিন আর `IntegrityError` ধরুন।
+:::
+
+**২. `DELETE FROM accounts` লিখে `WHERE` ভুলে গেলেন।**
+
+::: details উত্তর
+সব শেষ। তাই আগে একই `WHERE` দিয়ে `SELECT` চালিয়ে দেখুন, আর backup রাখুন।
+:::
+
+## হাতে-কলমে
+
+খরচের খাতা SQLite-এ নিন: `add_expense`, `total_by_category(month)`। তারিখ রাখুন `"2026-12-25"` আকারে।
+
+::: details সমাধান
+```python
+book = sqlite3.connect(":memory:")
+book.execute("CREATE TABLE expenses (day TEXT NOT NULL, category TEXT NOT NULL, amount INTEGER NOT NULL)")
+
+def add_expense(day, category, amount):
+    with book:
+        book.execute("INSERT INTO expenses VALUES (?, ?, ?)", (day, category, amount))
+
+def total_by_category(month):
+    return dict(book.execute(
+        "SELECT category, SUM(amount) FROM expenses WHERE day LIKE ? GROUP BY category ORDER BY 2 DESC",
+        (f"{month}-%",),
+    ))
+
+add_expense("2026-12-01", "খাবার", 250)
+add_expense("2026-12-09", "বই", 400)
+add_expense("2026-12-20", "খাবার", 200)
+add_expense("2026-11-30", "খাবার", 999)
+print(total_by_category("2026-12"))
+```
+
+```text [আউটপুট]
+{'খাবার': 450, 'বই': 400}
+```
+:::
+
+## রিভিশন
+
+- টাকা পাঠানোর গল্পে transaction কী বাঁচাল?
+- `JOIN` আর `LEFT JOIN` এর পার্থক্য?
+- N+1 সমস্যা কী?

@@ -1,86 +1,217 @@
-# Exception Handling (এরর হ্যান্ডলিং)
+# ১৮. Exception: ভুল সামলানো
 
-প্রোগ্রাম রান করার সময় কোনো ভুল হলে যাতে পুরো সফটওয়্যারটি ক্র্যাশ না করে, সেজন্য **Exception Handling** ব্যবহার করা হয়। এটি এররগুলোকে সুন্দরভাবে হ্যান্ডেল করতে সাহায্য করে।
+> **এই অধ্যায় শেষে পারবেন:** প্রত্যাশিত সমস্যায় প্রোগ্রামকে থামতে না দিতে, আর অপ্রত্যাশিত সমস্যা লুকিয়ে না ফেলতে।
+>
+> **আগে জানা দরকার:** [ফাংশন](./functions), [ফাইল](./file-handling)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Try - Except Block
+১০,০০০ লাইনের একটি ফাইল প্রসেস হচ্ছে। ৯,৯৯৯ নম্বর লাইনে দামের জায়গায় লেখা "ফ্রি"। `int("ফ্রি")` আর প্রোগ্রাম বন্ধ। দুই ঘণ্টার কাজ শেষ মুহূর্তে শেষ। একটি খারাপ লাইনের জন্য সব থামা উচিত নয়, আবার চুপচাপ বাদ দেওয়াও ঠিক নয়।
 
-পাইথনে এরর হ্যান্ডেল করার প্রধান উপায় হলো `try` এবং `except` ব্লক। 
+## সহজ করে ভাবুন: সার্কাসের জাল
+
+`try` হলো দড়ির উপর হাঁটা, `except` নিচের জাল। তবে জাল ঠিক সেখানেই পাতুন যেখানে পড়ার সম্ভাবনা, আর জানুন কী ধরতে পেতেছেন। পুরো শহরে জাল পাতলে কেউ পড়েছে কি না বোঝাই যায় না।
+
+## কোডে দেখি
+
+### ১. নির্দিষ্ট ভুল ধরা
 
 ```python
-try:
-    num = int(input("একটি সংখ্যা দিন: "))
-    result = 10 / num
-    print(result)
-except ZeroDivisionError:
-    print("ভুল! শূন্য (০) দিয়ে ভাগ করা সম্ভব নয়।")
-except ValueError:
-    print("ভুল! দয়া করে একটি সঠিক সংখ্যা দিন।")
+def parse_price(text):
+    try:
+        return int(text)
+    except ValueError:
+        print(f"বাদ দিলাম: {text!r}")
+        return None
+
+print([parse_price(t) for t in ["100", "ফ্রি", "50"]])
 ```
 
----
-
-## ২. Else এবং Finally
-
-- **else**: কোনো এরর না আসলে এই ব্লকটি রান হবে।
-- **finally**: এরর আসুক বা না আসুক, এই ব্লকটি সবসময় রান হবে (যেমন: ফাইল বা ডাটাবেস কানেকশন ক্লোজ করার জন্য)।
-
-```python
-try:
-    f = open("data.txt", "r")
-except FileNotFoundError:
-    print("ফাইলটি খুঁজে পাওয়া যায়নি।")
-else:
-    print("ফাইলটি সফলভাবে পড়া হয়েছে।")
-finally:
-    print("সব কাজ শেষ।")
+```text [আউটপুট]
+বাদ দিলাম: 'ফ্রি'
+[100, None, 50]
 ```
 
----
-
-## ৩. Raising Exceptions
-
-কখনো যদি আপনি চান প্রোগ্রামে জোর করে কোনো এরর দেখাতে, তবে `raise` ব্যবহার করতে পারেন।
+### ২. পুরো গঠন
 
 ```python
-age = -5
-if age < 0:
-    raise ValueError("বয়স কখনো ঋণাত্মক হতে পারে না!")
+def divide(a, b):
+    try:
+        result = a / b
+    except ZeroDivisionError:
+        print("শূন্য দিয়ে ভাগ")
+    else:
+        print("ফল", result)
+    finally:
+        print("শেষ")
+
+divide(6, 3)
+divide(6, 0)
 ```
 
----
+```text [আউটপুট]
+ফল 2.0
+শেষ
+শূন্য দিয়ে ভাগ
+শেষ
+```
 
-## ৪. Custom Exceptions
+| অংশ | কখন চলে |
+| --- | --- |
+| `try` | সবসময় শুরু হয় |
+| `except` | মিলে যাওয়া ভুল হলে |
+| `else` | কোনো ভুল না হলে |
+| `finally` | সবসময়, ভুল হোক বা না হোক |
 
-বড় প্রোজেক্টে নিজের মতো এরর টাইপ তৈরি করতে চাইলে আপনি **Custom Exception** ক্লাস বানাতে পারেন।
+### ৩. চেনা কিছু exception
+
+| নাম | সাধারণ কারণ |
+| --- | --- |
+| `ValueError` | টাইপ ঠিক, মান ঠিক নয়: `int("abc")` |
+| `TypeError` | ভুল টাইপ: `"a" + 1` |
+| `KeyError`, `IndexError` | নেই এমন চাবি বা নম্বর |
+| `FileNotFoundError` | ফাইল নেই |
+| `AttributeError` | নেই এমন method, প্রায়ই `None`-এর উপর |
+
+### ৪. নিজে ভুল জানানো: raise
 
 ```python
-class InsufficientBalanceError(Exception):
-    """আপনার ব্যালেন্স কম থাকলে এই এরর আসবে।"""
+class InsufficientBalance(Exception):
     pass
 
-def withdraw(amount):
-    balance = 500
+def withdraw(balance, amount):
+    if amount <= 0:
+        raise ValueError("টাকার পরিমাণ ধনাত্মক হতে হবে")
     if amount > balance:
-        raise InsufficientBalanceError("আপনার একাউন্টে পর্যাপ্ত ব্যালেন্স নেই।")
+        raise InsufficientBalance(f"আছে {balance}, চাইলেন {amount}")
+    return balance - amount
 
 try:
-    withdraw(1000)
-except InsufficientBalanceError as e:
-    print(e)
+    withdraw(500, 1000)
+except InsufficientBalance as error:
+    print("হলো না:", error)
 ```
 
----
+```text [আউটপুট]
+হলো না: আছে 500, চাইলেন 1000
+```
 
-## ৫. কেন এটি গুরুত্বপূর্ণ?
+`None` বা `-1` ফেরত দিলে কেউ না দেখেই এগিয়ে যেতে পারে। Exception উপেক্ষা করা যায় না। নিজের class বানালে যে ডাকছে সে ঠিক এই সমস্যাটিই আলাদা করে ধরতে পারে।
 
-- **ইউজার এক্সপেরিয়েন্স**: ইউজারকে অদ্ভুত এরর টেক্সট না দেখিয়ে গুছিয়ে বাংলা বা ইংরেজিতে মেসেজ দেওয়া যায়।
-- **ডিবাগিং**: কোন লাইনে কী কারণে এরর হচ্ছে তা সহজে বোঝা যায়।
-- **সফটওয়্যার স্ট্যাবিলিটি**: মাঝপথে স্ক্রিপ্ট বন্ধ হওয়া ঠেকানো যায়।
+### ৫. আসল কারণ ধরে রাখা
 
----
+```python
+class ConfigError(Exception):
+    pass
 
-::: tip
-সবসময় স্পেসিফিক এরর হ্যান্ডেল করার চেষ্টা করুন (যেমন: `ValueError`)। শুধু `except:` লেখা এড়িয়ে চললে ভালো হয় কারণ এটি সব ধরনের এরর মাস্ক করে ফেলে।
+def load_port(config):
+    try:
+        return int(config["port"])
+    except (KeyError, ValueError) as error:
+        raise ConfigError("port ঠিক নেই") from error
+
+try:
+    load_port({"port": "abc"})
+except ConfigError as error:
+    print(error, "| কারণ:", type(error.__cause__).__name__)
+```
+
+```text [আউটপুট]
+port ঠিক নেই | কারণ: ValueError
+```
+
+`from error` দিলে traceback-এ দুটোই থাকে: সহজ ব্যাখ্যা আর আসল কারণ।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+def test():
+    try:
+        return "try"
+    finally:
+        print("finally")
+
+print(test())
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+finally
+try
+```
+`return` ফল ঠিক করে ফেলেছে, কিন্তু বেরোনোর আগে `finally` চলবেই। এ কারণেই পরিষ্কারের কাজ সেখানে রাখা নিরাপদ।
 :::
+
+## সাধারণ ভুল
+
+**১. সব গিলে ফেলা।**
+
+```python [চালাবেন না]
+try:
+    save_order(order)
+except:
+    pass
+```
+
+অর্ডার হারাল, কেউ জানল না। এর ভেতরে বানান ভুলের `NameError`-ও লুকিয়ে যায়। এমনকি `Ctrl+C`-ও আটকায়। নির্দিষ্ট exception ধরুন, আর অন্তত log করুন।
+
+**২. বিশাল `try`।** ৩০ লাইন ভেতরে থাকলে কোন লাইনের ভুল ধরলেন বোঝা যায় না। শুধু ঝুঁকির লাইনটি রাখুন, বাকি `else`-এ।
+
+**৩. চওড়া জাল আগে।** `except Exception` আগে লিখলে নিচের `except ValueError` কখনো চলে না। নির্দিষ্টটি আগে।
+
+**৪. ধরে কিছু না করা।** সমাধান জানা না থাকলে ধরবেন না। উপরে যেতে দিন, সেখানে হয়তো কেউ জানে।
+
+## পাঁচ লাইনে সারাংশ
+
+1. শুধু সেই ভুল ধরুন যা সামলাতে জানেন।
+2. `try` ছোট রাখুন।
+3. `else` ভুল না হলে, `finally` সবসময়।
+4. সমস্যা জানাতে `raise`, অর্থবহ বার্তাসহ।
+5. খালি `except: pass` কখনো নয়।
+
+## নিজেকে যাচাই করুন
+
+**১. ফাইল আছে কি না `if` দিয়ে দেখে খোলা, না `try` দিয়ে খোলা?**
+
+::: details উত্তর
+`try` বেশি নির্ভরযোগ্য। দেখা আর খোলার মাঝখানেও ফাইলটি মুছে যেতে পারে।
+:::
+
+**২. `raise` একা লিখলে কী হয়?**
+
+::: details উত্তর
+`except`-এর ভেতরে লিখলে ধরা exception-টিই আবার উপরে পাঠায়। log করে ছেড়ে দিতে কাজে লাগে।
+:::
+
+## হাতে-কলমে
+
+গল্পের সমাধান লিখুন: `["চা,10", "কেক,ফ্রি", "বিস্কুট"]` থেকে ঠিক লাইনগুলোর মোট, আর ভুল লাইনগুলো নম্বর ও কারণসহ দেখান।
+
+::: details সমাধান
+```python
+lines = ["চা,10", "কেক,ফ্রি", "বিস্কুট"]
+total, errors = 0, []
+
+for number, line in enumerate(lines, start=1):
+    try:
+        name, price = line.split(",")
+        total += int(price)
+    except ValueError as error:
+        errors.append((number, line, type(error).__name__))
+
+print(total)
+print(errors)
+```
+
+```text [আউটপুট]
+10
+[(2, 'কেক,ফ্রি', 'ValueError'), (3, 'বিস্কুট', 'ValueError')]
+```
+কাজ থামেনি, আবার কিছু লুকানোও হয়নি।
+:::
+
+## রিভিশন
+
+- সার্কাসের জাল কোথায় পাতবেন, কোথায় নয়?
+- `else` আর `finally` এর পার্থক্য?
+- `except: pass` কেন বিপজ্জনক?

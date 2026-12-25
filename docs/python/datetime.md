@@ -1,79 +1,171 @@
-# Working with Dates & Time
+# ২০. Date ও Time
 
-পাইথনে তারিখ এবং সময় নিয়ে কাজ করার জন্য বিল্ট-ইন **`datetime`** মডিউলটি স্ট্যান্ডার্ড উপায়। এটি দিয়ে ক্যালেন্ডার ক্যালকুলেশন, টাইমজোন হ্যান্ডলিং এবং ফরমেটিং করা যায়।
+> **এই অধ্যায় শেষে পারবেন:** তারিখ পড়তে, দেখাতে, যোগ-বিয়োগ করতে, আর টাইমজোনের ফাঁদ এড়াতে।
+>
+> **আগে জানা দরকার:** [মডিউল ও প্যাকেজ](./modules-packages), [স্ট্রিং](./strings)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. বর্তমান সময় এবং তারিখ
+মিটিং রাত ৮টায়। ঢাকার রিনা ঠিক সময়ে ঢুকলেন, লন্ডনের সহকর্মী ঢুকলেন ছয় ঘণ্টা পরে। অ্যাপটি শুধু "20:00" রেখেছিল, **কোথাকার** ২০:০০ তা রাখেনি। তারিখ-সময়ের বেশিরভাগ বাগের গল্প এটাই।
 
-```python
-from datetime import datetime
+## সহজ করে ভাবুন
 
-now = datetime.now()
-print(now) # ২০২৬-০১-০৬ ০৯:৪৫...
-print(now.year)
-print(now.month)
-```
+- **মুহূর্ত (datetime):** দেয়ালঘড়ি আর ক্যালেন্ডার একসাথে।
+- **ব্যবধান (timedelta):** স্টপওয়াচ। "৩ দিন" কোনো তারিখ নয়, একটি দৈর্ঘ্য।
 
----
+মুহূর্ত − মুহূর্ত = ব্যবধান। মুহূর্ত + ব্যবধান = মুহূর্ত।
 
-## ২. String থেকে Datetime (Parsing)
+## কোডে দেখি
 
-অনেক সময় ওয়েবসাইট বা ফাইল থেকে তারিখ টেক্সট হিসেবে আসে। তাকে পাইথনের অবজেক্টে রূপান্তর করতে `strptime()` ব্যবহার করা হয়।
+### ১. বানানো ও হিসাব
 
 ```python
-date_string = "2026-01-01"
-date_object = datetime.strptime(date_string, "%Y-%m-%d")
-print(date_object.year) # ২০২৬
+from datetime import date, datetime, timedelta
+
+exam = date(2026, 3, 10)
+today = date(2026, 2, 25)
+
+print((exam - today).days)
+print(today + timedelta(days=7))
+print(exam.strftime("%A"), exam.weekday())
 ```
 
----
+```text [আউটপুট]
+13
+2026-03-04
+Tuesday 1
+```
 
-## ৩. Datetime থেকে String (Formatting)
+ফেব্রুয়ারি কত দিনের, leap year কি না, এসব Python নিজেই সামলায়। `weekday()`-তে সোমবার ০।
 
-আপনার অবজেক্টটিকে সুন্দরভাবে দেখানোর জন্য `strftime()` ব্যবহার করা হয়।
+### ২. লেখা থেকে তারিখ, তারিখ থেকে লেখা
 
 ```python
-now = datetime.now()
-formatted = now.strftime("%d %B, %Y")
-print(formatted) # 06 January, 2026
+text = "25/12/2026 18:30"
+moment = datetime.strptime(text, "%d/%m/%Y %H:%M")
+
+print(moment.isoformat())
+print(moment.strftime("%d %b %Y, %I:%M %p"))
+print(date.fromisoformat("2026-12-25").year)
 ```
 
-### প্রধান ফরমেট কোডসমূহ:
-- **%d**: দিন (০১-৩১)
-- **%m**: মাস (০১-১২)
-- **%B**: মাসের নাম (যেমন: January)
-- **%Y**: পূর্ণ বছর (২০২৬)
-- **%H**: ঘণ্টা (২৪ ঘণ্টা ফরমেট)
+```text [আউটপুট]
+2026-12-25T18:30:00
+25 Dec 2026, 06:30 PM
+2026
+```
 
----
+মনে রাখুন: str**p**time = **p**arse (পড়া), str**f**time = **f**ormat (সাজানো)।
 
-## ৪. সময়ের পার্থক্য (Timedelta)
+| কোড | মানে | কোড | মানে |
+| --- | --- | --- | --- |
+| `%d` | দিন (01-31) | `%H` | ঘণ্টা (00-23) |
+| `%m` | মাস (01-12) | `%I` | ঘণ্টা (01-12) |
+| `%Y` | বছর (2026) | `%M` | মিনিট |
+| `%b`, `%B` | Dec, December | `%p` | AM/PM |
 
-দুইটি তারিখের মধ্যে পার্থক্য বের করতে বা কোনো তারিখের সাথে কয়েক দিন যোগ/বিয়োগ করতে `timedelta` ব্যবহার করা হয়।
+### ৩. টাইমজোন
 
 ```python
-from datetime import timedelta
+from zoneinfo import ZoneInfo
 
-today = datetime.now()
-ten_days_later = today + timedelta(days=10)
-print(ten_days_later)
+meeting = datetime(2026, 12, 25, 20, 0, tzinfo=ZoneInfo("Asia/Dhaka"))
+
+print(meeting.astimezone(ZoneInfo("Europe/London")).strftime("%H:%M"))
+print(meeting.astimezone(ZoneInfo("UTC")).isoformat())
 ```
 
----
+```text [আউটপুট]
+14:00
+2026-12-25T14:00:00+00:00
+```
 
-## ৫. Timezone Handling
+মুহূর্তটি একটিই, দেয়ালঘড়ি আলাদা। **নিয়ম: জমা রাখুন UTC-তে, দেখান ব্যবহারকারীর টাইমজোনে।** Windows-এ `ZoneInfo` কাজ না করলে `pip install tzdata`।
 
-タイムজোন ম্যানেজ করার জন্য `pytz` মডিউল ব্যবহার করা সবচেয়ে জনপ্রিয় উপায়। পাইথনের ডিফল্ট লাইব্রেরি দিয়েও এটি করা যায় কিন্তু তা কিছুটা জটিল হতে পারে।
+### ৪. এখনকার সময়
+
+```python [চালাবেন না]
+from datetime import datetime, timezone
+
+print(datetime.now())                 # টাইমজোন ছাড়া, সাবধান
+print(datetime.now(timezone.utc))     # টাইমজোনসহ, এটি নিন
+```
+
+`datetime.utcnow()` পুরনো ও বাতিলের পথে, কারণ সে টাইমজোন লেখে না।
+
+## বলুন তো, আউটপুট কী?
 
 ```python
-from datetime import timezone
-# UTC টাইম বের করা
-utc_now = datetime.now(timezone.utc)
+aware = datetime(2026, 1, 1, tzinfo=ZoneInfo("UTC"))
+naive = datetime(2026, 1, 1)
+try:
+    print(aware - naive)
+except TypeError as error:
+    print(error)
 ```
 
----
-
-::: tip
-তারিখ এবং সময় নিয়ে জটিল কাজ (যেমন: ন্যাচারাল ল্যাঙ্গুয়েজ প্রসেসিং) করার জন্য **`Arrow`** বা **`Pendulum`** এর মতো এক্সটার্নাল লাইব্রেরিও খুবই জনপ্রিয়।
+::: details উত্তর দেখুন
+```text [আউটপুট]
+can't subtract offset-naive and offset-aware datetimes
+```
+একটির টাইমজোন জানা (**aware**), অন্যটির নয় (**naive**)। Python অনুমান করতে রাজি নয়, আর সেটাই ভালো।
 :::
+
+## সাধারণ ভুল
+
+**১. দিন আর মাস উল্টে যাওয়া।** `03/04/2026` মার্চ না এপ্রিল? ফাইলে ও API-তে সবসময় ISO: `2026-04-03`। সাজালেও ঠিক ক্রমে আসে।
+
+**২. "এক মাস পরে" মানে `timedelta(days=30)` ভাবা।** মাসের দৈর্ঘ্য সমান নয়। `python-dateutil`-এর `relativedelta(months=1)` নিন।
+
+**৩. কোড কত সময় নিল তা `datetime.now()` দিয়ে মাপা।** ঘড়ি মাঝখানে বদলাতে পারে। `time.perf_counter()` নিন।
+
+**৪. বয়স = দিন ÷ ৩৬৫।** Leap year-এর জন্য জন্মদিনের আশেপাশে ভুল হয়। নিচের কাজে ঠিকটি দেখুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. `date` শুধু তারিখ, `datetime` সময়সহ, `timedelta` ব্যবধান।
+2. `strptime` পড়ে, `strftime` সাজায়।
+3. আদান-প্রদানে ISO format।
+4. জমা UTC-তে, দেখানো স্থানীয় সময়ে।
+5. Naive আর aware মেশাবেন না।
+
+## নিজেকে যাচাই করুন
+
+**১. দুটি `datetime`-এর পার্থক্য ঘণ্টায় চাইলে?**
+
+::: details উত্তর
+`(end - start).total_seconds() / 3600`। `.seconds` নিলে পুরো দিনগুলো বাদ পড়ে যায়।
+:::
+
+**২. জন্মদিন রাখতে `date` না `datetime`?**
+
+::: details উত্তর
+`date`। সময় বা টাইমজোন যোগ করলে অন্য দেশে তারিখ একদিন সরে যেতে পারে।
+:::
+
+## হাতে-কলমে
+
+সঠিক বয়স বের করার ফাংশন লিখুন। এ বছরের জন্মদিন এখনো না এলে এক বছর কম।
+
+::: details সমাধান
+```python
+def age(born, today):
+    not_yet = (today.month, today.day) < (born.month, born.day)
+    return today.year - born.year - not_yet
+
+print(age(date(2000, 12, 26), date(2026, 12, 25)))
+print(age(date(2000, 12, 25), date(2026, 12, 25)))
+```
+
+```text [আউটপুট]
+25
+26
+```
+টাপল তুলনা আগে মাস, তারপর দিন মেলায়। `True` গণনায় ১।
+:::
+
+## রিভিশন
+
+- মুহূর্ত আর ব্যবধান: কোনটির সাথে কোনটি যোগ হয়?
+- মিটিংয়ের গল্পে কী রাখা উচিত ছিল?
+- strptime আর strftime মনে রাখার উপায়?

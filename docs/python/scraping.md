@@ -1,79 +1,186 @@
-# Web Scraping
+# ৪০. Web Scraping
 
-ইন্টারনেট হলো তথ্যের বিশাল সমাহার। ওয়েবসাইট থেকে অটোমেটিক ডাটা রিড করা এবং তা সেভ করার প্রক্রিয়াকেই বলা হয় **Web Scraping**। পাইথনে এটি করার জন্য অত্যন্ত শক্তিশালী কিছু লাইব্রেরি আছে।
+> **এই অধ্যায় শেষে পারবেন:** ওয়েবপাতার HTML থেকে দরকারি তথ্য তুলে নিতে, ভদ্রভাবে ও নিয়ম মেনে।
+>
+> **আগে জানা দরকার:** [API ও requests](./apis), [ফাইল (CSV)](./file-handling)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. BeautifulSoup (Static Scraping)
+১২টি বইয়ের দোকানের সাইটে একই বইয়ের দাম তুলনা করতে চান। কোনোটিরই API নেই। প্রতিদিন হাতে কপি করা অসম্ভব। কিন্তু তথ্য তো পাতাতেই আছে, আর পাতা মানে লেখা।
 
-যদি কোনো ওয়েবসাইটের ডাটা পিওর এইচটিএমএল (HTML) এ থাকে, তবে **BeautifulSoup** ব্যবহার করা সবচেয়ে সহজ এবং দ্রুত উপায়।
+## সহজ করে ভাবুন: খবরের কাগজ কাটা
 
-### Installation:
+কাগজ আনুন (`requests`), কাঁচি দিয়ে দরকারি অংশ কাটুন (`BeautifulSoup`), খাতায় সাঁটুন (CSV)। তবে **আগে দেখুন কাটার অনুমতি আছে কি না**।
+
+## শুরু করার আগে
+
+1. **API আছে কি?** থাকলে সেটিই নিন। বেশি স্থায়ী, আর অনুমোদিত।
+2. **`সাইট/robots.txt`** দেখুন, কোন অংশে bot চায় না।
+3. **Terms of Service** পড়ুন।
+4. ব্যক্তিগত তথ্য জমা করবেন না।
+5. ধীরে চলুন: প্রতি অনুরোধের পর ১-২ সেকেন্ড বিরতি।
+
+## কোডে দেখি
+
 ```bash
-pip install beautifulsoup4 requests
+python -m pip install requests beautifulsoup4
 ```
 
-### Example:
+### ১. HTML থেকে তথ্য
+
 ```python
-import requests
 from bs4 import BeautifulSoup
 
-url = "https://example.com"
-response = requests.get(url)
-soup = BeautifulSoup(response.text, 'html.parser')
+html = """
+<div class="book"><h3><a href="/b/1">পথের পাঁচালী</a></h3><p class="price">৳ 250</p></div>
+<div class="book"><h3><a href="/b/2">লালসালু</a></h3><p class="price">৳ 1,180</p></div>
+<div class="book"><h3><a href="/b/3">চাঁদের পাহাড়</a></h3></div>
+"""
 
-# শিরোনাম খুঁজে বের করা
-title = soup.find('h1').text
-print(title)
+soup = BeautifulSoup(html, "html.parser")
 
-# সব লিঙ্ক (links) খুঁজে বের করা
-links = soup.find_all('a')
-for link in links:
-    print(link.get('href'))
+for book in soup.select("div.book"):
+    print(book.select_one("h3 a").get_text(strip=True))
 ```
 
----
-
-## ২. Selenium (Dynamic Scraping)
-
-অনেক ওয়েবসাইট জাভাস্ক্রিপ্ট (JavaScript) ব্যবহার করে ডাটা লোড করে। সেক্ষেত্রে সাধারণ রিকোয়েস্ট কাজ করে না। তখন **Selenium** ব্যবহার করে একটি আসল ব্রাউজার (যেমন- Chrome বা Firefox) ওপেন করে ডাটা স্ক্র্যাপ করতে হয়।
-
-### Installation:
-```bash
-pip install selenium
+```text [আউটপুট]
+পথের পাঁচালী
+লালসালু
+চাঁদের পাহাড়
 ```
 
-### Example:
+| Selector | মানে |
+| --- | --- |
+| `div.book` | class `book` এমন div |
+| `#main` | id `main` |
+| `h3 a` | h3-এর ভেতরের a |
+| `a[href]` | যে a-তে href আছে |
+
+ব্রাউজারে জিনিসটির উপর ডান ক্লিক করে **Inspect** দিলে class-এর নাম দেখা যায়।
+
+### ২. অসম্পূর্ণ তথ্য সামলে গোছানো
+
 ```python
-from selenium import webdriver
+import re
+from urllib.parse import urljoin
 
-driver = webdriver.Chrome()
-driver.get("https://dynamic-site.com")
+def parse_books(html, base_url):
+    soup = BeautifulSoup(html, "html.parser")
+    for book in soup.select("div.book"):
+        link = book.select_one("h3 a")
+        price = book.select_one("p.price")
+        yield {
+            "title": link.get_text(strip=True),
+            "url": urljoin(base_url, link["href"]),
+            "price": int(re.sub(r"[^\d]", "", price.get_text())) if price else None,
+        }
 
-# এলিমেন্ট খুঁজে বের করা
-element = driver.find_element("id", "price")
-print(element.text)
-
-driver.quit()
+for row in parse_books(html, "https://shop.example"):
+    print(row["url"], row["price"])
 ```
 
----
+```text [আউটপুট]
+https://shop.example/b/1 250
+https://shop.example/b/2 1180
+https://shop.example/b/3 None
+```
 
-## ৩. Scrapy (Professional Framework)
+তৃতীয় বইয়ের দাম নেই, তবু প্রোগ্রাম থামেনি। `parse_books` শুধু HTML নেয়, নেট নয়, তাই জমা রাখা পাতা দিয়েই test করা যায়।
 
-যদি আপনার অনেক বড় মাপের স্ক্র্যাপিং প্রোজেক্ট থাকে, তবে **Scrapy** ব্যবহার করা উচিত। এটি একটি পূর্ণাঙ্গ ফ্রেমওয়ার্ক যা অনেক ফাস্ট এবং এতে অটোমেটিক ডাটা সেভ এবং মাল্টি-থ্রেডিং সাপোর্ট আছে।
+### ৩. আসল সাইট, কয়েক পাতা
 
----
+[books.toscrape.com](https://books.toscrape.com) অনুশীলনের জন্যই বানানো।
 
-## ৪. Ethics & Legal (সতর্কতা)
+```python [চালাবেন না]
+import time
+import requests
 
-ওয়েব স্ক্র্যাপিং করার আগে নিচের বিষয়গুলো খেয়াল রাখতে হবে:
-- **`robots.txt`**: কোনো ওয়েবসাইট তাদের ডাটা নিতে বাধা দিচ্ছে কি না তা `example.com/robots.txt` এ গিয়ে চেক করুন।
-- **Server Load**: খুব দ্রুত হাজার হাজার রিকোয়েস্ট পাঠাবেন না, এতে ওয়েবসাইট ক্র্যাশ করতে পারে বা আপনার আইপি (IP) ব্লক হয়ে যেতে পারে।
-- **Privacy**: ব্যক্তিগত ডাটা (Private Data) স্ক্র্যাপ করা এড়িয়ে চলুন।
+url = "https://books.toscrape.com/"
+with requests.Session() as session:
+    session.headers["User-Agent"] = "price-learner/1.0"
+    while url:
+        response = session.get(url, timeout=10)
+        response.raise_for_status()
+        response.encoding = "utf-8"
+        soup = BeautifulSoup(response.text, "html.parser")
 
----
+        for book in soup.select("article.product_pod"):
+            print(book.h3.a["title"], book.select_one(".price_color").text)
 
-::: tip
-বর্তমানে এআই (AI) এবং বড় ল্যাঙ্গুয়েজ মডেল প্রশিক্ষণের জন্য ওয়েব স্ক্র্যাপিং একটি অত্যন্ত ডিমান্ডিং স্কিল।
+        next_link = soup.select_one("li.next a")
+        url = urljoin(url, next_link["href"]) if next_link else None
+        time.sleep(1)
+```
+
+"পরের পাতা" লিংক যতক্ষণ আছে, চলবে। `time.sleep(1)` হলো ভদ্রতা।
+
+### ৪. পাতা JavaScript-এ তৈরি হলে
+
+`requests` শুধু প্রথম HTML পায়, JavaScript চালায় না। পাতায় তথ্য দেখা যায় অথচ `response.text`-এ নেই? তাহলে:
+
+1. ব্রাউজারের **Network** ট্যাব দেখুন। প্রায়ই পাতাটি নিজেই একটি JSON API ডাকে। সেটি অনেক সহজ (অনুমতির নিয়ম একই)।
+2. না হলে সত্যিকারের ব্রাউজার চালান, `playwright` বা `selenium` দিয়ে:
+
+```python [চালাবেন না]
+from playwright.sync_api import sync_playwright
+
+with sync_playwright() as p:
+    browser = p.chromium.launch()
+    page = browser.new_page()
+    page.goto("https://quotes.toscrape.com/js/")
+    page.wait_for_selector(".quote")
+    print(page.locator(".quote .text").first.inner_text())
+    browser.close()
+```
+
+হাজার হাজার পাতার জন্য `Scrapy` framework: সারি, গতি নিয়ন্ত্রণ, জমা রাখা তৈরি করাই আছে।
+
+## বলুন তো, কেন ভাঙল?
+
+`soup.select_one(".price").text` ছয় মাস চলেছে। আজ: `AttributeError: 'NoneType' object has no attribute 'text'`।
+
+::: details উত্তর দেখুন
+সাইট তার নকশা বদলেছে, `.price` আর নেই, তাই `select_one` দিয়েছে `None`। Scraper স্বভাবতই ভঙ্গুর। তাই আগে `None` দেখুন, আর "আজ ০টি বই পেলাম" হলে চুপ না থেকে সতর্কবার্তা দিন।
 :::
+
+## সাধারণ ভুল
+
+**১. প্রতিবার পরীক্ষায় সাইটে যাওয়া।** একবার এনে ফাইলে রাখুন, সেই ফাইল দিয়ে parsing ঠিক করুন।
+
+**২. বিরতি ছাড়া শত অনুরোধ।** ছোট সাইট বসে যেতে পারে, আপনার IP-ও আটকাতে পারে।
+
+**৩. বাধা ডিঙানো।** CAPTCHA, login বা block মানে তারা চায় না। পাশ কাটানোর উপায় খুঁজবেন না, অনুমতি চান।
+
+**৪. Regex দিয়ে HTML পড়া।** ট্যাগের ভেতরে ট্যাগ এলেই ভাঙে। Parser নিন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. আগে API, তারপর অনুমতি, শেষে scraping।
+2. আনে `requests`, কাটে `BeautifulSoup`-এর `select`।
+3. যা নেই তার জন্য প্রস্তুত থাকুন (`None`)।
+4. ধীরে চলুন, পরিচয় দিন।
+5. JavaScript-এর পাতায় আগে Network ট্যাব, তারপর browser।
+
+## নিজেকে যাচাই করুন
+
+**১. `select` আর `select_one`?**
+
+::: details উত্তর
+`select` সবগুলোর লিস্ট (না পেলে খালি)। `select_one` প্রথমটি (না পেলে `None`)।
+:::
+
+**২. `href="/b/1"` সরাসরি `requests.get`-এ দেওয়া যায়?**
+
+::: details উত্তর
+না, সাইটের নাম নেই। `urljoin(পাতার_url, href)` দিয়ে পুরো করুন।
+:::
+
+## হাতে-কলমে
+
+books.toscrape.com-এর প্রথম পাতার বই ও দাম `books.csv`-তে রাখুন, দাম সংখ্যা হিসেবে, সস্তা থেকে দামি। (ইঙ্গিত: `float(text.lstrip("£"))`, `csv.DictWriter`।)
+
+## রিভিশন
+
+- শুরু করার আগের পাঁচটি যাচাই কী?
+- Parsing আর আনা আলাদা রাখার লাভ?
+- পাতায় দেখা যায়, `response.text`-এ নেই, কেন?
