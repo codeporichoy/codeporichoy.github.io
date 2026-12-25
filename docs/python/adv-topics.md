@@ -1,4 +1,4 @@
-# ৫৩. Modern Python ও পরের পথ
+# ৫৮. Modern Python ও পরের পথ
 
 > **এই অধ্যায় শেষে পারবেন:** সাম্প্রতিক Python-এর দরকারি সুবিধাগুলো কাজে লাগাতে, আর এরপর কী শিখবেন তা ঠিক করতে।
 >
@@ -54,6 +54,40 @@ print(describe({"type": "refund", "reason": "ভাঙা"}))
 
 API বা webhook-এর নানা চেহারার ডেটায় দারুণ মানায়।
 
+আরও তিনটি নকশা জানলে `match` পুরো হাতে আসে: বাকিটুকু ধরা (`*rest`), class মেলানো, আর মিলিয়ে নাম দেওয়া (`as`):
+
+```python
+from dataclasses import dataclass
+
+@dataclass
+class Point:
+    x: int
+    y: int
+
+def read(shape):
+    match shape:
+        case Point(x=0, y=0):
+            return "কেন্দ্র"
+        case Point(x, y) if x == y:
+            return f"কোনাকুনি {x}"
+        case [Point() as first, *rest]:
+            return f"পথ, শুরু {first.x},{first.y}, আরও {len(rest)}টি"
+        case int() | float():
+            return "সংখ্যা"
+        case _:
+            return "অচেনা"
+
+print(read(Point(0, 0)), "|", read(Point(4, 4)))
+print(read([Point(1, 2), Point(3, 4)]), "|", read(5), "|", read("x"))
+```
+
+```text [আউটপুট]
+কেন্দ্র | কোনাকুনি 4
+পথ, শুরু 1,2, আরও 1টি | সংখ্যা | অচেনা
+```
+
+`int()` এখানে কিছু বানাচ্ছে না, জিজ্ঞেস করছে "এটি কি int?"।
+
 ### ৩. নির্দিষ্ট কয়েকটি মান: Enum
 
 ```python
@@ -103,6 +137,24 @@ except* ValueError as group:
 
 ব্যবহারকারী এক এক করে নয়, সব ভুল একসাথে জানলেন। `asyncio.TaskGroup`-ও এভাবেই ভুল জানায়।
 
+`except*` সাধারণ `except`-এর মতো একটিতে থামে না। দলে নানা ধরনের ভুল থাকলে **প্রতিটি** অংশ নিজের ভাগ পায়:
+
+```python
+try:
+    raise ExceptionGroup("সিঙ্ক", [ValueError("দাম ভুল"), OSError("ডিস্ক ভরা"), ValueError("নাম খালি")])
+except* ValueError as group:
+    print("ডেটা:", [str(e) for e in group.exceptions])
+except* OSError as group:
+    print("যন্ত্র:", [str(e) for e in group.exceptions])
+```
+
+```text [আউটপুট]
+ডেটা: ['দাম ভুল', 'নাম খালি']
+যন্ত্র: ['ডিস্ক ভরা']
+```
+
+কেউ না ধরলে বাকি অংশ উপরে চলে যায়।
+
 ### ৫. নিজেকে দেখা: introspection
 
 ```python
@@ -125,7 +177,33 @@ print([m for m in dir("") if m.startswith("is")][:3])
 
 FastAPI ঠিক এভাবেই আপনার ফাংশনের hint পড়ে ইনপুট যাচাই আর ডকুমেন্ট বানায়। অচেনা কিছুর সামনে `dir(x)` ও `help(x)` হলো আপনার টর্চ।
 
-### ৬. কোন সংস্করণে কী
+### ৬. f-string-এর সাবধানী ভাই: t-string (3.14)
+
+f-string সাথে সাথে লেখা বানিয়ে ফেলে, তাই কেউ নামের ঘরে HTML লিখলে আপনার পাতায় ঢুকে পড়ে। **t-string** লেখা বানায় না, টুকরোগুলো আলাদা রেখে দেয়, যেন আপনি আগে দেখে নিতে পারেন:
+
+```python
+from html import escape
+from string.templatelib import Interpolation
+
+def html(template):
+    return "".join(
+        escape(str(part.value)) if isinstance(part, Interpolation) else part
+        for part in template
+    )
+
+name = "<script>চুরি()</script>"
+print(html(t"<b>{name}</b>"))
+print(type(t"{name}").__name__)
+```
+
+```text [আউটপুট]
+<b>&lt;script&gt;চুরি()&lt;/script&gt;</b>
+Template
+```
+
+আপনার লেখা `<b>` ঠিক আছে, বাইরে থেকে আসা অংশটুকু নিরীহ হয়ে গেছে। নিজে কম লিখবেন, তবে SQL ও HTML-এর লাইব্রেরিতে এটি দেখতে শুরু করবেন।
+
+### ৭. কোন সংস্করণে কী
 
 | সংস্করণ | মনে রাখার মতো |
 | --- | --- |
@@ -133,7 +211,7 @@ FastAPI ঠিক এভাবেই আপনার ফাংশনের hint 
 | 3.11 | গতি, পরিষ্কার error, `TaskGroup`, `tomllib` |
 | 3.12 | `def f[T](...)`, `itertools.batched` |
 | 3.13 | নতুন REPL, পরীক্ষামূলক GIL-ছাড়া build ও [JIT](./python-internals) |
-| 3.14 | t-string (`t"..."`), GIL-ছাড়া build আনুষ্ঠানিকভাবে সমর্থিত, [`InterpreterPoolExecutor`](./concurrency) |
+| 3.14 | t-string (`t"..."`), [annotation দরকারের সময় হিসাব](./advanced-type-hints), GIL-ছাড়া build আনুষ্ঠানিকভাবে সমর্থিত, [`InterpreterPoolExecutor`](./concurrency) |
 
 নতুন সংস্করণে যাওয়ার আগে **What's New** পাতা পড়ুন ও test চালান।
 
@@ -165,14 +243,14 @@ match data:
 
 ## এরপর কোথায়?
 
-৫৩টি অধ্যায় শেষ, অভিনন্দন! ভাষাটি এখন হাতে আছে। এবার **একটি** দিক বেছে গভীরে যান:
+৫৮টি অধ্যায় শেষ, অভিনন্দন! ভাষাটি এখন হাতে আছে। এবার **একটি** দিক বেছে গভীরে যান:
 
 | যদি ভালো লাগে | পথ |
 | --- | --- |
 | ওয়েব, সার্ভিস | [Backend](/backend/) → [Django](/django/) বা [FastAPI](/fastapi/) → [Docker](/docker/) |
 | AI, LLM | [AI Engineering](/ai-engineering/) |
 | চাকরির ইন্টারভিউ | [DSA](/dsa/) → [System Design](/system-design/) |
-| ডেটা | [Pandas](./data-processing) → SQL → পরিসংখ্যান → scikit-learn |
+| ডেটা | [Pandas](./data-processing) → SQL → পরিসংখ্যান → [Machine Learning](./machine-learning) |
 
 যে পথেই যান, তিনটি অভ্যাস রাখুন:
 

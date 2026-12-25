@@ -12,18 +12,18 @@
 
 ## 🗺️ সূচিপত্র
 
-৫৩টি অধ্যায়, ৮টি Part। প্রতি Part-এর শেষে একটি প্রজেক্ট ও মিশ্র প্রশ্ন।
+৫৮টি অধ্যায়, ৮টি Part। প্রতি Part-এর শেষে একটি প্রজেক্ট ও মিশ্র প্রশ্ন।
 
 | Part | কী শিখবেন | অধ্যায় |
 | --- | --- | --- |
 | [Part 1: Python Basics](./basics) | প্রথম প্রোগ্রাম, শর্ত, লুপ | ১–৭ |
 | [Part 2: Data ও Function](./lists) | তথ্য রাখার চার পাত্র, নিজের ফাংশন | ৮–১৪ |
-| [Part 3: File, Error ও Module](./modules-packages) | ফাইল, ভুল সামলানো, লাইব্রেরি | ১৫–২১ |
-| [Part 4: OOP ও Class](./oop-basics) | নিজের টাইপ ও নকশা | ২২–২৬ |
-| [Part 5: Pythonic কোড লেখা](./iter-gen) | ছোট, পরিষ্কার, শক্তিশালী কোড | ২৭–৩৩ |
-| [Part 6: Test ও Clean Code](./testing) | test, log, প্রকাশ, নিরাপত্তা | ৩৪–৩৮ |
-| [Part 7: API ও Database](./apis) | API, ডেটাবেস, ডেটা বিশ্লেষণ, chart | ৩৯–৪৫ |
-| [Part 8: Async ও Memory](./concurrency) | গতি, মেমরি, ভেতরের যন্ত্র | ৪৬–৫৩ |
+| [Part 3: File, Error ও Module](./modules-packages) | ফাইল, ভুল সামলানো, লাইব্রেরি | ১৫–২২ |
+| [Part 4: OOP ও Class](./oop-basics) | নিজের টাইপ ও নকশা | ২৩–২৭ |
+| [Part 5: Pythonic কোড লেখা](./iter-gen) | ছোট, পরিষ্কার, শক্তিশালী কোড | ২৮–৩৫ |
+| [Part 6: Test ও Clean Code](./testing) | test, log, প্রকাশ, নিরাপত্তা | ৩৬–৪০ |
+| [Part 7: API ও Database](./apis) | API, ডেটাবেস, ডেটা বিশ্লেষণ, ML, desktop app | ৪১–৫০ |
+| [Part 8: Async ও Memory](./concurrency) | গতি, মেমরি, ভেতরের যন্ত্র | ৫১–৫৮ |
 
 **কোথা থেকে শুরু করবেন?**
 

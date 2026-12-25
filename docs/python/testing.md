@@ -1,4 +1,4 @@
-# ৩৪. Testing: pytest
+# ৩৬. Testing: pytest
 
 > **এই অধ্যায় শেষে পারবেন:** এমন কোড লিখতে যা বদলানোর পর এক কমান্ডেই জানা যায় কিছু ভাঙল কি না।
 >
@@ -136,11 +136,84 @@ print(sms.send.call_count)
 
 `sms` বাইরে থেকে দেওয়া হয়েছে বলেই নকল বসানো এত সহজ। Test করা কঠিন হলে প্রায়ই নকশাটিই বদলানো দরকার।
 
+**নকলকে শেখানো:** `return_value` বলে কী ফেরত দেবে, `side_effect` বলে পরপর কী ঘটবে, error-ও হতে পারে:
+
+```python
+api = Mock()
+api.rate.side_effect = [ConnectionError("নেট নেই"), 122.5]
+
+def get_rate(api, tries=3):
+    for _ in range(tries):
+        try:
+            return api.rate()
+        except ConnectionError:
+            continue
+    return None
+
+print(get_rate(api), api.rate.call_count)
+```
+
+```text [আউটপুট]
+122.5 2
+```
+
+**বাইরে থেকে দেওয়ার উপায় না থাকলে** `patch` কিছুক্ষণের জন্য আসলটি সরিয়ে নকল বসায়, শেষে ফিরিয়ে দেয়:
+
+```python
+import random
+from unittest.mock import patch
+
+def roll():
+    return "জিতেছেন" if random.randint(1, 6) == 6 else "আবার চেষ্টা"
+
+with patch("random.randint", return_value=6) as fake:
+    print(roll())
+fake.assert_called_once_with(1, 6)
+```
+
+```text [আউটপুট]
+জিতেছেন
+```
+
+সবচেয়ে সাধারণ ভুল: যেখানে জিনিসটি **ব্যবহার** হয় সেখানে patch করুন, যেখানে তৈরি সেখানে নয়। `shop.py`-তে `from random import randint` লেখা থাকলে লিখতে হবে `patch("shop.randint")`।
+
+আর `Mock()` যেকোনো নামেই সাড়া দেয়, `sms.sned(...)`-ও! `Mock(spec=SmsClient)` দিলে আসল class-এ যা নেই তা ডাকলে error আসে।
+
 ### ৬. সাথে আসা unittest
 
 Python-এ `unittest` ইনস্টল ছাড়াই আছে, পুরনো প্রজেক্টে দেখবেন: `class TestX(unittest.TestCase)` ও `self.assertEqual(a, b)`। pytest এগুলোও চালাতে পারে।
 
-### ৭. কোন লাইন কখনো চলেনি: coverage
+### ৭. উদাহরণই যখন test: doctest
+
+Docstring-এর উদাহরণ পুরোনো হয়ে গেলে পাঠক ঠকেন। `doctest` সেগুলো চালিয়ে মিলিয়ে দেখে:
+
+```python
+import doctest
+
+def add_vat(price):
+    """১৫% ভ্যাট যোগ করে।
+
+    >>> add_vat(100)
+    115.0
+    >>> add_vat(0)
+    1.0
+    """
+    return price * 115 / 100
+
+finder = doctest.DocTestFinder()
+runner = doctest.DocTestRunner(verbose=False)
+for case in finder.find(add_vat, "add_vat", globs={"add_vat": add_vat}):
+    result = runner.run(case, out=lambda text: None)
+print(result.attempted, result.failed)
+```
+
+```text [আউটপুট]
+2 1
+```
+
+দ্বিতীয় উদাহরণটি ভুল লেখা, ধরা পড়েছে। বাস্তবে এত কিছু লাগে না: `python -m doctest price.py`, অথবা `pytest --doctest-modules`। ডকুমেন্ট সত্যি রাখতে দারুণ, তবে আসল test-এর বিকল্প নয়।
+
+### ৮. কোন লাইন কখনো চলেনি: coverage
 
 ```bash
 python -m pip install pytest-cov hypothesis
@@ -157,7 +230,7 @@ pricing.py       4      1    75%   3
 
 ৩ নম্বর লাইন, অর্থাৎ `raise ValueError`, কোনো test-এ চলেনি। Coverage দিয়ে **ফাঁক খুঁজুন**, সংখ্যার পেছনে ছুটবেন না। ১০০% বানাতে গিয়ে অর্থহীন test লেখা হয়।
 
-### ৮. ইনপুট বাছুক যন্ত্র: Hypothesis
+### ৯. ইনপুট বাছুক যন্ত্র: Hypothesis
 
 আপনি যে ইনপুট ভাবেননি, বাগ সেখানেই। **Property-based testing**-এ আপনি বলেন কোন কথাটি **সবসময়** সত্য হবে, আর Hypothesis শত শত ইনপুট দিয়ে তা ভাঙার চেষ্টা করে।
 

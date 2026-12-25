@@ -1,4 +1,4 @@
-# ২৩. Inheritance ও Composition
+# ২৪. Inheritance ও Composition
 
 > **এই অধ্যায় শেষে পারবেন:** একই কোড বারবার না লিখে class-এর মধ্যে ভাগ করতে, আর কখন inheritance **না** নেওয়া ভালো তা বুঝতে।
 >
@@ -88,6 +88,51 @@ print([c.__name__ for c in Guide.__mro__])
 ```
 
 Python বাঁ থেকে ডানে খোঁজে। এই ক্রমের নাম **MRO** (Method Resolution Order)। একাধিক অভিভাবক সাবধানে নিন, ছোট বাড়তি ক্ষমতা যোগ করতে (**mixin**) মানায়।
+
+**`super()` আসলে কাকে ডাকে?** "অভিভাবককে" নয়, **MRO-তে পরের জনকে**। দুই অভিভাবকের একই দাদা থাকলে পার্থক্যটি দেখা যায়:
+
+```python
+class Base:
+    def save(self):
+        return ["Base"]
+
+class Logged(Base):
+    def save(self):
+        return ["Logged"] + super().save()
+
+class Timed(Base):
+    def save(self):
+        return ["Timed"] + super().save()
+
+class Order(Logged, Timed):
+    pass
+
+print(Order().save())
+print([c.__name__ for c in Order.__mro__])
+```
+
+```text [আউটপুট]
+['Logged', 'Timed', 'Base']
+['Order', 'Logged', 'Timed', 'Base', 'object']
+```
+
+`Logged` নিজে `Timed`-কে চেনে না, তবু তার `super()` `Timed`-কে ডাকল! তাই সবাই একবার করে চলল, `Base`-ও একবারই। এ কারণে mixin-এর প্রতিটি method-এ `super()` ডাকা জরুরি; একজন না ডাকলে শিকল সেখানেই ছিঁড়ে যায়।
+
+ক্রম মেলানো অসম্ভব হলে Python class বানাতেই দেয় না:
+
+```python
+try:
+    class Wrong(Base, Logged):
+        pass
+except TypeError as error:
+    print(str(error).splitlines()[0])
+```
+
+```text [আউটপুট]
+Cannot create a consistent method resolution order (MRO) for bases Base, Logged
+```
+
+`Base` আগে চাইলেন, অথচ সন্তান `Logged` সবসময় অভিভাবকের আগে থাকে।
 
 ### ৪. Composition: "হয়" না "আছে"?
 

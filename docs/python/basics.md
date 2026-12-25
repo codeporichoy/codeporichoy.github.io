@@ -139,7 +139,7 @@ except NameError as error:
 name 'Hello' is not defined
 ```
 
-(`try` কী, তা ১৮ নম্বর অধ্যায়ে। এখন শুধু error-এর লেখাটি দেখুন।)
+(`try` কী, তা ১৯ নম্বর অধ্যায়ে। এখন শুধু error-এর লেখাটি দেখুন।)
 
 **২. লাইনের শুরুতে বাড়তি space।** Python-এ লাইনের শুরুর ফাঁকা জায়গার অর্থ আছে। অকারণে দিলে `IndentationError: unexpected indent` আসে।
 

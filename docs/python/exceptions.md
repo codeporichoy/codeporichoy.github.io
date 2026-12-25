@@ -1,4 +1,4 @@
-# ১৮. Exception: ভুল সামলানো
+# ১৯. Exception: ভুল সামলানো
 
 > **এই অধ্যায় শেষে পারবেন:** প্রত্যাশিত সমস্যায় প্রোগ্রামকে থামতে না দিতে, আর অপ্রত্যাশিত সমস্যা লুকিয়ে না ফেলতে।
 >
@@ -122,6 +122,57 @@ port ঠিক নেই | কারণ: ValueError
 
 `from error` দিলে traceback-এ দুটোই থাকে: সহজ ব্যাখ্যা আর আসল কারণ।
 
+### ৬. পথে পথে তথ্য জোড়া: add_note
+
+ভুলটি যেখানে ঘটে সেখানে জানা থাকে না সেটি কোন ফাইলের কোন সারি। উপরে যাওয়ার পথে চিরকুট লাগিয়ে দিন (3.11 থেকে):
+
+```python
+def load(rows):
+    for number, row in enumerate(rows, start=1):
+        try:
+            int(row)
+        except ValueError as error:
+            error.add_note(f"menu.csv, সারি {number}")
+            raise
+
+try:
+    load(["10", "ফ্রি"])
+except ValueError as error:
+    print(error.__notes__)
+```
+
+```text [আউটপুট]
+['menu.csv, সারি 2']
+```
+
+Traceback ছাপার সময় চিরকুটগুলো নিজে থেকেই নিচে আসে। Exception-এর ধরন বদলায় না, তাই যে `ValueError` ধরছে তার কিছু ভাঙে না। ধরন বদলাতে চাইলে `raise ... from`।
+
+### ৭. থামানো নয়, সাবধান করা: warnings
+
+কিছু ব্যাপার ভুল নয়, তবে জানানো দরকার, যেমন "এই ফাংশনটি আগামী বছর থাকবে না":
+
+```python
+import warnings
+
+def old_price(amount):
+    warnings.warn("old_price বাদ যাবে, price নিন", DeprecationWarning, stacklevel=2)
+    return amount
+
+with warnings.catch_warnings(record=True) as seen:
+    warnings.simplefilter("always")
+    print(old_price(50))
+print(seen[0].category.__name__, "|", seen[0].message)
+```
+
+```text [আউটপুট]
+50
+DeprecationWarning | old_price বাদ যাবে, price নিন
+```
+
+কাজ থামেনি, খবরও পৌঁছেছে। `stacklevel=2` বলে দোষ দেখাও **যে ডেকেছে** তার লাইনে। 3.13 থেকে একই কাজ এক লাইনে: `@warnings.deprecated("price নিন")`।
+
+`DeprecationWarning` সাধারণত লুকানো থাকে, pytest দেখায়। আপগ্রেডের আগে `python -W error app.py` চালান: প্রতিটি warning তখন error, কোথায় বদলাতে হবে সব বেরিয়ে আসে।
+
 ## বলুন তো, আউটপুট কী?
 
 ```python
@@ -167,7 +218,7 @@ except:
 2. `try` ছোট রাখুন।
 3. `else` ভুল না হলে, `finally` সবসময়।
 4. সমস্যা জানাতে `raise`, অর্থবহ বার্তাসহ।
-5. খালি `except: pass` কখনো নয়।
+5. খালি `except: pass` কখনো নয়; বাড়তি তথ্য দিতে `add_note`।
 
 ## নিজেকে যাচাই করুন
 

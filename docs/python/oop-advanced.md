@@ -1,4 +1,4 @@
-# ২৪. Property ও Abstraction
+# ২৫. Property ও Abstraction
 
 > **এই অধ্যায় শেষে পারবেন:** এমন class বানাতে যাকে ভুলভাবে ব্যবহার করা কঠিন।
 >

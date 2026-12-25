@@ -117,3 +117,9 @@ wrapper-এ `return` নেই। ([Decorator](./adv-decorators))
 ::: details উত্তর
 লিস্টটি সাজানো নয়। আগে `sort()`। ([heapq ও bisect](./heapq-bisect))
 :::
+
+**৭. আপনার decorator বসানোর পর editor আর ভুল argument ধরে না। কী বদলাবেন?**
+
+::: details উত্তর
+`Callable[..., R]`-এর বদলে `[**P, R]` দিয়ে argument-এর তথ্য ধরে রাখুন। ([Advanced Type Hint](./advanced-type-hints))
+:::

@@ -98,7 +98,43 @@ print(total(*numbers))
 
 `*` বাড়তি মানগুলো টাপলে জমায়, `**` নামসহ মানগুলো ডিকশনারিতে। ডাকার সময় `*numbers` উল্টো কাজ করে: লিস্ট খুলে আলাদা আলাদা করে দেয়।
 
-### ৫. ভেতরের নাম ভেতরেই থাকে (scope)
+### ৫. কোনটি কীভাবে দিতে হবে: / আর \*
+
+কখনো চাইবেন কেউ যেন `transfer(500, True)` লিখতে না পারে, কারণ `True` মানে কী বোঝা যায় না। দুটি চিহ্ন দিয়ে নিয়ম বেঁধে দেওয়া যায়:
+
+```python
+def transfer(amount, /, to, *, urgent=False):
+    return f"{to}: {amount}{' (জরুরি)' if urgent else ''}"
+
+print(transfer(500, "রিনা"))
+print(transfer(500, to="রিনা", urgent=True))
+
+try:
+    transfer(500, "রিনা", True)
+except TypeError as error:
+    print(error)
+try:
+    transfer(amount=500, to="রিনা")
+except TypeError as error:
+    print(error)
+```
+
+```text [আউটপুট]
+রিনা: 500
+রিনা: 500 (জরুরি)
+transfer() takes 2 positional arguments but 3 were given
+transfer() got some positional-only arguments passed as keyword arguments: 'amount'
+```
+
+| কোথায় | নিয়ম | নাম |
+| --- | --- | --- |
+| `/`-এর আগে | শুধু জায়গা ধরে | positional-only |
+| মাঝখানে | দুভাবেই | সাধারণ |
+| `*`-এর পরে | শুধু নাম ধরে | keyword-only |
+
+`True`/`False` নেয় এমন অপশন `*`-এর পরে রাখুন। `/` নিজে কম লিখবেন, তবে `help(len)` দিলে `len(obj, /)` দেখে এখন চিনবেন। (`try` কী, তা [Exception](./exceptions) অধ্যায়ে।)
+
+### ৬. ভেতরের নাম ভেতরেই থাকে (scope)
 
 ```python
 message = "বাইরে"

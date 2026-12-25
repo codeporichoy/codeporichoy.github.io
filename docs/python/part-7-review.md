@@ -108,3 +108,9 @@ for title, old, new in drops(db, "2026-12-25"):
 ::: details উত্তর
 Migration, যেমন Alembic। টেবিল মুছে বানালে ডেটা যায়। ([Database](./databases))
 :::
+
+**৮. Model চেনা ডেটায় ৯৯%, নতুন ডেটায় ৬০%। কী হয়েছে?**
+
+::: details উত্তর
+মুখস্থ করেছে, অর্থাৎ overfitting। সরল model, বেশি ডেটা, আর নম্বর দেখুন লুকানো অংশে। ([Machine Learning](./machine-learning))
+:::
