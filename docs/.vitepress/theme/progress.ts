@@ -2,7 +2,7 @@ import { reactive } from 'vue'
 
 export interface Entry { done: string; reviews: number }
 
-const KEY = 'dev-guides-progress'
+const KEY = 'codeporichoy-progress'
 const REVIEW_AFTER_DAYS = [1, 7, 30]
 
 export const progress = reactive<Record<string, Entry>>({})

@@ -1,5 +1,5 @@
 # 🤖 Dedicated Roadmap: AI Engineer, GenAI & Agentic Systems (2025–2026)
-> **ফোল্ডার:** `dev-guides/track-02-genai/`  
+> **ফোল্ডার:** `docs/ai-engineering/`  
 > **লক্ষ্য:** প্রথাগত ডেটা সায়েন্স ও জটিল গণিত ছাড়াই সরাসরি আধুনিক **Generative AI, Large Language Models (LLMs), LangChain, LlamaIndex, Advanced RAG, LangGraph, CrewAI, এবং AI Automation**-এ দক্ষ হয়ে প্রফেশনাল **AI Engineer / Agent Developer** হিসেবে নিজেকে গড়ে তোলা।
 
 ---

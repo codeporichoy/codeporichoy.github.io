@@ -1,5 +1,5 @@
 {
-  "name": "dev-guides",
+  "name": "codeporichoy",
   "version": "1.0.0",
   "description": "",
   "main": "index.js",
@@ -15,6 +15,7 @@
   "license": "ISC",
   "type": "commonjs",
   "devDependencies": {
+    "@fontsource-variable/anek-bangla": "^5.3.1",
     "@fontsource-variable/noto-sans-bengali": "^5.3.1",
     "mermaid": "^11.17.2",
     "vitepress": "^1.6.4",

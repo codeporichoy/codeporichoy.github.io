@@ -1,6 +1,6 @@
-# Dev Guides Hub 🚀
+# কোড পরিচয় (CodePorichoy) 🚀
 
-**Dev Guides Hub** is a professional, high-performance documentation platform built with **VitePress**. It serves as a centralized knowledge base for various technology roadmaps, including Python, Networking, Design Patterns, and Solution Architecture.
+**কোড পরিচয়** ("getting to know code", after the classic Bengali primer *বর্ণপরিচয়*) is a free, book-style guide to software engineering in Bengali, from the basics to expert level. It covers Python, Networking, Design Patterns, Solution Architecture and more, and is built with **VitePress**.
 
 The content is specifically designed for Bengali-speaking developers, providing deep-dive explanations, real-world code examples, and best practices.
 
@@ -12,7 +12,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
-- 🌓 **Premium UI/UX**: High-contrast dark mode, Inter/Outfit typography, and mobile responsive design.
+- 🌓 **Premium UI/UX**: High-contrast dark mode, Anek Bangla headings, Inter and Noto Sans Bengali text, and mobile responsive design.
 - 🔍 **Local Search**: Fast and efficient search functionality across all subjects.
 - 📄 **Bengali Explanations**: Complex technical concepts explained in easy-to-understand Bengali.
 

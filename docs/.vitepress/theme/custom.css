@@ -1,9 +1,9 @@
 :root {
-  --vp-c-brand: #3eaf7c;
-  --vp-c-brand-light: #4abf8a;
-  --vp-c-brand-lighter: #5ccf9a;
-  --vp-c-brand-dark: #349b6d;
-  --vp-c-brand-darker: #2a865d;
+  --vp-c-brand-1: #0b5a45;
+  --vp-c-brand-2: #0f6e55;
+  --vp-c-brand-3: #0f6e55;
+  --vp-c-brand-soft: rgba(15, 110, 85, 0.12);
+  --home-display: 'Anek Bangla Variable', 'Noto Sans Bengali Variable', 'Inter', sans-serif;
 }
 
 /* Premium Dark Mode Styles */
@@ -12,6 +12,10 @@
   --vp-c-bg-soft: #161b22;
   --vp-c-bg-mute: #21262d;
   --vp-c-border: #30363d;
+  --vp-c-brand-1: #6fd0ab;
+  --vp-c-brand-2: #4fb48f;
+  --vp-c-brand-3: #1f7d61;
+  --vp-c-brand-soft: rgba(111, 208, 171, 0.14);
 }
 
 /* Latin text uses Inter, Bangla falls through to Noto Sans Bengali */
@@ -59,16 +63,15 @@
   }
 }
 
-/* Home Hero Gradient */
-.vp-home-hero {
-  background: radial-gradient(circle at top right, rgba(62, 175, 124, 0.1), transparent 400px),
-              radial-gradient(circle at bottom left, rgba(62, 175, 124, 0.05), transparent 400px);
-}
-
-.VPHero.has-image .container {
-  display: flex;
-  flex-direction: row-reverse;
-  align-items: center;
+/* The site name in the top bar uses the heading font, like a book title.
+   It sits a little lower so its top stroke lines up with the one in the logo. */
+.VPNavBarTitle .title span {
+  position: relative;
+  top: 0.12em;
+  font-family: var(--home-display);
+  font-size: 21px;
+  font-weight: 700;
+  word-spacing: 0.12em;
 }
 
 /* Badge Styling */
@@ -78,12 +81,31 @@
   font-weight: 600;
 }
 
-/* Card Hover Effects */
-.VPFeature {
-  transition: transform 0.3s ease, border-color 0.3s ease;
+/* Between the phone menu and a full desktop the top menu is wider than the screen */
+@media (min-width: 768px) and (max-width: 1099px) {
+  .VPNavBarMenuLink.VPNavBarMenuLink,
+  .VPNavBarMenuGroup .button.button {
+    padding: 0 7px;
+  }
+
+  .VPNavBarSearch .DocSearch-Button-Placeholder,
+  .VPNavBarSearch .DocSearch-Button-Keys {
+    display: none;
+  }
 }
 
-.VPFeature:hover {
-  transform: translateY(-5px);
-  border-color: var(--vp-c-brand);
+@media (min-width: 768px) and (max-width: 859px) {
+  .VPNavBar .wrapper.wrapper {
+    padding: 0 12px;
+  }
+
+  .VPNavBarMenuLink.VPNavBarMenuLink,
+  .VPNavBarMenuGroup .button.button {
+    padding: 0 4px;
+  }
+}
+
+/* The home page runs its last section straight into the footer */
+.VPHome {
+  margin-bottom: 0 !important;
 }
