@@ -159,7 +159,7 @@ onMounted(loadProgress)
       <p class="sub">কতদূর পড়লেন, তার হিসাব শুধু আপনার এই ব্রাউজারেই থাকে।</p>
       <p class="actions">
         <a class="primary" :href="withBase('/python/basics')">প্রথম অধ্যায় খুলুন</a>
-        <a class="plain" href="https://github.com/riponahmed2201/dev-guides/issues" target="_blank" rel="noreferrer">ভুল চোখে পড়লে জানান</a>
+        <a class="plain" href="https://github.com/codeporichoy/codeporichoy.github.io/issues" target="_blank" rel="noreferrer">ভুল চোখে পড়লে জানান</a>
       </p>
     </section>
   </div>

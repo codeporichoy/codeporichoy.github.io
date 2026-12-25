@@ -32,8 +32,8 @@ To run this project on your local machine, follow these steps:
 
 1. **Clone the repository:**
    ```bash
-   git clone https://github.com/riponahmed2201/dev-guides.git
-   cd dev-guides
+   git clone https://github.com/codeporichoy/codeporichoy.github.io.git
+   cd codeporichoy.github.io
    ```
 
 2. **Install dependencies:**
@@ -86,7 +86,7 @@ New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <f
 
 This project is automatically deployed to **GitHub Pages** whenever code is pushed to the `main` branch. 
 
-Live Site: [https://riponahmed2201.github.io/dev-guides/](https://riponahmed2201.github.io/dev-guides/)
+Live Site: [https://codeporichoy.github.io/](https://codeporichoy.github.io/)
 
 ---
 
