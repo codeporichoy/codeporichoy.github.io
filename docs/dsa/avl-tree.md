@@ -1,261 +1,235 @@
-# AVL Tree (Self-Balancing BST)
+# ৩৬. AVL Tree: নিজে সোজা হওয়া গাছ
 
-AVL Tree (Adelson-Velsky and Landis Tree) হলো একটি **Self-Balancing Binary Search Tree**। এটিই কম্পিউটার সায়েন্সের ইতিহাসে আবিষ্কৃত প্রথম সেলফ-ব্যালেন্সিং ট্রি। সাধারণ Binary Search Tree (BST)-তে ডেটা ইনসার্ট বা ডিলিট করার পর ট্রি-টি ভারসাম্যহীন (unbalanced) বা Skewed হয়ে যেতে পারে, যার ফলে সার্চ টাইম O(n) হয়ে যায়। কিন্তু AVL Tree প্রতিটা ইনসারশন বা ডিলিটশন অপারেশনের পর নিজেকে অটোমেটিক্যালি ব্যালেন্স করে নেয়, ফলে এর হাইট সবসময় O(log n) থাকে।
+> **এই অধ্যায় শেষে পারবেন:** balance factor মেপে চার রকম কাত চিনতে, আর rotation দিয়ে সোজা করতে।
+>
+> **আগে জানা দরকার:** [Binary Search Tree](./binary-search-tree)
 
-## ১. AVL Tree কেন প্রয়োজন?
+## গল্প দিয়ে শুরু
 
-সাধারণ BST-তে যদি আমরা ১, ২, ৩, ৪, ৫ এভাবে ক্রমানুসারে ডেটা ইনসার্ট করি, তবে সেটি একটি **Right Skewed Tree** হয়ে যায়, যা দেখতে অনেকটা লিঙ্কড লিস্টের মতো। তখন এর মধ্যে কিছু খুঁজতে গেলে সময় লাগে O(n)।
+সাইকেলে বাঁ হাতে দুই ব্যাগ, ডানে কিছুই না। কাত হতে শুরু করলেই আপনি একটি ব্যাগ ডানে সরান। পড়ে যাওয়ার অপেক্ষা করেন না, **প্রতিবার ব্যাগ নেওয়ার পরই** দেখে নেন। AVL tree-ও প্রতিটি বসানোর পর ভারসাম্য দেখে, আর দরকার হলে একটু ঘুরিয়ে নেয়।
 
-কিন্তু AVL Tree নিশ্চিত করে যে, ট্রির হাইট সবসময় log n থাকে। তাই এতে **Search/Insert/Delete** অপারেশনের টাইম কমপ্লেক্সিটি সবসময় O(log n)।
+## সহজ করে ভাবুন: Balance factor
 
-## ২. Balance Factor (ব্যালেন্স ফ্যাক্টর)
+প্রতিটি node-এ: `বাঁয়ের height − ডানের height`। −১, ০, ১ হলে ঠিক। ২ বা −২ হলেই কাজ আছে। (১৯৬২ সালে Adelson-Velsky ও Landis বানান, তাই AVL।)
 
-AVL Tree-র প্রতিটি নোড একটি প্রপার্টি মেনে চলে, যাকে বলা হয় **Balance Factor**।
+## কোডে দেখি
 
-**Balance Factor = Height of Left Subtree - Height of Right Subtree**
-
-একটি নোডকে তখনই ব্যালেন্সড বলা হবে যদি তার Balance Factor **-1, 0, অথবা 1** হয়। যদি কোনো নোডের ব্যালেন্স ফ্যাক্টর এই রেঞ্জের বাইরে চলে যায় (যেমন 2 বা -2), তবে ট্রি-টি আনব্যালেন্সড হয়ে গেছে এবং **Rotation** এর মাধ্যমে ঠিক করতে হবে।
-
-## ৩. রোটেশন (Rotations)
-
-যখন AVL Tree আনব্যালেন্সড হয়ে যায়, তখন ৪ ধরণের রোটেশনের মাধ্যমে একে ব্যালেন্স করা হয়:
-
-1.  **Left-Left (LL) Case** → Right Rotation
-2.  **Right-Right (RR) Case** → Left Rotation
-3.  **Left-Right (LR) Case** → Left Rotation then Right Rotation
-4.  **Right-Left (RL) Case** → Right Rotation then Left Rotation
-
-### ৩.১ Left-Left (LL) & Right Rotation
-
-যখন আনব্যালেন্সড নোডের **বামের বামে (Left child of Left child)** নতুন নোড যুক্ত হয়।
-
-**সমাধান:** **Right Rotation** করতে হবে।
+### ১. Rotation: মূল চাল
 
 ```mermaid
-graph TD;
-    A((30)) --> B((20));
-    B --> C((10));
-    style A fill:#f96,stroke:#333;
+graph LR
+    subgraph S1 ["আগে"]
+        direction TB
+        C1["30"] --> B1["20"]
+        B1 --> A1["10"]
+    end
+    subgraph S2 ["পরে"]
+        direction TB
+        B2["20"] --> A2["10"]
+        B2 --> C2["30"]
+    end
+    S1 --> S2
 ```
 
-_চিত্র: ১০ ইনসার্ট করার পর ৩০ নোডটি আনব্যালেন্সড (Balance Factor = 2)।_
+মাঝেরজন উপরে ওঠে, উপরেরজন তার সন্তান হয়। Inorder ক্রম (১০, ২০, ৩০) **একটুও বদলায় না**, তাই BST-র নিয়ম অটুট।
 
-**Right Rotate করার পর:**
+### ২. চার অবস্থা
 
-```mermaid
-graph TD;
-    B((20)) --> C((10));
-    B --> A((30));
-```
+| কাত | কেমন | সমাধান |
+| --- | --- | --- |
+| LL | বাঁয়ের বাঁয়ে ভারী | ডানে একবার ঘোরাও |
+| RR | ডানের ডানে ভারী | বাঁয়ে একবার |
+| LR | বাঁয়ের **ডানে** ভারী | আগে সন্তানকে বাঁয়ে, তারপর নিজেকে ডানে |
+| RL | ডানের **বাঁয়ে** ভারী | আগে সন্তানকে ডানে, তারপর নিজেকে বাঁয়ে |
 
-### ৩.২ Right-Right (RR) & Left Rotation
+LR আর RL হাঁটু-ভাঙা আকৃতি: আগে সোজা লাইন বানাও, তারপর ঘোরাও।
 
-যখন আনব্যালেন্সড নোডের **ডানের ডানে (Right child of Right child)** নতুন নোড যুক্ত হয়।
-
-**সমাধান:** **Left Rotation** করতে হবে।
-
-```mermaid
-graph TD;
-    A((10)) --> B((20));
-    B --> C((30));
-    style A fill:#f96,stroke:#333;
-```
-
-_চিত্র: ৩০ ইনসার্ট করার পর ১০ নোডটি আনব্যালেন্সড (Balance Factor = -2)।_
-
-**Left Rotate করার পর:**
-
-```mermaid
-graph TD;
-    B((20)) --> A((10));
-    B --> C((30));
-```
-
-### ৩.৩ Left-Right (LR) Case
-
-যখন আনব্যালেন্সড নোডের **বামের ডানে (Right child of Left child)** নতুন নোড যুক্ত হয়।
-
-**সমাধান:** প্রথমে বাম চাইল্ডকে **Left Rotate** করতে হবে, তারপর মূল আনব্যালেন্সড নোডকে **Right Rotate** করতে হবে।
-
-### ৩.৪ Right-Left (RL) Case
-
-যখন আনব্যালেন্সড নোডের **ডানের বামে (Left child of Right child)** নতুন নোড যুক্ত হয়।
-
-**সমাধান:** প্রথমে ডান চাইল্ডকে **Right Rotate** করতে হবে, তারপর মূল আনব্যালেন্সড নোডকে **Left Rotation** করতে হবে।
-
-## ৪. AVL Tree ইমপ্লিমেন্টেশন
-
-নিচে Python এবং Java তে সম্পূর্ণ AVL Tree এর ইমপ্লিমেন্টেশন দেওয়া হলো। এটিতে Insertion, Deletion এবং Traversal দেখানো হয়েছে।
-
-### Python Implementation
+### ৩. কোড
 
 ```python
 class Node:
     def __init__(self, key):
-        self.key = key
-        self.left = None
-        self.right = None
-        self.height = 1
+        self.key, self.left, self.right, self.height = key, None, None, 1
 
-class AVLTree:
-    def insert(self, root, key):
-        # 1. Perform normal BST insertion
-        if not root:
-            return Node(key)
-        elif key < root.key:
-            root.left = self.insert(root.left, key)
-        else:
-            root.right = self.insert(root.right, key)
+def height(n):
+    return n.height if n else 0
 
-        # 2. Update height of this ancestor node
-        root.height = 1 + max(self.getHeight(root.left), self.getHeight(root.right))
+def update(n):
+    n.height = 1 + max(height(n.left), height(n.right))
 
-        # 3. Get the balance factor
-        balance = self.getBalance(root)
+def balance(n):
+    return height(n.left) - height(n.right)
 
-        # 4. If the node is unbalanced, then try out the 4 cases
+def rotate_right(y):
+    x = y.left
+    y.left, x.right = x.right, y
+    update(y); update(x)
+    return x
 
-        # Case 1 - Left Left
-        if balance > 1 and key < root.left.key:
-            return self.rightRotate(root)
+def rotate_left(x):
+    y = x.right
+    x.right, y.left = y.left, x
+    update(x); update(y)
+    return y
 
-        # Case 2 - Right Right
-        if balance < -1 and key > root.right.key:
-            return self.leftRotate(root)
+def fix(n):
+    update(n)
+    if balance(n) > 1:
+        if balance(n.left) < 0:              # LR
+            n.left = rotate_left(n.left)
+        return rotate_right(n)
+    if balance(n) < -1:
+        if balance(n.right) > 0:             # RL
+            n.right = rotate_right(n.right)
+        return rotate_left(n)
+    return n
 
-        # Case 3 - Left Right
-        if balance > 1 and key > root.left.key:
-            root.left = self.leftRotate(root.left)
-            return self.rightRotate(root)
+def insert(n, key):
+    if n is None:
+        return Node(key)
+    if key < n.key:
+        n.left = insert(n.left, key)
+    elif key > n.key:
+        n.right = insert(n.right, key)
+    return fix(n)
 
-        # Case 4 - Right Left
-        if balance < -1 and key < root.right.key:
-            root.right = self.rightRotate(root.right)
-            return self.leftRotate(root)
+def shape(n):
+    return f"{n.key}({shape(n.left)},{shape(n.right)})" if n and (n.left or n.right) else str(n.key) if n else "-"
 
-        return root
-
-    def delete(self, root, key):
-        # 1. Perform standard BST delete
-        if not root:
-            return root
-
-        if key < root.key:
-            root.left = self.delete(root.left, key)
-        elif key > root.key:
-            root.right = self.delete(root.right, key)
-        else:
-            if root.left is None:
-                temp = root.right
-                root = None
-                return temp
-            elif root.right is None:
-                temp = root.left
-                root = None
-                return temp
-
-            temp = self.getMinValueNode(root.right)
-            root.key = temp.key
-            root.right = self.delete(root.right, temp.key)
-
-        if root is None:
-            return root
-
-        # 2. Update height
-        root.height = 1 + max(self.getHeight(root.left), self.getHeight(root.right))
-
-        # 3. Get balance factor
-        balance = self.getBalance(root)
-
-        # 4. Balance the tree
-        # Left Left
-        if balance > 1 and self.getBalance(root.left) >= 0:
-            return self.rightRotate(root)
-
-        # Left Right
-        if balance > 1 and self.getBalance(root.left) < 0:
-            root.left = self.leftRotate(root.left)
-            return self.rightRotate(root)
-
-        # Right Right
-        if balance < -1 and self.getBalance(root.right) <= 0:
-            return self.leftRotate(root)
-
-        # Right Left
-        if balance < -1 and self.getBalance(root.right) > 0:
-            root.right = self.rightRotate(root.right)
-            return self.leftRotate(root)
-
-        return root
-
-    def leftRotate(self, z):
-        y = z.right
-        T2 = y.left
-
-        y.left = z
-        z.right = T2
-
-        z.height = 1 + max(self.getHeight(z.left), self.getHeight(z.right))
-        y.height = 1 + max(self.getHeight(y.left), self.getHeight(y.right))
-
-        return y
-
-    def rightRotate(self, z):
-        y = z.left
-        T3 = y.right
-
-        y.right = z
-        z.left = T3
-
-        z.height = 1 + max(self.getHeight(z.left), self.getHeight(z.right))
-        y.height = 1 + max(self.getHeight(y.left), self.getHeight(y.right))
-
-        return y
-
-    def getHeight(self, root):
-        if not root:
-            return 0
-        return root.height
-
-    def getBalance(self, root):
-        if not root:
-            return 0
-        return self.getHeight(root.left) - self.getHeight(root.right)
-
-    def getMinValueNode(self, root):
-        if root is None or root.left is None:
-            return root
-        return self.getMinValueNode(root.left)
-
-    def preOrder(self, root):
-        if not root:
-            return
-        print("{0} ".format(root.key), end="")
-        self.preOrder(root.left)
-        self.preOrder(root.right)
-
-# Driver Code
-tree = AVLTree()
-root = None
-
-# Inserting nodes
-nums = [10, 20, 30, 40, 50, 25]
-for num in nums:
-    root = tree.insert(root, num)
-
-print("Preorder traversal of constructed AVL tree is:")
-tree.preOrder(root)
-print()
-
-# Deleting node
-root = tree.delete(root, 10)
-print("Preorder traversal after deletion of 10:")
-tree.preOrder(root)
-print()
+for keys in ((30, 20, 10), (10, 20, 30), (30, 10, 20), (10, 30, 20)):
+    root = None
+    for key in keys:
+        root = insert(root, key)
+    print(keys, "→", shape(root))
 ```
 
-### Java Implementation
+```text [আউটপুট]
+(30, 20, 10) → 20(10,30)
+(10, 20, 30) → 20(10,30)
+(30, 10, 20) → 20(10,30)
+(10, 30, 20) → 20(10,30)
+```
 
+চার রকম কাত, ফল একই সুন্দর tree।
+
+### ৪. আসল পরীক্ষা
+
+```python
+root = None
+for key in range(1, 1001):
+    root = insert(root, key)
+print("উচ্চতা:", height(root))
+```
+
+```text [আউটপুট]
+উচ্চতা: 10
+```
+
+সাজানো ১০০০ সংখ্যায় সাধারণ BST-র উচ্চতা হতো ১০০০, এখানে ১০। প্রতি বসানোয় O(log n), আর বসানোর সময় সর্বোচ্চ এক জায়গায় (এক বা দুই) rotation।
+
+### ৫. মোছা
+
+মোছা BST-র মতোই, শুধু ফেরার পথে একই `fix`:
+
+```python
+def delete(n, key):
+    if n is None:
+        return None
+    if key < n.key:
+        n.left = delete(n.left, key)
+    elif key > n.key:
+        n.right = delete(n.right, key)
+    elif n.left is None or n.right is None:
+        return n.left or n.right
+    else:
+        successor = n.right
+        while successor.left:
+            successor = successor.left
+        n.key = successor.key
+        n.right = delete(n.right, successor.key)
+    return fix(n)
+
+for key in range(1, 901):
+    root = delete(root, key)
+
+def check(n):
+    return n is None or (abs(balance(n)) <= 1 and check(n.left) and check(n.right))
+
+print(height(root), check(root))
+```
+
+```text [আউটপুট]
+7 True
+```
+
+### ৬. ভাইয়েরা
+
+| Tree | কোথায় | কেন |
+| --- | --- | --- |
+| AVL | পড়া বেশি, বদল কম | কড়া ভারসাম্য, সবচেয়ে খাটো |
+| Red-Black | Java `TreeMap`, C++ `std::map` | বদলে কম কাজ |
+| B-Tree | Database-এর index, ফাইল সিস্টেম | এক node-এ শত শত key, disk কম পড়তে হয় |
+
+বাস্তবে নিজে AVL লিখতে হয় না। কিন্তু "database-এর index এত দ্রুত কেন?" প্রশ্নের উত্তর এখানেই: **ভারসাম্য রাখা tree**।
+
+## বলুন তো, ৩০, ২০, ৪০, ১০, ২৫ আছে (root ৩০)। এবার ৫ বসালে?
+
+
+
+::: details উত্তর দেখুন
+২০-এর বাঁয়ে ১০, ১০-এর বাঁয়ে ৫। ৩০-এর বাঁ দিক উচ্চতা ৩, ডান দিক ১, পার্থক্য ২ → LL। ডানে ঘোরালে root হয় ২০, আর ২৫ গিয়ে বসে ৩০-এর বাঁয়ে: `20(10(5,-),30(25,40))`।
+:::
+
+## সাধারণ ভুল
+
+**১. LR-কে LL ভাবা।** একবার ঘোরালে আবার উল্টো দিকে কাত। আগে সন্তানের balance দেখুন।
+
+**২. height update-এর ক্রম।** আগে নিচে নামা node, তারপর উপরে ওঠাটি।
+
+**৩. Rotation-এ মাঝের subtree হারানো।** `x.right` যায় `y.left`-এ।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Balance factor = বাঁ − ডান, থাকবে −১ থেকে ১।
+2. সোজা কাত: এক rotation। ভাঙা কাত: দুই।
+3. Rotation inorder ক্রম বদলায় না।
+4. উচ্চতা সবসময় O(log n), সব কাজও তা-ই।
+5. Database-এ একই ভাবনার B-Tree।
+
+## নিজেকে যাচাই করুন
+
+**১. বসানোর পর কোথা থেকে balance দেখা শুরু?**
+
+::: details উত্তর
+নতুন node-এর বাবা থেকে উপরে root পর্যন্ত, recursion ফেরার পথে নিজেই হয়।
+:::
+
+**২. AVL থাকতে hash table কেন?**
+
+::: details উত্তর
+Hash table গড়ে O(1), কিন্তু ক্রম জানে না। ক্রম না লাগলে সেটিই।
+:::
+
+## হাতে-কলমে
+
+উপরের কোড দিয়ে "বলুন তো"-র উত্তর যাচাই করুন।
+
+::: details সমাধান
+```python
+root = None
+for key in (30, 20, 40, 10, 25, 5):
+    root = insert(root, key)
+print(shape(root))
+```
+
+```text [আউটপুট]
+20(10(5,-),30(25,40))
+```
+:::
+
+## একই কোড Java-তে
+
+::: details পুরো AVL tree
 ```java
 class Node {
     int key, height;
@@ -396,23 +370,15 @@ class AVLTree {
     }
 }
 ```
+:::
 
-## ৫. টাইম কমপ্লেক্সিটি (Time Complexity)
+## LeetCode-এ অনুশীলন
 
-| অপারেশন    | টাইম কমপ্লেক্সিটি |
-| :--------- | :---------------- |
-| **Search** | O(log n)          |
-| **Insert** | O(log n)          |
-| **Delete** | O(log n)          |
-| **Space**  | O(n)              |
+- [1382. Balance a Binary Search Tree](https://leetcode.com/problems/balance-a-binary-search-tree/) (মাঝারি)
+- [110. Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) (সহজ)
 
-যেহেতু AVL Tree সবসময় ব্যালেন্সড থাকে, তাই এর হাইট কখনোই log n এর বেশি হয় না।
+## রিভিশন
 
-## ৬. ব্যবহার (Applications)
-
-1.  **Database Indexing:** যেখানে ফ্রিকুয়েন্ট সার্চিং প্রয়োজন কিন্তু ইনসারশন/ডিলিটশন কম হয়।
-2.  **Sets and Maps:** অনেক প্রোগ্রামিং ল্যাঙ্গুয়েজের (যেমন C++ এর `std::set`, `std::map`) ইমপ্লিমেন্টেশনে ভারসাম্যপূর্ণ ট্রি ব্যবহার করা হয় (যদিও এখন Red-Black Tree বেশি জনপ্রিয়)।
-3.  **In-Memory Databases:** দ্রুত ডেটা রিট্রিভালের জন্য।
-
-> [!TIP]
-> **AVL Tree vs Red-Black Tree:** AVL Tree অনেক বেশি স্ট্রিক্টলি ব্যালেন্সড, তাই সার্চিং ফাস্ট। কিন্তু Red-Black Tree-তে রোটেশন কম হয়, তাই ইনসারশন/ডিলিটশন ফাস্ট। সাধারণত লাইব্রেরি ফাংশনে Red-Black Tree বেশি ব্যবহার করা হয়।
+- সাইকেলের ব্যাগ সরানো কোন কাজের তুলনা?
+- LR কাতে কয়টি rotation, কোন ক্রমে?
+- ১০০০ সাজানো সংখ্যায় BST আর AVL-এর উচ্চতা?

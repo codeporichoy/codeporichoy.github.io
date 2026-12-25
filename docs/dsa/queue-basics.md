@@ -1,38 +1,196 @@
-# 25. Queue - Basics
+# ৩০. Queue ও Deque: লাইনে দাঁড়ানো
 
-**Queue (কিউ)** হলো একটি লিনিয়ার ডেটা স্ট্রাকচার যা **FIFO (First In First Out)** নীতিতে কাজ করে। অর্থাৎ, যে এলিমেন্টটি সবার আগে যোগ করা হয়, সেটি সবার আগেই বের করা হয়।
+> **এই অধ্যায় শেষে পারবেন:** FIFO queue আর দুই মুখ খোলা deque ব্যবহার করতে, আর circular queue-র ভেতরটা লিখতে।
+>
+> **আগে জানা দরকার:** [Stack](./stack-basics)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. Queue কি? (FIFO Principle)
+টিকিট কাউন্টারের লাইন। যে আগে এসেছে সে আগে পাবে, নতুনজন দাঁড়ায় শেষে। প্রিন্টারে পাঁচজন একসাথে ফাইল পাঠালেও তা-ই হয়। এবার ভাবুন লাইনের সামনেরজন চলে গেলে সবাইকে এক ধাপ করে এগোতে হয়। এক লাখ মানুষের লাইনে? সেটিই `list.pop(0)`-র সমস্যা।
 
-কিউ-কে আপনি একটি টিকিট কাউন্টারের লাইনের সাথে তুলনা করতে পারেন। লাইনে যে সবার আগে এসে দাঁড়ায়, তাকেই সবার আগে সেবা দেওয়া হয়।
+## সহজ করে ভাবুন: দুই মুখের পাইপ
 
----
+| | ঢোকে | বেরোয় |
+| --- | --- | --- |
+| Stack | উপরে | উপরে |
+| Queue | পেছনে | সামনে |
+| Deque | দুই দিকেই | দুই দিকেই |
 
-## 2. মূল অপারেশনসমূহ (Core Operations)
+**FIFO:** First In, First Out। ঢোকানোর নাম enqueue, বের করার নাম dequeue।
 
-1. **Enqueue:** কিউ-এর পেছনে (Rear) নতুন এলিমেন্ট যোগ করা।
-2. **Dequeue:** কিউ-এর সামনে (Front) থেকে এলিমেন্ট সরিয়ে ফেলা।
-3. **Front:** কিউ-এর প্রথম এলিমেন্টটি দেখা।
-4. **Rear:** কিউ-এর শেষ এলিমেন্টটি দেখা।
-5. **isEmpty / isFull:** কিউ খালি বা পূর্ণ কি না তা চেক করা।
+## কোডে দেখি
 
----
+### ১. Python-এ: `deque`
 
-## 3. সার্কুলার অ্যারে দিয়ে ইমপ্লিমেন্টেশন (Circular Array Implementation)
+```python
+from collections import deque
 
-সাধারণ অ্যারে দিয়ে কিউ বানালে অনেক মেমরি নষ্ট হয় (সামনে জায়গা খালি থাকলেও নতুন ডেটা ঢোকানো যায় না)। এর সমাধান হলো **Circular Queue**।
+line = deque(["রিনা", "করিম"])
+line.append("মিতা")
+print(line.popleft(), list(line), line[0])
+line.appendleft("ভিআইপি")
+print(line.pop(), list(line))
+```
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+```text [আউটপুট]
+রিনা ['করিম', 'মিতা'] করিম
+মিতা ['ভিআইপি', 'করিম']
+```
 
-- **Enqueue:** প্রথমে চেক করুন কিউ ফুল কি না (কন্ডিশন: `(rear + 1) % size == front`)। যদি না হয়, তবে `rear = (rear + 1) % size` করে ডেটা রাখুন।
-- **Dequeue:** চেক করুন কিউ খালি কি না। যদি না হয়, তবে `front = (front + 1) % size` করে ডেটা রিমুভ করুন।
+`deque` ("ডেক") দুই মাথায় সব কাজ O(1)। `list.pop(0)` O(n), queue-তে কখনো নেবেন না।
 
-#### Implementation
+### ২. শুধু শেষ কয়েকটি মনে রাখা
 
+```python
+recent = deque(maxlen=3)
+for page in ("home", "news", "mail", "shop"):
+    recent.append(page)
+print(list(recent))
+
+row = deque([1, 2, 3, 4, 5])
+row.rotate(2)
+print(list(row))
+```
+
+```text [আউটপুট]
+['news', 'mail', 'shop']
+[4, 5, 1, 2, 3]
+```
+
+`maxlen` ভরে গেলে অন্য মাথা থেকে নিজেই ফেলে দেয়।
+
+### ৩. ভেতরে: circular queue
+
+নির্দিষ্ট মাপের array-তে কাউকে না সরিয়ে queue। সামনের জায়গা খালি হলে `%` দিয়ে ঘুরে আবার ব্যবহার, ঘড়ির মতো:
+
+```python
+class CircularQueue:
+    def __init__(self, capacity):
+        self.items = [None] * capacity
+        self.front = self.size = 0
+
+    def enqueue(self, item):
+        if self.size == len(self.items):
+            raise OverflowError("queue ভরা")
+        self.items[(self.front + self.size) % len(self.items)] = item
+        self.size += 1
+
+    def dequeue(self):
+        if self.size == 0:
+            raise IndexError("queue খালি")
+        item = self.items[self.front]
+        self.front = (self.front + 1) % len(self.items)
+        self.size -= 1
+        return item
+
+q = CircularQueue(3)
+for x in "ABC":
+    q.enqueue(x)
+print(q.dequeue(), q.dequeue())
+q.enqueue("D")
+print(q.items, "সামনে:", q.items[q.front])
+```
+
+```text [আউটপুট]
+A B
+['D', 'B', 'C'] সামনে: C
+```
+
+D বসল A-র পুরোনো ঘরে। `size` আলাদা রাখি, নইলে "ভরা" আর "খালি" দুই অবস্থাতেই সামনে-পেছনে একই দেখায়।
+
+### ৪. কোথায় কোনটি
+
+| কাজ | কোনটি |
+| --- | --- |
+| প্রিন্টার, মেসেজের লাইন | Queue |
+| কাছ থেকে দূরে ছড়ানো ([BFS](./graph-traversal)) | Queue |
+| শেষ n টি ঘটনা | `deque(maxlen=n)` |
+| জানালার সর্বোচ্চ | [Deque](./queue-problems) |
+| জরুরিটি আগে | [Priority queue](./heap-data-structure) |
+| একাধিক thread | `queue.Queue` |
+
+ব্যাকরণের কথা: এক মুখে ঢোকানো বন্ধ হলে **input-restricted**, এক মুখে বের করা বন্ধ হলে **output-restricted** deque।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+d = deque([1, 2, 3])
+d.append(4)
+d.appendleft(0)
+d.pop()
+d.popleft()
+d.rotate(-1)
+print(list(d))
+```
+
+```text [আউটপুট]
+[2, 3, 1]
+```
+
+::: details উত্তর দেখুন
+৪ ও ০ দুটোই বেরিয়ে গেল, রইল `[1, 2, 3]`। `rotate(-1)` বাঁয়ে এক ঘর ঘোরায়।
+:::
+
+## সাধারণ ভুল
+
+**১. `list` দিয়ে queue।** ছোটতে ঠিক, এক লাখে টের পাবেন। `deque`।
+
+**২. `deque`-এর মাঝখানে index।** `d[50000]` O(n), মাঝে লাফ দিতে `list` ভালো।
+
+**৩. খালি queue থেকে নেওয়া।** `while queue:` দিয়ে ঘুরুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Queue মানে আগে এলে আগে যাবে।
+2. `deque`: `append` ও `popleft`, দুটোই O(1)।
+3. `maxlen` শুধু শেষ কয়েকটি রাখে।
+4. Circular queue-তে `%` দিয়ে ঘর ঘুরে আসে।
+5. জরুরি আগে চাইলে priority queue।
+
+## নিজেকে যাচাই করুন
+
+**১. Stack আর queue একসাথে দিতে পারে কোনটি?**
+
+::: details উত্তর
+Deque: এক মাথায় দুই কাজ করলে stack, দুই মাথায় ভাগ করলে queue।
+:::
+
+**২. Circular queue-র সুবিধা কোথায়?**
+
+::: details উত্তর
+মেমরি নির্দিষ্ট, কেউ সরে না। Audio, network-এর buffer এভাবেই চলে।
+:::
+
+## হাতে-কলমে
+
+শেষ ৫ মিনিটে (৩০০ সেকেন্ড) কয়টি request এসেছে গোনার class লিখুন। সময় সবসময় বাড়তে থাকে।
+
+::: details সমাধান
+```python
+class RecentCounter:
+    def __init__(self, seconds=300):
+        self.seconds, self.times = seconds, deque()
+
+    def hit(self, now):
+        self.times.append(now)
+        while self.times[0] <= now - self.seconds:
+            self.times.popleft()
+        return len(self.times)
+
+counter = RecentCounter()
+print([counter.hit(t) for t in (1, 100, 299, 301, 302, 700)])
+```
+
+```text [আউটপুট]
+[1, 2, 3, 3, 4, 1]
+```
+Rate limiter-এর ভিত এটিই।
+:::
+
+## একই কোড Java-তে
+
+::: details circular queue
 ```java
-// Java Circular Queue
 class Queue {
     int front = -1, rear = -1, size = 5;
     int arr[] = new int[size];
@@ -51,42 +209,10 @@ class Queue {
     }
 }
 ```
+:::
 
-```python
-# Python Circular Queue
-class CircularQueue:
-    def __init__(self, n):
-        self.size = n
-        self.queue = [None] * n
-        self.front = self.rear = -1
-    def enqueue(self, data):
-        if (self.rear + 1) % self.size == self.front: return
-        if self.front == -1: self.front = 0
-        self.rear = (self.rear + 1) % self.size
-        self.queue[self.rear] = data
-    def dequeue(self):
-        if self.front == -1: return None
-        res = self.queue[self.front]
-        if self.front == self.rear: self.front = self.rear = -1
-        else: self.front = (self.front + 1) % self.size
-        return res
-```
-
-## Broadway
-
-## 4. লিঙ্কড লিস্ট দিয়ে ইমপ্লিমেন্টেশন (Linked List Implementation)
-
-ডাইনামিক মেমরি ম্যানেজমেন্টের জন্য লিঙ্কড লিস্ট ব্যবহার করা হয়। এখানে দুটি হেড ব্যবহার করা সুবিধাজনক: `front` এবং `rear`।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-- **Enqueue:** নতুন একটি নোড তৈরি করুন। একে `rear.next`-এ সেট করে `rear` কে নতুন নোডে সরিয়ে নিন।
-- **Dequeue:** `front` কে তার পরের নোডে সরিয়ে দিন (`front = front.next`)।
-
-#### Implementation
-
+::: details linked list দিয়ে
 ```java
-// Java Queue using Linked List
 class QueueLL {
     Node front, rear;
     class Node {
@@ -108,65 +234,16 @@ class QueueLL {
     }
 }
 ```
+:::
 
-```python
-# Python Queue using Linked List
-class Node:
-    def __init__(self, data):
-        self.data = data
-        self.next = None
+## LeetCode-এ অনুশীলন
 
-class Queue:
-    def __init__(self):
-        self.front = self.rear = None
-    def enqueue(self, data):
-        new_node = Node(data)
-        if not self.rear:
-            self.front = self.rear = new_node
-            return
-        self.rear.next = new_node
-        self.rear = new_node
-    def dequeue(self):
-        if not self.front: return None
-        res = self.front.data
-        self.front = self.front.next
-        if not self.front: self.rear = None
-        return res
-```
+- [933. Number of Recent Calls](https://leetcode.com/problems/number-of-recent-calls/) (সহজ)
+- [622. Design Circular Queue](https://leetcode.com/problems/design-circular-queue/) (মাঝারি)
+- [641. Design Circular Deque](https://leetcode.com/problems/design-circular-deque/) (মাঝারি)
 
-## Broadway
+## রিভিশন
 
-## 5. কিউ ওভারফ্লো এবং আন্ডারফ্লো (Overflow & Underflow)
-
-- **Queue Overflow:** যখন ফুল কিউ-তে নতুন ডেটা এঙ্কু (Enqueue) করার চেষ্টা করা হয়।
-- **Queue Underflow:** যখন খালি কিউ থেকে ডেটা ডিঙ্কু (Dequeue) করার চেষ্টা করা হয়।
-
----
-
-## 6. কিউ-এর ব্যবহার (Applications)
-
-- **CPU Scheduling:** মাল্টিপল প্রসেসকে এক এক করে সময় দেওয়ার জন্য।
-- **Shared Resources:** প্রিন্টার বা ডিস্কের কাজ সিরিয়াল অনুযায়ী করার জন্য।
-- **BFS (Breadth-First Search):** গ্রাফ বা ট্রিতে লেভেল অনুযায়ী ট্রাভার্স করার জন্য।
-- **Request Handling:** ওয়েবসাইট বা সার্ভারে ট্র্যাফিক ম্যানেজ করতে।
-
----
-
-## 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-| Operation        | Time Complexity |
-| :--------------- | :-------------- |
-| **Enqueue**      | O(1)            |
-| **Dequeue**      | O(1)            |
-| **Peek (Front)** | O(1)            |
-| **Search**       | O(n)            |
-
----
-
-> [!IMPORTANT]
-> স্ট্যাকের মতো কিউ-এর সব মূল অপারেশন (Enqueue/Dequeue) সবসময় **O(1)** সময়ে সম্পন্ন হয়।
-
----
-
-> [!TIP]
-> রিয়েল-টাইম প্রজেক্টে মেমরি বাঁচাতে **Circular Queue** বা **Linked List Implementation** ব্যবহার করা সবচেয়ে কার্যকর।
+- `list.pop(0)` ধীর কেন?
+- Circular queue-তে `%` কী করে?
+- Stack, queue ও deque-এর দরজা কয়টি?

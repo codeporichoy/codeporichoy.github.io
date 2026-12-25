@@ -1,19 +1,233 @@
-# String Advanced Problems
+# ১৫. String-এর বিখ্যাত প্রশ্ন
 
-স্ট্রিং-এর অ্যাডভান্সড প্রবলেমগুলো ইন্টারভিউতে খুব বেশি জিজ্ঞাসা করা হয়। এখানে আমরা কিছু জনপ্রিয় এবং জটিল প্রবলেম নিয়ে আলোচনা করব।
+> **এই অধ্যায় শেষে পারবেন:** ইন্টারভিউয়ের সাতটি বহুল জিজ্ঞাসিত string প্রশ্ন সমাধান করতে, আর প্রতিটির মূল বুদ্ধি এক লাইনে বলতে।
+>
+> **আগে জানা দরকার:** [Sliding Window](./sliding-window), [String-এর ভেতরে](./strings-basics)
 
-## ১. লংগেস্ট কমন প্রিফিক্স (Longest Common Prefix)
+## গল্প দিয়ে শুরু
 
-একাধিক স্ট্রিং-এর মধ্যে শুরু থেকে যে অংশটুকু কমন থাকে তাকেই Longest Common Prefix বলে।
+এক বন্ধু ২০০টি প্রশ্নের সমাধান মুখস্থ করে ইন্টারভিউতে গেল, প্রশ্ন একটু ঘুরিয়ে দিতেই শেষ। আরেকজন করেছিল মাত্র ৩০টি, তবে প্রতিটির পাশে লিখেছিল: "**কোন বুদ্ধিতে হলো**"। সে নতুন প্রশ্নেও চিনে ফেলল। এই অধ্যায় দ্বিতীয় বন্ধুর খাতা।
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+## সহজ করে ভাবুন: চার রকম চাবি
 
-1. অ্যারের প্রথম স্ট্রিংটিকে লজিক্যাল `prefix` হিসেবে ধরে নিন।
-2. পরবর্তী প্রতিটি স্ট্রিং-এর সাথে এই `prefix`-টি মিলিয়ে দেখুন।
-3. যদি না মিলে, তবে `prefix`-এর শেষ থেকে একটি করে ক্যারেক্টার বাদ দিতে থাকুন যতক্ষণ না ম্যাচ পাওয়া যায়।
-4. যদি `prefix` এম্পটি হয়ে যায়, তবে কমন কোনো অংশ নেই।
-5. সব স্ট্রিং চেক শেষে যা অবশিষ্ট থাকবে, সেটিই লংগেস্ট কমন প্রিফিক্স।
+| প্রশ্নে যা থাকে | চাবি |
+| --- | --- |
+| "সবচেয়ে ছোট/লম্বা টুকরো, শর্তসহ" | জানালা |
+| "উল্টালেও এক" | মাঝখান থেকে দুদিকে |
+| "ভাঙা যাবে কি?" | আগের উত্তর মনে রাখা (DP) |
+| "পরপর একই অক্ষর" | গুনতে গুনতে চলা |
 
+## কোডে দেখি
+
+### ১. সবার মিলিত শুরু
+
+```python
+def common_prefix(words):
+    prefix = words[0]
+    for word in words[1:]:
+        while not word.startswith(prefix):
+            prefix = prefix[:-1]
+    return prefix
+
+print(common_prefix(["flower", "flow", "flight"]), repr(common_prefix(["dog", "car"])))
+```
+
+```text [আউটপুট]
+fl ''
+```
+
+### ২. সবচেয়ে লম্বা palindrome টুকরো
+
+প্রতিটি জায়গাকে মাঝখান ধরে দুদিকে ছড়ান। মাঝখান **অক্ষরও** হতে পারে (`aba`), **দুই অক্ষরের ফাঁকও** (`abba`):
+
+```python
+def longest_palindrome(text):
+    best = ""
+    for centre in range(len(text)):
+        for left, right in ((centre, centre), (centre, centre + 1)):
+            while left >= 0 and right < len(text) and text[left] == text[right]:
+                left, right = left - 1, right + 1
+            piece = text[left + 1:right]
+            if len(piece) > len(best):
+                best = piece
+    return best
+
+print(longest_palindrome("babad"), longest_palindrome("cbbd"))
+```
+
+```text [আউটপুট]
+bab bb
+```
+
+সময় O(n²), যা সব টুকরো পরীক্ষার O(n³)-এর চেয়ে অনেক ভালো।
+
+### ৩. সব অক্ষর আছে, এমন সবচেয়ে ছোট জানালা
+
+```python
+from collections import Counter
+
+def min_window(text, need):
+    missing, left = Counter(need), 0
+    remaining, best = len(need), ""
+    for right, ch in enumerate(text):
+        if missing[ch] > 0:
+            remaining -= 1
+        missing[ch] -= 1
+        while remaining == 0:
+            if not best or right - left + 1 < len(best):
+                best = text[left:right + 1]
+            missing[text[left]] += 1
+            if missing[text[left]] > 0:
+                remaining += 1
+            left += 1
+    return best
+
+print(min_window("ADOBECODEBANC", "ABC"))
+```
+
+```text [আউটপুট]
+BANC
+```
+
+`missing` ঋণাত্মক মানে "দরকারের চেয়ে বেশি আছে", ফেলে দিলেও ক্ষতি নেই। শূন্যের উপরে উঠলেই জানালা অসম্পূর্ণ।
+
+### ৪. লেখা কি অভিধানের শব্দে ভাঙে?
+
+`"আমিভাতখাই"` কি `আমি`, `ভাত`, `খাই`-এ ভাঙে? `ok[i]` মানে "প্রথম i অক্ষর ভাঙা যায়":
+
+```python
+def word_break(text, words):
+    words = set(words)
+    ok = [True] + [False] * len(text)
+    for end in range(1, len(text) + 1):
+        ok[end] = any(ok[start] and text[start:end] in words for start in range(end))
+    return ok[-1]
+
+print(word_break("আমিভাতখাই", ["আমি", "ভাত", "খাই"]), word_break("catsandog", ["cats", "dog", "sand", "and", "cat"]))
+```
+
+```text [আউটপুট]
+True False
+```
+
+এটি আপনার প্রথম দিকের DP। পুরো ব্যাখ্যা [DP](./dp-intro) অধ্যায়ে।
+
+### ৫. চেপে লেখা
+
+```python
+from itertools import groupby
+
+def compress(text):
+    short = "".join(ch + str(len(list(group))) for ch, group in groupby(text))
+    return short if len(short) < len(text) else text
+
+print(compress("aaabbc"), compress("aaaaabbb"), compress("abc"))
+```
+
+```text [আউটপুট]
+aaabbc a5b3 abc
+```
+
+### ৬. Wildcard: `?` আর `*`
+
+`?` ঠিক একটি অক্ষর, `*` যত খুশি (শূন্যও)। ফাইল খোঁজার `*.py` এভাবেই চলে।
+
+```python
+def matches(text, pattern):
+    ok = [True] + [False] * len(text)
+    for p in pattern:
+        new = [ok[0] and p == "*"]
+        for i, ch in enumerate(text):
+            if p == "*":
+                new.append(ok[i + 1] or new[i])
+            else:
+                new.append(ok[i] and p in (ch, "?"))
+        ok = new
+    return ok[-1]
+
+print(matches("main.py", "*.py"), matches("cat", "c?t"), matches("cat", "c?"))
+```
+
+```text [আউটপুট]
+True True False
+```
+
+`*`-এর জন্য দুটি পথ: কিছুই না নিলাম (`ok[i + 1]`), অথবা আরও একটি অক্ষর নিলাম (`new[i]`)।
+
+### ৭. একই অক্ষর ছাড়া সবচেয়ে লম্বা
+
+[Sliding Window](./sliding-window)-এ `longest_unique` হিসেবে করেছেন। এখন আবার না দেখে লিখুন।
+
+## বলুন তো, `min_window("aa", "aa")` কী দেবে?
+
+```python
+print(min_window("aa", "aa"), repr(min_window("a", "aa")))
+```
+
+```text [আউটপুট]
+aa ''
+```
+
+::: details উত্তর দেখুন
+দুটি `a`-ই লাগবে। তাই শুধু "অক্ষরটি আছে কি না" নয়, **কয়টি** লাগবে তা গুনতে হয়। দ্বিতীয়টিতে সম্ভব নয়, তাই খালি।
+:::
+
+## সাধারণ ভুল
+
+**১. Palindrome-এ শুধু বিজোড় মাঝখান।** `abba` ধরা পড়ে না।
+
+**২. `word_break`-এ লোভ করে প্রথম মেলা শব্দ নেওয়া।** `catsand`-এ `cats` নিলে বাকি `and` থাকে; `cat` নিলে `sand`। সব সম্ভাবনা রাখতে হয়।
+
+**৩. `compress`-এ ছোট না হলেও চাপা লেখা দেওয়া।** `aaabbc` থেকে `a3b2c1` ৬ অক্ষরই, লাভ নেই।
+
+## পাঁচ লাইনে সারাংশ
+
+1. সবচেয়ে ছোট শর্তসহ টুকরো: জানালা ও `missing` গণনা।
+2. Palindrome: প্রতিটি মাঝখান থেকে, জোড় ও বিজোড়।
+3. Word break: `ok[i]` আগের `ok` থেকে।
+4. `*` মানে হয় কিছু না, নয় আরেকটি অক্ষর।
+5. প্রতিটি প্রশ্নের পাশে লিখে রাখুন কোন বুদ্ধি।
+
+## নিজেকে যাচাই করুন
+
+**১. Palindrome টুকরো O(n)-এ সম্ভব?**
+
+::: details উত্তর
+হ্যাঁ, Manacher's algorithm। ইন্টারভিউতে O(n²) সমাধানই সাধারণত যথেষ্ট, নামটি জানা থাকুক।
+:::
+
+**২. `min_window` কেন O(n)?**
+
+::: details উত্তর
+`left` আর `right` দুজনেই শুধু সামনে যায়।
+:::
+
+## হাতে-কলমে
+
+একটি লেখায় মোট কয়টি palindrome টুকরো আছে গুনুন। `"aaa"` → ৬।
+
+::: details সমাধান
+```python
+def count_palindromes(text):
+    count = 0
+    for centre in range(len(text)):
+        for left, right in ((centre, centre), (centre, centre + 1)):
+            while left >= 0 and right < len(text) and text[left] == text[right]:
+                count += 1
+                left, right = left - 1, right + 1
+    return count
+
+print(count_palindromes("aaa"), count_palindromes("abc"))
+```
+
+```text [আউটপুট]
+6 3
+```
+:::
+
+## একই কোড Java-তে
+
+::: details মিলিত শুরু
 ```java
 public String longestCommonPrefix(String[] strs) {
     if (strs.length == 0) return "";
@@ -27,78 +241,10 @@ public String longestCommonPrefix(String[] strs) {
     return prefix;
 }
 ```
+:::
 
-```python
-def longestCommonPrefix(strs):
-    if not strs: return ""
-    prefix = strs[0]
-    for s in strs[1:]:
-        while not s.startswith(prefix):
-            prefix = prefix[:-1]
-            if not prefix: return ""
-    return prefix
-```
-
-## ২. লংগেস্ট প্যালিনড্রোমিক সাবস্ট্রিং (Longest Palindromic Substring)
-
-একটি স্ট্রিং থেকে সবচেয়ে বড় যে সাবস্ট্রিংটি প্যালিনড্রোম (Palindrome), সেটি খুঁজে বের করা। এটি "Expand Around Center" পদ্ধতি দিয়ে খুব সহজে সমাধান করা যায়।
-
-**Time Complexity:** $O(n^2)$
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. স্ট্রিং-এর প্রতিটি ক্যারেক্টারকে একটি সম্ভাব্য কেন্দ্র (Center) হিসেবে ধরুন।
-2. প্যালিনড্রোম দুই ধরণের হতে পারে: বিজোড় দৈর্ঘ্যের (Center এ একটি ক্যারেক্টার) এবং জোড় দৈর্ঘ্যের (Center এ দুটি ক্যারেক্টার)।
-3. কেন্দ্র থেকে বামে এবং ডানে যতক্ষণ ক্যারেক্টার মিলবে, ততক্ষণ সাব-স্ট্রিংটি বড় করুন।
-4. প্রতিটি ধাপে পাওয়া সাব-স্ট্রিং এর সাথে বর্তমান সর্বোচ্চ দৈর্ঘ্যের সাব-স্ট্রিং তুলনা করে স্টোর করুন।
-
-```python
-def longestPalindrome(s):
-    res = ""
-    for i in range(len(s)):
-        # Odd length
-        tmp = expand(s, i, i)
-        if len(tmp) > len(res): res = tmp
-        # Even length
-        tmp = expand(s, i, i + 1)
-        if len(tmp) > len(res): res = tmp
-    return res
-
-def expand(s, l, r):
-    while l >= 0 and r < len(s) and s[l] == s[r]:
-        l -= 1
-        r += 1
-    return s[l+1:r]
-```
-
-## ৩. ওয়ার্ড ব্রেক প্রবলেম (Word Break Problem)
-
-চেক করা যে একটি স্ট্রিং-কে কি ডিকশনারিতে থাকা শব্দগুলোর মাধ্যমে ছোট ছোট ভাগে ভাগ করা সম্ভব কি না। এটি ডাইনামিক প্রোগ্রামিং (DP) ব্যবহার করে সমাধান করা হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি `dp` অ্যারে নিন যার সাইজ হবে স্ট্রিংয়ের দৈর্ঘ্যের চেয়ে ১ বেশি। `dp[0]` কে `true` মার্ক করুন।
-2. দুটি লুপ চালান: `i` (১ থেকে n পর্যন্ত) এবং `j` (০ থেকে i পর্যন্ত)।
-3. যদি `dp[j]` সত্য হয় এবং `s[j:i]` ডিকশনারিতে থাকে, তবে `dp[i]` কে `true` মার্ক করুন।
-4. লুপ শেষে `dp[n]` এর ভ্যালু রিটার্ন করুন।
-
-#### Implementation
-
-```python
-# Python Word Break
-def word_break(s, wordDict):
-    dp = [False] * (len(s) + 1)
-    dp[0] = True
-    for i in range(1, len(s) + 1):
-        for j in range(i):
-            if dp[j] and s[j:i] in wordDict:
-                dp[i] = True
-                break
-    return dp[len(s)]
-```
-
+::: details word break
 ```java
-// Java Word Break
 public boolean wordBreak(String s, List<String> wordDict) {
     boolean[] dp = new boolean[s.length() + 1];
     dp[0] = true;
@@ -113,19 +259,9 @@ public boolean wordBreak(String s, List<String> wordDict) {
     return dp[s.length()];
 }
 ```
+:::
 
-## ৪. মিনিমাম উইন্ডো সাবস্ট্রিং (Minimum Window Substring)
-
-একটি স্ট্রিংয়ের মধ্যে ক্ষুদ্রতম সেই সাবস্ট্রিংটি খুঁজে বের করা যার মধ্যে অন্য একটি স্ট্রিংয়ের সব ক্যারেক্টার বিদ্যমান। এটি "Sliding Window" টেকনিকের একটি দারুণ উদাহরণ।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. টার্গেট স্ট্রিং `t` এর ক্যারেক্টার ফ্রিকোয়েন্সি ম্যাপ তৈরি করুন।
-2. স্ট্রিং `s` এর ওপর স্লাইডিং উইন্ডো (`from` এবং `to`) ব্যবহার করুন।
-3. উইন্ডোর ডান পাশের পয়েন্টার `to` স্লাইড করুন যতক্ষণ না সব টার্গেট ক্যারেক্টার উইন্ডোতে আসে।
-4. যখন সব ক্যারেক্টার পাওয়া যাবে, তখন বাম পাশের পয়েন্টার `from` কমানোর চেষ্টা করুন ছোট সাব-স্ট্রিং পাওয়ার জন্য।
-5. প্রতিটি সঠিক উইন্ডোর সাইজ চেক করে মিনিমাম ভ্যালুটি সেভ করুন।
-
+::: details সবচেয়ে ছোট জানালা
 ```java
 public String minWindow(String s, String t) {
     int[] count = new int[128];
@@ -144,67 +280,10 @@ public String minWindow(String s, String t) {
     return minLen == Integer.MAX_VALUE ? "" : s.substring(start, start + minLen);
 }
 ```
+:::
 
-## ৫. লংগেস্ট সাবস্ট্রিং উইদাউট রিপিটিং (Longest Substring Without Repeating)
-
-এমন একটি সাবস্ট্রিং খুঁজে বের করা যেখানে কোনো ক্যারেক্টার দুইবার নেই। এটি স্লাইডিং উইন্ডো এবং হ্যাশ ম্যাপ দিয়ে সমাধান করা হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. দুটি পয়েন্টার ব্যবহার করুন: `left` এবং `right`।
-2. `right` পয়েন্টার দিয়ে সামনে এগিয়ে যান এবং ক্যারেক্টারের অবস্থান হ্যাশ ম্যাপে সেভ করুন।
-3. যদি কোনো ক্যারেক্টার রিপিট হয় এবং তার শেষ অবস্থান `left`-এর পরে থাকে, তবে `left` কে সেই পজিশনের পরে সরিয়ে নিন।
-4. প্রতিটি ধাপে উইন্ডোর দৈর্ঘ্য (`right - left + 1`) ক্যালকুলেট করে ম্যাক্সিমাম ভ্যালু আপডেট করুন।
-
-```python
-def lengthOfLongestSubstring(s):
-    char_map = {}
-    left = max_len = 0
-    for right in range(len(s)):
-        if s[right] in char_map:
-            left = max(left, char_map[s[right]] + 1)
-        char_map[s[right]] = right
-        max_len = max(max_len, right - left + 1)
-    return max_len
-```
-
-## ৬. স্ট্রিং কমপ্রেশন (String Compression)
-
-স্ট্রিংকে কম্প্রেস করা যেমন: "aaabb" -> "a3b2"। যদি কম্প্রেসড স্ট্রিং মূল স্ট্রিং থেকে বড় হয় তবে মূল স্ট্রিং রিটার্ন করতে হবে।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. স্ট্রিংটি লুপ চালিয়ে ট্রাভার্স করুন।
-2. পাশাপাশি দুটি ক্যারেক্টার চেক করুন। যদি একই হয়, তবে `count` বাড়ান।
-3. ভিন্ন ক্যারেক্টার পেলে, বর্তমান ক্যারেক্টার এবং তার কাউন্ট (যদি ১-এর বেশি হয়) রেজাল্টে যোগ করুন।
-4. লুপ শেষে কম্প্রেসড স্ট্রিং এবং মূল স্ট্রিং-এর মধ্যে যেটি ছোট সেটি রিটার্ন করুন।
-
-#### Implementation
-
-```python
-# Python String Compression
-def compress_string(s):
-    if not s: return ""
-    res = []
-    count = 1
-    for i in range(1, len(s)):
-        if s[i] == s[i-1]:
-            count += 1
-        else:
-            res.append(s[i-1])
-            if count > 1:
-                res.append(str(count))
-            count = 1
-    res.append(s[-1])
-    if count > 1:
-        res.append(str(count))
-
-    compressed_str = "".join(res)
-    return compressed_str if len(compressed_str) < len(s) else s
-```
-
+::: details চেপে লেখা (একটি হলে ১ লেখে না)
 ```java
-// Java String Compression
 public String compress(String s) {
     if (s == null || s.isEmpty()) return s;
     StringBuilder sb = new StringBuilder();
@@ -224,42 +303,10 @@ public String compress(String s) {
     return compressedString.length() < s.length() ? compressedString : s;
 }
 ```
+:::
 
-## ৭. ওয়াইল্ডকার্ড ম্যাচিং (Wildcard Matching - Intro)
-
-স্ট্রিংয়ের সাথে প্যাটার্ন ম্যাচিং যেখানে '?' এবং '\*' এর মত স্পেশাল ক্যারেক্টার থাকে। এটি খুব জনপ্রিয় একটি অ্যাডভান্সড ডাইনামিক প্রোগ্রামিং প্রবলেম।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি 2D `dp` টেবিল তৈরি করুন যেখানে `dp[i][j]` মানে `s[0..i-1]` এবং `p[0..j-1]` ম্যাচ করে কি না।
-2. `dp[0][0] = True` মার্ক করুন (খালি স্ট্রিং এবং খালি প্যাটার্ন)।
-3. প্যাটার্নে `*` থাকলে সেগুলোর বেস কেস হ্যান্ডেল করুন।
-4. লুপ চালিয়ে প্রতিটি ক্যারেক্টার চেক করুন:
-   - যদি ক্যারেক্টার মিলে বা `?` হয়, তবে আগের ডায়াগোনাল ভ্যালু নিন।
-   - যদি `*` হয়, তবে হয় `*` কে খালি স্ট্রিং হিসেবে ধরুন অথবা কোনো চরিত্রের সাথে মিলিয়ে নিন।
-5. শেষে `dp[len(s)][len(p)]` রিটার্ন করুন।
-
-#### Implementation
-
-```python
-# Python Wildcard Matching
-def is_match(s, p):
-    dp = [[False] * (len(p) + 1) for _ in range(len(s) + 1)]
-    dp[0][0] = True
-    for j in range(1, len(p) + 1):
-        if p[j-1] == '*':
-            dp[0][j] = dp[0][j-1]
-    for i in range(1, len(s) + 1):
-        for j in range(1, len(p) + 1):
-            if p[j-1] == '?' or s[i-1] == p[j-1]:
-                dp[i][j] = dp[i-1][j-1]
-            elif p[j-1] == '*':
-                dp[i][j] = dp[i-1][j] or dp[i][j-1]
-    return dp[len(s)][len(p)]
-```
-
+::: details wildcard
 ```java
-// Java Wildcard Matching
 public boolean isMatch(String s, String p) {
     boolean[][] dp = new boolean[s.length() + 1][p.length() + 1];
     dp[0][0] = true;
@@ -278,3 +325,19 @@ public boolean isMatch(String s, String p) {
     return dp[s.length()][p.length()];
 }
 ```
+:::
+
+## LeetCode-এ অনুশীলন
+
+- [14. Longest Common Prefix](https://leetcode.com/problems/longest-common-prefix/) (সহজ)
+- [5. Longest Palindromic Substring](https://leetcode.com/problems/longest-palindromic-substring/) (মাঝারি)
+- [76. Minimum Window Substring](https://leetcode.com/problems/minimum-window-substring/) (কঠিন)
+- [139. Word Break](https://leetcode.com/problems/word-break/) (মাঝারি)
+- [647. Palindromic Substrings](https://leetcode.com/problems/palindromic-substrings/) (মাঝারি)
+- [44. Wildcard Matching](https://leetcode.com/problems/wildcard-matching/) (কঠিন)
+
+## রিভিশন
+
+- চার রকম চাবি বলুন।
+- `missing` ঋণাত্মক মানে কী?
+- Palindrome-এ দুই রকম মাঝখান কেন?

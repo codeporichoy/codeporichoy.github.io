@@ -1,136 +1,237 @@
-# Heap Data Structure
+# ৩৭. Heap ও Priority Queue
 
-Heap হলো একটি বিশেষ ধরণের **Tree-based Data Structure** যা **Complete Binary Tree** এর নিয়ম মেনে চলে। এটি সাধারণত **Priority Queue** ইমপ্লিমেন্ট করার জন্য ব্যবহৃত হয়।
+> **এই অধ্যায় শেষে পারবেন:** heap-এর ভেতর বুঝে নিজে লিখতে, আর Python-এর `heapq` দিয়ে "সবচেয়ে জরুরিটি আগে" কাজ করতে।
+>
+> **আগে জানা দরকার:** [Tree](./tree-basics), [Queue](./queue-basics)
 
-হিপ দুই ধরণের হতে পারে:
+## গল্প দিয়ে শুরু
 
-1.  **Max Heap**: প্যারেন্ট নোডের ভ্যালু সবসময় তার চাইল্ড নোডগুলোর চেয়ে বড় বা সমান হয়। রুটে থাকে ম্যাক্সিমাম ভ্যালু।
-2.  **Min Heap**: প্যারেন্ট নোডের ভ্যালু সবসময় তার চাইল্ড নোডগুলোর চেয়ে ছোট বা সমান হয়। রুটে থাকে মিনিমাম ভ্যালু।
+হাসপাতালের জরুরি বিভাগ। সর্দির রোগী আগে এসেছে, পরে এলো দুর্ঘটনার রোগী। আগে কে? এখানে লাইন চলে **জরুরি অনুযায়ী**। আবার কর্মীদের পুরো তালিকা সাজিয়ে রাখারও দরকার নেই, শুধু জানা চাই এই মুহূর্তে **সবচেয়ে** জরুরি কে।
 
-## ১. Heap Property
+## সহজ করে ভাবুন: আধা-সাজানো পিরামিড
 
-Heap-এর দুটি প্রধান বৈশিষ্ট্য হলো:
+**Min heap:** প্রতিটি বাবা তার সন্তানদের চেয়ে ছোট বা সমান। ব্যস, এটুকুই। ভাইবোনদের মধ্যে কোনো ক্রম নেই, তাই পুরো সাজানোর চেয়ে সস্তা। চূড়ায় সবসময় সবচেয়ে ছোটটি। (**Max heap** উল্টো।)
 
-1.  **Structure Property**: এটি অবশ্যই একটি **Complete Binary Tree** হতে হবে। অর্থাৎ, শেষ লেভেল ছাড়া বাকি সব লেভেল পুরোপুরি পূর্ণ থাকবে এবং শেষ লেভেলে নোডগুলো বাম দিক থেকে ডান দিকে থাকবে।
-2.  **Heap Order Property**: প্রতিটি প্যারেন্ট নোড তার চাইল্ড নোডগুলোর চেয়ে বড় (Max Heap) অথবা ছোট (Min Heap) হবে।
-
-## ২. Array Representation (অ্যারে রিপ্রেজেন্টেশন)
-
-যেহেতু Heap একটি Complete Binary Tree, তাই একে খুব সহজেই একটি **Array** দিয়ে রিপ্রেজেন্ট করা যায়। পয়েন্টার ব্যবহার করার দরকার হয় না।
-
-যদি একটি নোড অ্যারের `i` তম ইনডেক্সে থাকে (0-based indexing), তবে:
-
-- **Parent Index:** `(i - 1) / 2`
-- **Left Child Index:** `(2 * i) + 1`
-- **Right Child Index:** `(2 * i) + 2`
-
-উদাহরণস্বরূপ, অ্যারে: `[10, 5, 3, 2, 4]` (Max Heap)
-
-- ইনডেক্স 0 (10) এর লেফট চাইল্ড: `(2*0)+1 = 1` (ভ্যালু 5)
-- ইনডেক্স 0 (10) এর রাইট চাইল্ড: `(2*0)+2 = 2` (ভ্যালু 3)
-
-## ৩. Heapify Operation
-
-**Heapify** হলো এমন একটি প্রসেস যা একটি সাধারণ নোডকে সঠিক পজিশনে নিয়ে গিয়ে হিপ প্রপার্টি ঠিক রাখে। এটি সাধারণত উপর থেকে নিচে (Down-Heapify) বা নিচ থেকে উপরে (Up-Heapify) করা হয়।
-
-### Max-Heapify (Down-Heapify) এর লজিক:
-
-1.  ধরি বর্তমান ইনডেক্স `i` হল রুট।
-2.  বাম এবং ডান চাইল্ডের সাথে তুলনা করি।
-3.  যদি কোনো চাইল্ড রুটের চেয়ে বড় হয়, তবে তাকে `largest` হিসেবে মার্ক করি।
-4.  যদি `largest` এবং `i` সমান না হয়, তবে তাদের ভ্যালু সোয়াপ (swap) করি।
-5.  যেই সাব-ট্রিতে সোয়াপ হয়েছে, সেখানে আবার রিকার্সিভলি Heapify কল করি।
-
-## ৪. Build Heap (হিপ তৈরি করা)
-
-একটি র্যান্ডম অ্যারে থেকে হিপ তৈরি করতে আমরা **Build Heap** অপারেশন চালাই।
-লিফ নোডগুলোর জন্য Heapify কল করার দরকার নেই। তাই আমরা শেষ নন-লিফ নোড (Last Non-Leaf Node) থেকে শুরু করে রুট পর্যন্ত লুপ চালিয়ে Heapify কল করি।
-
-ইনডেক্স **`n/2 - 1`** থেকে **`0`** পর্যন্ত লুপ চালানো হয়।
-এর টাইম কমপ্লেক্সিটি: **O(n)**।
-
-## ৫. Heap Implementation (Java & Python)
-
-নিচে একটি **Max Heap** এর পূর্ণাঙ্গ ইমপ্লিমেন্টেশন দেওয়া হলো।
-
-### Python Implementation
-
-```python
-class MaxHeap:
-    def __init__(self):
-        self.heap = []
-
-    def parent(self, i):
-        return (i - 1) // 2
-
-    def left_child(self, i):
-        return 2 * i + 1
-
-    def right_child(self, i):
-        return 2 * i + 2
-
-    # Insert a new key
-    def insert(self, key):
-        self.heap.append(key)
-        self.heapify_up(len(self.heap) - 1)
-
-    # Moves the element up to maintain heap property
-    def heapify_up(self, i):
-        while i > 0 and self.heap[self.parent(i)] < self.heap[i]:
-            # Swap with parent
-            self.heap[i], self.heap[self.parent(i)] = self.heap[self.parent(i)], self.heap[i]
-            i = self.parent(i)
-
-    # Extract the maximum element (Root)
-    def extract_max(self):
-        if len(self.heap) == 0:
-            return None
-        if len(self.heap) == 1:
-            return self.heap.pop()
-
-        root = self.heap[0]
-        self.heap[0] = self.heap.pop()  # Move last element to root
-        self.heapify_down(0)
-        return root
-
-    # Moves the element down to maintain heap property
-    def heapify_down(self, i):
-        largest = i
-        l = self.left_child(i)
-        r = self.right_child(i)
-        n = len(self.heap)
-
-        if l < n and self.heap[l] > self.heap[largest]:
-            largest = l
-
-        if r < n and self.heap[r] > self.heap[largest]:
-            largest = r
-
-        if largest != i:
-            self.heap[i], self.heap[largest] = self.heap[largest], self.heap[i]
-            self.heapify_down(largest)
-
-    def print_heap(self):
-        print(self.heap)
-
-# Driver Code
-h = MaxHeap()
-keys = [3, 10, 12, 8, 2, 14]
-
-print("Inserting elements:", keys)
-for key in keys:
-    h.insert(key)
-
-print("Current Heap:", end=" ")
-h.print_heap()
-
-print("Extracted Max:", h.extract_max())
-print("Heap after extraction:", end=" ")
-h.print_heap()
+```mermaid
+graph TD
+    A["1"] --> B["3"]
+    A --> C["2"]
+    B --> D["7"]
+    B --> E["4"]
+    C --> F["5"]
 ```
 
-### Java Implementation
+আকৃতি complete tree, তাই array-তেই রাখা যায়: `[1, 3, 2, 7, 4, 5]`, সন্তান `2i+1`, `2i+2`।
 
+## কোডে দেখি
+
+### ১. নিজের হাতে
+
+```python
+class MinHeap:
+    def __init__(self):
+        self.items = []
+
+    def push(self, value):
+        items = self.items
+        items.append(value)
+        i = len(items) - 1
+        while i > 0 and items[i] < items[(i - 1) // 2]:      # উপরে ভাসো
+            parent = (i - 1) // 2
+            items[i], items[parent] = items[parent], items[i]
+            i = parent
+
+    def pop(self):
+        items = self.items
+        items[0], items[-1] = items[-1], items[0]
+        smallest = items.pop()
+        self._sink(0)
+        return smallest
+
+    def _sink(self, i):                                       # নিচে ডোবো
+        items = self.items
+        while True:
+            child = 2 * i + 1
+            if child >= len(items):
+                return
+            if child + 1 < len(items) and items[child + 1] < items[child]:
+                child += 1
+            if items[i] <= items[child]:
+                return
+            items[i], items[child] = items[child], items[i]
+            i = child
+
+heap = MinHeap()
+for value in (5, 3, 8, 1, 9, 2):
+    heap.push(value)
+print(heap.items)
+print([heap.pop() for _ in range(6)])
+```
+
+```text [আউটপুট]
+[1, 3, 2, 5, 9, 8]
+[1, 2, 3, 5, 8, 9]
+```
+
+- **push:** শেষে রাখো, বাবার চেয়ে ছোট হলে উপরে ভাসাও।
+- **pop:** চূড়া আর শেষেরটি অদলবদল, শেষেরটি নাও, নতুন চূড়াকে নিচে ডোবাও। ডোবার সময় **ছোট সন্তানের** সাথে বদল, নইলে নিয়ম ভাঙে।
+
+দুটোই পিরামিডের উচ্চতা পর্যন্ত: O(log n)।
+
+### ২. একবারে বানানো O(n)-এ
+
+n বার push করলে O(n log n)। তার বদলে নিচ থেকে শুরু করে প্রত্যেককে ডোবান:
+
+```python
+def heapify(items):
+    heap = MinHeap()
+    heap.items = items[:]
+    for i in range(len(items) // 2 - 1, -1, -1):
+        heap._sink(i)
+    return heap
+
+print(heapify([9, 8, 7, 6, 5, 4]).items)
+```
+
+```text [আউটপুট]
+[4, 5, 7, 6, 8, 9]
+```
+
+O(n) কেন? অর্ধেক node leaf, তাদের কাজ শূন্য। সিকি ভাগ এক ধাপ নামে, আট ভাগের এক ভাগ দুই ধাপ... যোগফল n-এর বেশি হয় না।
+
+### ৩. কাজে: `heapq`
+
+```python
+import heapq
+
+queue = []
+heapq.heappush(queue, (3, "সর্দি"))
+heapq.heappush(queue, (1, "দুর্ঘটনা"))
+heapq.heappush(queue, (2, "হাড় ভাঙা"))
+print(queue[0][1])
+while queue:
+    print(heapq.heappop(queue), end=" ")
+print()
+
+numbers = [5, 1, 9, 3]
+heapq.heapify(numbers)
+print(numbers[0], heapq.nlargest(2, numbers), heapq.nsmallest(2, numbers))
+```
+
+```text [আউটপুট]
+দুর্ঘটনা
+(1, 'দুর্ঘটনা') (2, 'হাড় ভাঙা') (3, 'সর্দি') 
+1 [9, 5] [1, 3]
+```
+
+**Max heap** চাইলে ঋণাত্মক করে রাখুন: `heappush(h, -x)`, নিয়ে আবার `-`।
+
+### ৪. সমান জরুরি হলে?
+
+```python
+from itertools import count
+
+class Task:
+    def __init__(self, name):
+        self.name = name
+
+order, tasks = count(), []
+for level, name in ((1, "ক"), (1, "খ"), (0, "গ")):
+    heapq.heappush(tasks, (level, next(order), Task(name)))
+print([heapq.heappop(tasks)[2].name for _ in range(3)])
+```
+
+```text [আউটপুট]
+['গ', 'ক', 'খ']
+```
+
+মাঝের গণনাটি দুই কাজ করে: আগে এলে আগে, আর `Task`-এ কখনো `<` তুলনা করতে হয় না (নইলে `TypeError`)।
+
+### ৫. দামের তালিকা
+
+| কাজ | Heap | সাজানো লিস্ট | সাধারণ লিস্ট |
+| --- | --- | --- | --- |
+| সবচেয়ে ছোটটি দেখা | O(1) | O(1) | O(n) |
+| বসানো | O(log n) | O(n) | O(1) |
+| সবচেয়ে ছোটটি নেওয়া | O(log n) | O(1), শেষ দিকে রাখলে | O(n) |
+| যেকোনোটি খোঁজা | O(n) | O(log n) | O(n) |
+
+**Priority queue** হলো চাহিদা ("জরুরিটি আগে"), **heap** হলো তা মেটানোর সবচেয়ে চেনা উপায়।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+h = [4, 1, 7]
+heapq.heapify(h)
+heapq.heappush(h, 0)
+print(h[0], sorted(h) == h, len(h))
+```
+
+```text [আউটপুট]
+0 False 4
+```
+
+::: details উত্তর দেখুন
+চূড়ায় ০। কিন্তু ভেতরের লিস্ট সাধারণত পুরো সাজানো নয় (এখানেও নয়)। সাজানো চাইলে একে একে `heappop`।
+:::
+
+## সাধারণ ভুল
+
+**১. Heap-কে সাজানো লিস্ট ভাবা।** শুধু `h[0]` নিশ্চিত। `h[1]` দ্বিতীয় ছোট নাও হতে পারে।
+
+**২. `h.append()` বা `h.pop()`।** Heap-এর নিয়ম ভাঙে। শুধু `heappush` ও `heappop`।
+
+**৩. খালি heap থেকে নেওয়া।** আগে `if h`।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Heap-এ বাবা সন্তানের চেয়ে ছোট (min) বা বড় (max)।
+2. Array-তে থাকে, তীর লাগে না।
+3. Push উপরে ভাসে, pop নিচে ডোবে, দুটোই O(log n)।
+4. একবারে বানালে O(n)।
+5. Python-এ `heapq`, আর সেটি min heap।
+
+## নিজেকে যাচাই করুন
+
+**১. ১০ লাখ সংখ্যার সবচেয়ে ছোট ১০টি?**
+
+::: details উত্তর
+`heapq.nsmallest(10, numbers)`, পুরো সাজানো লাগে না।
+:::
+
+**২. Heap-এর দ্বিতীয় ছোটটি কোথায়?**
+
+::: details উত্তর
+Root-এর দুই সন্তানের একটি, মানে `h[1]` বা `h[2]`।
+:::
+
+## হাতে-কলমে
+
+দড়ি জোড়া দিতে দৈর্ঘ্যের যোগফলের সমান খরচ। `[4, 3, 2, 6]` সবগুলো একটিতে জুড়তে সর্বনিম্ন খরচ?
+
+::: details সমাধান
+```python
+def connect(ropes):
+    heap, cost = ropes[:], 0
+    heapq.heapify(heap)
+    while len(heap) > 1:
+        joined = heapq.heappop(heap) + heapq.heappop(heap)
+        cost += joined
+        heapq.heappush(heap, joined)
+    return cost
+
+print(connect([4, 3, 2, 6]))
+```
+
+```text [আউটপুট]
+29
+```
+সবসময় সবচেয়ে ছোট দুটি জুড়ুন, কারণ আগে জোড়া দড়ি বারবার গোনা হয়। Huffman coding-ও এই বুদ্ধি।
+:::
+
+## একই কোড Java-তে
+
+::: details max heap
 ```java
 import java.util.ArrayList;
 
@@ -217,23 +318,16 @@ class MaxHeap {
     }
 }
 ```
+:::
 
-## ৬. টাইম কমপ্লেক্সিটি (Time Complexity)
+## LeetCode-এ অনুশীলন
 
-| অপারেশন             | বর্ণনা                          | টাইম কমপ্লেক্সিটি |
-| :------------------ | :------------------------------ | :---------------- |
-| **Get Max/Min**     | সরাসরি রুট (index 0) থেকে নেওয়া | O(1)              |
-| **Extract Max/Min** | রুট রিমুভ করে Heapify করা       | O(log n)          |
-| **Insert**          | শেষে আড করে Up-Heapify করা      | O(log n)          |
-| **Heapify**         | একটি এলিমেন্টকে ঠিক করা         | O(log n)          |
-| **Build Heap**      | পুরো অ্যারে থেকে হিপ তৈরি করা   | O(n)              |
+- [1046. Last Stone Weight](https://leetcode.com/problems/last-stone-weight/) (সহজ)
+- [703. Kth Largest Element in a Stream](https://leetcode.com/problems/kth-largest-element-in-a-stream/) (সহজ)
+- [621. Task Scheduler](https://leetcode.com/problems/task-scheduler/) (মাঝারি)
 
-> [!NOTE]
-> যদিও `Build Heap` এর কমপ্লেক্সিটি মনে হতে পারে O(n log n), তবে গানিতিক প্রমাণ (Taylor Series) এর মাধ্যমে দেখা যায় এটি আসলে **O(n)**।
+## রিভিশন
 
-## ৭. ব্যবহার (Applications)
-
-1.  **Heap Sort:** অ্যারে সর্ট করতে (O(n log n))।
-2.  **Priority Queue:** গ্রাফ অ্যালগরিদম যেমন **Dijkstra** এবং **Prim's Algorithm** এ।
-3.  **Scheduling:** অপারেটিং সিস্টেমের টাস্ক শিডিউলিং এ।
-4.  **K-th Largest Element:** একটি বড় ডেটাসেট থেকে K-তম সর্বোচ্চ সংখ্যা বের করতে।
+- জরুরি বিভাগের লাইন সাধারণ queue থেকে আলাদা কীসে?
+- Pop-এর তিন ধাপ বলুন।
+- Heap বানানো O(n) কেন?

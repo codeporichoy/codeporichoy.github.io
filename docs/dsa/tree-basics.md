@@ -1,58 +1,205 @@
-# Tree Basics
+# ৩২. Tree: শাখায় শাখায় ডেটা
 
-ট্রি (Tree) হলো একটি নন-লিনিয়ার (Non-linear) এবং হায়ারার্কিকাল (Hierarchical) ডেটা স্ট্রাকচার। এটি নোড (Node) এবং এজ (Edge) এর সমন্বয়ে গঠিত হয়।
+> **এই অধ্যায় শেষে পারবেন:** tree-র ভাষা (root, leaf, height) বুঝতে, binary tree বানাতে, আর কোন ধরনের tree কোনটি চিনতে।
+>
+> **আগে জানা দরকার:** [Recursion](./recursion-fundamentals), [Linked List](./linked-list-singly)
 
-## ১. ট্রি টার্মিনোলজি (Tree Terminology)
+## গল্প দিয়ে শুরু
 
-- **Root:** ট্রির একদম উপরের নোড যেটির কোনো পেরেন্ট নেই।
-- **Leaf:** ট্রির শেষ প্রান্তের নোডগুলো যাদের কোনো চাইল্ড নেই।
-- **Parent:** যে নোড থেকে অন্য নোড তৈরি হয়।
-- **Child:** পেরেন্ট নোড থেকে যে নোডগুলো বের হয়।
-- **Sibling:** একই পেরেন্ট নোডের চাইল্ডদের একে অপরের সিবলিং বলা হয়।
-- **Ancestor:** কোনো নির্দিষ্ট নোড থেকে রুট পর্যন্ত পথে থাকা সব নোড।
-- **Descendant:** কোনো নোড থেকে লিফ পর্যন্ত পথে থাকা সব নোড।
+দাদার দুই ছেলে, তাঁদের আবার ছেলেমেয়ে। পারিবারিক এই ছবি সোজা লাইনে আঁকা যায় না, একজনের **একাধিক** সন্তান। কম্পিউটারের folder, অফিসের পদবি, ওয়েবপেজের HTML, সবই এই উল্টো গাছ: শেকড় উপরে, পাতা নিচে।
 
-## ২. ট্রির বৈশিষ্ট্য (Tree Properties)
+## সহজ করে ভাবুন: পরিবারের ভাষা
 
-- **Height:** রুট থেকে সবচেয়ে দূরের লিফ নোড পর্যন্ত থাকা এজ-এর সংখ্যা।
-- **Depth:** রুট থেকে নির্দিষ্ট কোনো নোড পর্যন্ত থাকা এজ-এর সংখ্যা।
-- **Level:** রুট হলো লেভেল ০, তার চাইল্ডগুলো লেভেল ১, এভাবে বাড়তে থাকে।
-- **Degree:** একটি নোডের কতগুলো চাইল্ড আছে তার সংখ্যা।
+```mermaid
+graph TD
+    A["১০ (root)"] --> B["৫"]
+    A --> C["১৫"]
+    B --> D["২ (leaf)"]
+    B --> E["৭ (leaf)"]
+    C --> F["২০ (leaf)"]
+```
 
-## ৩. ট্রির প্রকারভেদ (Types of Trees)
+| শব্দ | মানে |
+| --- | --- |
+| Root | সবার উপরের node, যার বাবা-মা নেই |
+| Parent, child, sibling | পরিবারের মতোই |
+| Leaf | সন্তানহীন node |
+| Depth | root থেকে কত তীর নিচে |
+| Height | নিচে সবচেয়ে দূরের leaf পর্যন্ত কত তীর |
+| Subtree | কোনো node আর তার নিচের সবাই, নিজেই আরেকটি tree |
 
-- **General Tree:** একটি নোডের যেকোনো সংখ্যক চাইল্ড থাকতে পারে।
-- **Binary Tree:** প্রতিটি নোডের সর্বোচ্চ দুটি চাইল্ড থাকতে পারে।
-- **Binary Search Tree (BST):** একটি স্পেশাল বাইনারি ট্রি যেখানে বাম চাইল্ড ছোট এবং ডান চাইল্ড বড় হয়।
-- **AVL Tree:** সেলফ-ব্যালেন্সিং বাইনারি সার্চ ট্রি।
+শেষ সারিটিই সবচেয়ে জরুরি: **tree-র প্রতিটি অংশও tree**, তাই recursion এখানে এত মানায়।
 
-## ৪. বাইনারি ট্রি বনাম জেনারেল ট্রি (Binary Tree vs General Tree)
+## কোডে দেখি
 
-| বৈশিষ্ট্য     | জেনারেল ট্রি              | বাইনারি ট্রি                             |
-| :------------ | :------------------------ | :--------------------------------------- |
-| চাইল্ড সংখ্যা | যেকোনো সংখ্যক হতে পারে    | সর্বোচ্চ ২ টি (০, ১ বা ২)                |
-| অর্ডার        | নির্দিষ্ট কোনো অর্ডার নেই | বাম এবং ডান চাইল্ডের অর্ডার গুরুত্বপূর্ণ |
+### ১. Binary tree: সর্বোচ্চ দুই সন্তান
 
-## ৫. ট্রির ব্যবহার (Tree Applications)
+```python
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value, self.left, self.right = value, left, right
 
-- **File Systems:** কম্পিউটারের ডিরেক্টরি এবং ফাইল ম্যানেজমেন্টে।
-- **HTML DOM:** ওয়েব পেজের স্ট্রাকচার রিপ্রেজেন্টেশনে।
-- **Decision Trees:** মেশিন লার্নিং এবং ডিসিশন মেকিংয়ে।
-- **Routing Algorithms:** নেটওয়ার্ক রাউটিং টেবিল ম্যানেজমেন্টে।
+root = Node(10, Node(5, Node(2), Node(7)), Node(15, None, Node(20)))
 
-## ৬. ট্রি রিপ্রেজেন্টেশন (Tree Representation)
+def show(node, depth=0):
+    if node:
+        show(node.right, depth + 1)
+        print("    " * depth + str(node.value))
+        show(node.left, depth + 1)
 
-কোডের মাধ্যমে আমরা সাধারণত একটি নোড ক্লাস বা স্ট্রাকচার তৈরি করে ট্রি রিপ্রেজেন্ট করি।
+show(root)
+```
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+```text [আউটপুট]
+        20
+    15
+10
+        7
+    5
+        2
+```
 
-1. একটি `Node` ক্লাস তৈরি করুন।
-2. ক্লাসের ভেতরে ডেটা স্টোর করার জন্য একটি ভ্যারিয়েবল নিন।
-3. বাম এবং ডান পাশের চাইল্ড নোডগুলোর অ্যাড্রেস রাখার জন্য দুটি পয়েন্টার/রেফারেন্স (উদাঃ `left`, `right`) নিন।
-4. কনস্ট্রাক্টরের মাধ্যমে নতুন নোড তৈরি করার সময় ডিফল্টভাবে চাইল্ডগুলোকে `null` বা `None` সেট করুন।
+মাথা বাঁয়ে কাত করে দেখুন: এটিই tree-টি।
 
+### ২. প্রথম দুটি প্রশ্ন
+
+```python
+def count(node):
+    return 0 if node is None else 1 + count(node.left) + count(node.right)
+
+def height(node):
+    return -1 if node is None else 1 + max(height(node.left), height(node.right))
+
+print(count(root), height(root), height(Node(1)))
+```
+
+```text [আউটপুট]
+6 2 0
+```
+
+দুটোর ছাঁচ এক: খালি হলে কী? না হলে বাঁ আর ডানের উত্তর জুড়ে নিজের উত্তর। (কেউ কেউ তীরের বদলে node গুনে height বলেন, তখন সব ১ বেশি। প্রশ্নে দেখে নিন।)
+
+### ৩. যত খুশি সন্তান
+
+Folder-এ সন্তান অনেক, তাই লিস্ট:
+
+```python
+class Folder:
+    def __init__(self, name, *children):
+        self.name, self.children = name, children
+
+    def paths(self, prefix=""):
+        path = f"{prefix}/{self.name}"
+        yield path
+        for child in self.children:
+            yield from child.paths(path)
+
+home = Folder("home", Folder("docs", Folder("cv")), Folder("music"))
+print(list(home.paths()))
+```
+
+```text [আউটপুট]
+['/home', '/home/docs', '/home/docs/cv', '/home/music']
+```
+
+### ৪. নানা আকৃতি
+
+| ধরন | শর্ত |
+| --- | --- |
+| Full | প্রত্যেকের ০ বা ২ সন্তান |
+| Complete | উপর থেকে সব স্তর ভরা, শেষ স্তর বাঁ থেকে ভরা ([heap](./heap-data-structure)) |
+| Perfect | সব স্তর পুরো ভরা, মোট ২^(h+1) − ১ node |
+| Balanced | বাঁ ও ডানের height প্রায় সমান, height O(log n) |
+| Skewed | সবাই এক পাশে, আসলে linked list, height O(n) |
+
+```python
+print([2 ** (h + 1) - 1 for h in range(5)], 2 ** 20 - 1)
+```
+
+```text [আউটপুট]
+[1, 3, 7, 15, 31] 1048575
+```
+
+২০ স্তরের perfect tree-তে ১০ লাখের বেশি node, অথচ root থেকে যেকোনোটিতে সর্বোচ্চ ১৯ ধাপ! **Tree-র সব জাদু এই "কম উচ্চতায়"**।
+
+### ৫. Array-তেও রাখা যায়
+
+Complete tree হলে তীর লাগে না। i-এর সন্তান `2i + 1` ও `2i + 2`, বাবা-মা `(i − 1) // 2`:
+
+```python
+level = [10, 5, 15, 2, 7, 12, 20]
+i = 1
+print(level[i], "সন্তান:", level[2 * i + 1], level[2 * i + 2], "| বাবা:", level[(i - 1) // 2])
+```
+
+```text [আউটপুট]
+5 সন্তান: 2 7 | বাবা: 10
+```
+
+## বলুন তো, n টি node-এর tree-তে কয়টি তীর?
+
+১, ৫ আর ১০০ node ধরে ভাবুন।
+
+::: details উত্তর দেখুন
+সবসময় **n − ১**। Root বাদে প্রত্যেকের দিকে ঠিক একটি তীর আসে। একটি বেশি হলেই চক্র, একটি কম হলেই দুই টুকরো।
+:::
+
+## সাধারণ ভুল
+
+**১. `None` পরীক্ষা না করা।** `node.left.value`-তে `AttributeError`। প্রতিটি tree ফাংশনের প্রথম লাইন: খালি হলে কী?
+
+**২. Depth আর height গুলিয়ে ফেলা।** Depth মাপি উপর থেকে, height নিচ থেকে।
+
+**৩. সব tree-ই binary ভাবা।** Folder, HTML-এর সন্তান যত খুশি।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Tree মানে এক root, আর চক্রহীন শাখা।
+2. প্রতিটি subtree নিজেই একটি tree।
+3. প্রায় সব ফাংশন: খালি হলে কী, নইলে বাঁ ও ডান জুড়ে।
+4. n node-এ n − ১ তীর।
+5. Balanced হলে height log n, এটিই গতির রহস্য।
+
+## নিজেকে যাচাই করুন
+
+**১. Linked list কি একটি tree?**
+
+::: details উত্তর
+হ্যাঁ, প্রত্যেকের সর্বোচ্চ এক সন্তান।
+:::
+
+**২. `count`-এর সময় ও জায়গা?**
+
+::: details উত্তর
+সময় O(n), প্রতিটি node একবার। জায়গা O(height), কারণ recursion।
+:::
+
+## হাতে-কলমে
+
+Tree-টি "full" কি না (প্রত্যেকের ০ বা ২ সন্তান) দেখুন।
+
+::: details সমাধান
+```python
+def is_full(node):
+    if node is None:
+        return True
+    if (node.left is None) != (node.right is None):
+        return False
+    return is_full(node.left) and is_full(node.right)
+
+print(is_full(root), is_full(Node(1, Node(2), Node(3))))
+```
+
+```text [আউটপুট]
+False True
+```
+১৫-এর শুধু ডান সন্তান, তাই প্রথমটি নয়।
+:::
+
+## একই কোড Java-তে
+
+::: details Node
 ```java
-// Java Node Representation for Binary Tree
 class Node {
     int data;
     Node left, right;
@@ -63,12 +210,15 @@ class Node {
     }
 }
 ```
+:::
 
-```python
-# Python Node Representation for Binary Tree
-class Node:
-    def __init__(self, key):
-        self.left = None
-        self.right = None
-        self.val = key
-```
+## LeetCode-এ অনুশীলন
+
+- [104. Maximum Depth of Binary Tree](https://leetcode.com/problems/maximum-depth-of-binary-tree/) (সহজ)
+- [222. Count Complete Tree Nodes](https://leetcode.com/problems/count-complete-tree-nodes/) (মাঝারি)
+
+## রিভিশন
+
+- Leaf, depth আর height নিজের ভাষায় বলুন।
+- ২০ স্তরে কত node?
+- Array-তে i-এর সন্তান কোথায়?

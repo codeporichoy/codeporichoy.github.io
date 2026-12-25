@@ -1,148 +1,231 @@
-# 17. Recursion Problems
+# ১৯. Recursion-এ হাত পাকানো
 
-রিকার্সন শেখার সবচেয়ে ভালো উপায় হলো বিভিন্ন প্রবলেম সলভ করা। এখানে কিছু জনপ্রিয় রিকার্সন প্রবলেম, তাদের **Step-by-Step Logic** এবং **Complexity Analysis** আলোচনা করা হলো।
+> **এই অধ্যায় শেষে পারবেন:** লিস্ট, লেখা, ঘাত, সিঁড়ি আর Hanoi-র মতো সমস্যাকে "ছোটটি + একটু কাজ" রূপে ভাঙতে।
+>
+> **আগে জানা দরকার:** [Recursion](./recursion-fundamentals)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. ফ্যাক্টোরিয়াল (Factorial)
+তিনটি খুঁটি, একটিতে বড় থেকে ছোট ৬৪টি চাকতি। একবারে একটি সরানো যাবে, বড়টি ছোটর উপরে রাখা যাবে না। গল্পে আছে, এক মন্দিরে সন্ন্যাসীরা এটি করছেন, শেষ হলে পৃথিবীও শেষ। চিন্তা নেই: সেকেন্ডে একটি করে সরালেও লাগবে প্রায় ৫৮,০০০ কোটি বছর। অথচ সমাধানের কোড মাত্র পাঁচ লাইন।
 
-একটি সংখ্যা n-এর ফ্যাক্টোরিয়াল হলো 1 থেকে n পর্যন্ত সব সংখ্যার গুণফল।
+## সহজ করে ভাবুন: এক টুকরো আমার, বাকিটা সহকারীর
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+আপনি অলস ম্যানেজার, আর আপনার এমন এক সহকারী আছে যে **একটু ছোট** কাজটি ঠিকঠাক করে দেয়। আপনি শুধু দুটি কথা বলবেন: সহকারী কোন ছোট কাজটি করবে, আর তার ফল দিয়ে আমি কী করব।
 
-1. **Base Case:** যদি `n == 0` বা `n == 1` হয়, তবে 1 রিটার্ন করুন।
-2. **Recursive Case:** বর্তমান সংখ্যা `n`-এর সাথে `factorial(n - 1)` গুণ করুন।
+## কোডে দেখি
 
-#### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-- **Time Complexity: O(n)** - n বার ফাংশন কল হয়।
-- **Space Complexity: O(n)** - কল স্ট্যাকের জন্য।
-
-#### Implementation
-
-```java
-// Java
-public int factorial(int n) {
-    if (n <= 1) return 1;
-    return n * factorial(n - 1);
-}
-```
+### ১. ছোটগুলো, পরপর
 
 ```python
-# Python
-def factorial(n):
-    if n <= 1: return 1
-    return n * factorial(n - 1)
+def total(items, i=0):
+    return 0 if i == len(items) else items[i] + total(items, i + 1)
+
+def reverse(text):
+    return text if len(text) <= 1 else reverse(text[1:]) + text[0]
+
+def digit_sum(n):
+    return n if n < 10 else n % 10 + digit_sum(n // 10)
+
+def count_up(n):
+    if n > 0:
+        count_up(n - 1)
+        print(n, end=" ")
+
+print(total([1, 2, 3, 4]), reverse("কলম"), digit_sum(9875))
+count_up(5); print()
 ```
 
----
+```text [আউটপুট]
+10 মলক 29
+1 2 3 4 5
+```
 
-## 2. ফিবোনাচ্চি সিরিজ (Fibonacci Series)
+`total`-এ index পাঠাই, `items[1:]` নয়, কারণ slice প্রতিবার কপি করে।
 
-সিরিজটি এমন: 0, 1, 1, 2, 3, 5, 8, 13... যেখানে প্রতিটি সংখ্যা তার আগের দুটি সংখ্যার যোগফল।
+### ২. দ্রুত ঘাত
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+```python
+def power(x, n):
+    if n == 0:
+        return 1
+    half = power(x, n // 2)
+    return half * half * (x if n % 2 else 1)
 
-1. **Base Case:** যদি `n == 0` হয়, 0 রিটার্ন করুন। যদি `n == 1` হয়, 1 রিটার্ন করুন।
-2. **Recursive Case:** `fib(n - 1) + fib(n - 2)` রিটার্ন করুন।
+print(power(2, 10), power(3, 5))
+```
 
-#### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
+```text [আউটপুট]
+1024 243
+```
 
-- **Time Complexity: O(2^n)** - এটি এক্সপোনেনশিয়াল (Exponential), কারণ প্রতিটি কলে দুটি করে নতুন কল হয়।
-- **Space Complexity: O(n)** - স্ট্যাকের গভীরতা n পর্যন্ত যায়।
+`power(x, n // 2) * power(x, n // 2)` লিখলে সহকারীকে একই কাজ **দুবার** দিচ্ছেন, O(log n) হয়ে যায় O(n)।
 
-#### Implementation
+### ৩. সিঁড়ি
 
+একবারে ১ বা ২ ধাপ। n ধাপের সিঁড়ি কত রকমে ওঠা যায়? শেষ লাফটি ভাবুন: সেটি হয় ১, নয় ২।
+
+```python
+from functools import cache
+
+@cache
+def climb(n):
+    return 1 if n <= 1 else climb(n - 1) + climb(n - 2)
+
+print([climb(n) for n in range(1, 8)], climb(80))
+```
+
+```text [আউটপুট]
+[1, 2, 3, 5, 8, 13, 21] 37889062373143906
+```
+
+`@cache` পুরোনো উত্তর মনে রাখে, তাই ৮০ ধাপও মুহূর্তে।
+
+### ৪. Tower of Hanoi
+
+সবচেয়ে বড় চাকতিটি সরাতে হলে উপরের সবাইকে সরে যেতে হবে মাঝের খুঁটিতে:
+
+1. উপরের n−1টি → মাঝে (সহকারী)
+2. বড়টি → গন্তব্যে (আমি)
+3. মাঝের n−1টি → গন্তব্যে (সহকারী)
+
+```python
+def hanoi(n, source, target, spare):
+    if n == 0:
+        return []
+    return (hanoi(n - 1, source, spare, target)
+            + [f"{n}: {source}→{target}"]
+            + hanoi(n - 1, spare, target, source))
+
+print(hanoi(3, "ক", "গ", "খ"))
+print(len(hanoi(10, "ক", "গ", "খ")), 2**10 - 1)
+```
+
+```text [আউটপুট]
+['1: ক→গ', '2: ক→খ', '1: গ→খ', '3: ক→গ', '1: খ→ক', '2: খ→গ', '1: ক→গ']
+1023 1023
+```
+
+প্রতি চাকতিতে কাজ দ্বিগুণ + ১, তাই ২ⁿ − ১।
+
+### ৫. ভাগ করে গোনা: একটি folder-এর মাপ
+
+```python
+def size(node):
+    if isinstance(node, int):
+        return node
+    return sum(size(child) for child in node.values())
+
+print(size({"photos": {"eid": 300, "tour": {"day1": 120, "day2": 80}}, "notes.txt": 4}))
+```
+
+```text [আউটপুট]
+504
+```
+
+## বলুন তো, আউটপুট কী?
+
+```python
+def f(text):
+    if len(text) <= 1:
+        return True
+    return text[0] == text[-1] and f(text[1:-1])
+
+print(f("racecar"), f("abca"))
+```
+
+```text [আউটপুট]
+True False
+```
+
+::: details উত্তর দেখুন
+Palindrome যাচাই। দুই প্রান্ত মিললে মাঝেরটুকু সহকারীর। `abca`-তে প্রান্ত মেলে, কিন্তু `bc` মেলে না।
+:::
+
+## সাধারণ ভুল
+
+**১. একই recursive ডাক দুবার।** ফল ভ্যারিয়েবলে রাখুন, `half`-এর মতো।
+
+**২. পুরো শিকল মাথায় চালানোর চেষ্টা।** তিন ধাপের বেশি মাথায় থাকে না। base case আর এক ধাপ ঠিক থাকলে বাকিটাও ঠিক।
+
+**৩. `fib`-এ cache না দেওয়া।** `fib(50)`-এ হাজার কোটি ডাক, cache দিলে মাত্র ৫১টি হিসাব।
+
+## পাঁচ লাইনে সারাংশ
+
+1. "এক টুকরো আমার, বাকিটা সহকারীর" ভাবুন।
+2. শেষ সিদ্ধান্তটি ধরে ভাঙুন: শেষ লাফ, বড় চাকতি।
+3. অর্ধেক করতে পারলে O(log n)।
+4. Hanoi ২ⁿ − ১ ধাপ, এর কমে সম্ভব নয়।
+5. একই প্রশ্ন ফিরলে `@cache`।
+
+## নিজেকে যাচাই করুন
+
+**১. Hanoi-র জায়গা কত?**
+
+::: details উত্তর
+O(n): একসাথে সর্বোচ্চ n টি ডাক খোলা থাকে, যদিও মোট ডাক ২ⁿ-এর মতো।
+:::
+
+**২. সিঁড়িতে ৩ ধাপও লাফানো গেলে?**
+
+::: details উত্তর
+`climb(n-1) + climb(n-2) + climb(n-3)`, আর base case-এ ঋণাত্মক হলে ০।
+:::
+
+## হাতে-কলমে
+
+`"ABC"`-র সব ওলটপালট (permutation) বের করুন: একটি অক্ষর আমার, বাকিটা সহকারীর।
+
+::: details সমাধান
+```python
+def permutations(text):
+    if len(text) <= 1:
+        return [text]
+    result = []
+    for i, ch in enumerate(text):
+        for rest in permutations(text[:i] + text[i + 1:]):
+            result.append(ch + rest)
+    return result
+
+print(permutations("ABC"))
+```
+
+```text [আউটপুট]
+['ABC', 'ACB', 'BAC', 'BCA', 'CAB', 'CBA']
+```
+৩ × ২ × ১ = ৬টি।
+:::
+
+## একই কোড Java-তে
+
+::: details Fibonacci
 ```java
-// Java
 public int fib(int n) {
     if (n <= 1) return n;
     return fib(n - 1) + fib(n - 2);
 }
 ```
+:::
 
-```python
-# Python
-def fib(n):
-    if n <= 1: return n
-    return fib(n - 1) + fib(n - 2)
-```
-
----
-
-## 3. সংখ্যার অংকের যোগফল (Sum of Digits)
-
-যেমন: 123 এর ডিজিটগুলোর যোগফল 1+2+3 = 6।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. **Base Case:** যদি সংখ্যাটি 0 হয়, তবে 0 রিটার্ন করুন।
-2. **Recursive Case:** শেষ ডিজিট (`n % 10`) নিন এবং বাকি সংখ্যার (`n / 10`) সাথে যোগ করুন।
-
-#### Implementation
-
+::: details অঙ্কের যোগফল
 ```java
-// Java
 public int sumOfDigits(int n) {
     if (n == 0) return 0;
     return (n % 10) + sumOfDigits(n / 10);
 }
 ```
+:::
 
-```python
-# Python
-def sum_of_digits(n):
-    if n == 0: return 0
-    return (n % 10) + sum_of_digits(n // 10)
-```
-
----
-
-## 4. পাওয়ার ক্যালকুলেশন (Power Calculation - x^n)
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. **Base Case:** যদি `n == 0` হয়, তবে 1 রিটার্ন করুন।
-2. **Recursive Case:** `x * power(x, n - 1)` রিটার্ন করুন।
-3. **Optimization:** দ্রুত করার জন্য `divide and conquer` (O(log n)) ব্যবহার করা যায়।
-
-#### Implementation
-
+::: details ঘাত (O(n))
 ```java
-// Java
 public int power(int x, int n) {
     if (n == 0) return 1;
     return x * power(x, n - 1);
 }
 ```
+:::
 
-```python
-# Python
-def power(x, n):
-    if n == 0: return 1
-    return x * power(x, n - 1)
-```
-
----
-
-## 5. টাওয়ার অফ হ্যানয় (Tower of Hanoi)
-
-এটি একটি ক্লাসিক্যাল রিকার্সন প্রবলেম যেখানে তিনটি পোল এবং কিছু ডিস্ক থাকে। বড় ডিস্কের ওপর ছোট ডিস্ক সবসময় রাখতে হবে।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. `n-1` সংখ্যক ডিস্ককে সোর্স পোল থেকে অক্সিলিয়ারি পোলে সরিয়ে নিন।
-2. সবচেয়ে বড় ডিস্কটিকে সোর্স থেকে ডেস্টিনেশন পোলে নিন।
-3. এবার `n-1` সংখ্যক ডিস্ককে অক্সিলিয়ারি থেকে ডেস্টিনেশন পোলে নিয়ে আসুন।
-
-#### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-- **Time Complexity: O(2^n - 1)** - n সংখ্যক ডিস্কের জন্য মুভমেন্ট সংখ্যা।
-
-#### Implementation
-
+::: details Hanoi
 ```java
-// Java
 public void towerOfHanoi(int n, char from, char to, char aux) {
     if (n == 1) {
         System.out.println("Move disk 1 from " + from + " to " + to);
@@ -153,104 +236,44 @@ public void towerOfHanoi(int n, char from, char to, char aux) {
     towerOfHanoi(n - 1, aux, to, from);
 }
 ```
+:::
 
-```python
-# Python
-def tower_of_hanoi(n, source, destination, auxiliary):
-    if n == 1:
-        print(f"Move disk 1 from {source} to {destination}")
-        return
-    tower_of_hanoi(n - 1, source, auxiliary, destination)
-    print(f"Move disk {n} from {source} to {destination}")
-    tower_of_hanoi(n - 1, auxiliary, destination, source)
-```
-
----
-
-## 6. 1 থেকে N প্রিন্ট করা (Print 1 to N)
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. **Base Case:** যদি `n == 0` হয়, তবে থামুন।
-2. **Recursive Case (Head Recursion):** প্রথমে `print(n-1)` কল করুন, তারপর `n` প্রিন্ট করুন। এটি করলে 1 থেকে N ক্রমে প্রিন্ট হবে।
-
-#### Implementation
-
+::: details ১ থেকে N
 ```java
-// Java
 public void print1ToN(int n) {
     if (n == 0) return;
     print1ToN(n - 1);
     System.out.print(n + " ");
 }
 ```
+:::
 
-```python
-# Python
-def print_1_to_n(n):
-    if n == 0: return
-    print_1_to_n(n - 1)
-    print(n, end=" ")
-```
-
----
-
-## 7. অ্যারের যোগফল (Sum of Array)
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. **Base Case:** ইনডেক্স যদি শেষ হয়ে যায়, 0 রিটার্ন করুন।
-2. **Recursive Case:** বর্তমান ইনডেক্সের ভ্যালুর সাথে পরের অংশের যোগফল যোগ করুন।
-
-#### Implementation
-
+::: details array-র যোগফল
 ```java
-// Java
 public int arraySum(int[] arr, int n) {
     if (n <= 0) return 0;
     return arraySum(arr, n - 1) + arr[n - 1];
 }
 ```
+:::
 
-```python
-# Python
-def array_sum(arr, n):
-    if n <= 0: return 0
-    return array_sum(arr, n - 1) + arr[n - 1]
-```
-
----
-
-## 8. স্ট্রিং রিভার্স (Reverse String)
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. **Base Case:** স্ট্রিং যদি খালি হয়, খালি স্ট্রিং রিটার্ন করুন।
-2. **Recursive Case:** শেষ ক্যারেক্টারটি নিয়ে তার আগে বাকিগুলোর রিভার্স অংশ যোগ করুন।
-
-#### Implementation
-
+::: details লেখা উল্টানো
 ```java
-// Java
 public String reverseString(String s) {
     if (s.isEmpty()) return s;
     return reverseString(s.substring(1)) + s.charAt(0);
 }
 ```
+:::
 
-```python
-# Python
-def reverse_string(s):
-    if len(s) == 0: return s
-    return reverse_string(s[1:]) + s[0]
-```
+## LeetCode-এ অনুশীলন
 
----
+- [70. Climbing Stairs](https://leetcode.com/problems/climbing-stairs/) (সহজ)
+- [50. Pow(x, n)](https://leetcode.com/problems/powx-n/) (মাঝারি)
+- [46. Permutations](https://leetcode.com/problems/permutations/) (মাঝারি)
 
-> [!IMPORTANT]
-> রিকার্সন প্রবলেম সলভ করার সময় সব সময় মনে রাখবেন: প্রথমে **Base Case** চিন্তা করুন, তারপর বড় সমস্যাটিকে কীভাবে একটি ধাপে ছোট করা যায় তা ভাবুন।
+## রিভিশন
 
----
-
-> [!TIP]
-> ফিবোনাচ্চির মতো এক্সপোনেনশিয়াল প্রবলেমগুলোকে ফাস্ট করার জন্য আমরা পরে **Dynamic Programming (DP)** শিখব।
+- অলস ম্যানেজার কোন দুটি কথা বলেন?
+- Hanoi-র তিন ধাপ বলুন।
+- `half` ভ্যারিয়েবলটি কত কাজ বাঁচায়?

@@ -1,116 +1,265 @@
-# Binary Tree - Problems
+# ৩৪. Binary Tree-র বিখ্যাত প্রশ্ন
 
-বাইনারি ট্রির বিভিন্ন সমস্যা সমাধানের জন্য সাধারণত রিকার্সন (Recursion) ব্যবহার করা হয়। এখানে ইন্টারভিউতে আসা কিছু গুরুত্বপূর্ণ প্রবলেম নিয়ে আলোচনা করা হলো।
+> **এই অধ্যায় শেষে পারবেন:** যেকোনো tree প্রশ্নকে "সন্তানেরা আমাকে কী বলবে?" প্রশ্নে বদলে সমাধান করতে।
+>
+> **আগে জানা দরকার:** [Tree-তে হাঁটা](./binary-tree-traversals)
 
-## ১. ট্রির উচ্চতা বের করা (Height of Tree)
+## গল্প দিয়ে শুরু
 
-ট্রির রুট থেকে গভীরতম লিফ নোড পর্যন্ত এজ (Edge) এর সংখ্যাই হলো ট্রির উচ্চতা।
+কোম্পানির মালিক জানতে চান সবচেয়ে লম্বা কমান্ডের শিকল কত ধাপ। তিনি সবাইকে জিজ্ঞেস করেন না। দুই পরিচালককে বলেন, "তোমার নিচে কত ধাপ?" তাঁরাও একইভাবে নিচে জিজ্ঞেস করেন। প্রত্যেকে শুধু **নিচের দুটি উত্তর** নিয়ে নিজের উত্তর বানান।
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+## সহজ করে ভাবুন: তিনটি প্রশ্ন
 
-1. যদি নোডটি নাল হয়, তবে উচ্চতা ০ রিটার্ন করুন।
-2. রিকার্সিভলি বাম সাব-ট্রির উচ্চতা বের করুন।
-3. রিকার্সিভলি ডান সাব-ট্রির উচ্চতা বের করুন।
-4. দুটির মধ্যে যেটি বড়, তার সাথে ১ যোগ করে রিটার্ন করুন।
+1. খালি node কী উত্তর দেবে?
+2. বাঁ আর ডান আমাকে **কী** বলবে?
+3. তা দিয়ে আমি উপরে কী বলব, আর **নিজে কী মনে রাখব**?
+
+তৃতীয়টিতেই বেশিরভাগ কঠিন প্রশ্ন সহজ হয়।
+
+## কোডে দেখি
+
+### ১. গরম হওয়া
 
 ```python
-# Python Implementation
-def tree_height(root):
-    if root is None:
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value, self.left, self.right = value, left, right
+
+root = Node(1, Node(2, Node(4, Node(8)), Node(5)), Node(3))
+
+def leaves(n):
+    if n is None:
         return 0
-    left_height = tree_height(root.left)
-    right_height = tree_height(root.right)
-    return max(left_height, right_height) + 1
+    if n.left is n.right is None:
+        return 1
+    return leaves(n.left) + leaves(n.right)
+
+def same(a, b):
+    if a is None or b is None:
+        return a is b
+    return a.value == b.value and same(a.left, b.left) and same(a.right, b.right)
+
+def mirror(n):
+    return Node(n.value, mirror(n.right), mirror(n.left)) if n else None
+
+print(leaves(root), same(root, mirror(mirror(root))), same(root, mirror(root)))
 ```
 
+```text [আউটপুট]
+3 True False
+```
+
+### ২. Balanced কি না, একবার হেঁটেই
+
+প্রতি node-এ আলাদা করে height মাপলে সবচেয়ে খারাপে O(n²)। বদলে সন্তান **height**-ই বলুক, ভারসাম্য ভাঙলে বলুক `None`:
+
+```python
+def balanced_height(n):
+    if n is None:
+        return 0
+    left, right = balanced_height(n.left), balanced_height(n.right)
+    if left is None or right is None or abs(left - right) > 1:
+        return None
+    return 1 + max(left, right)
+
+print(balanced_height(root), balanced_height(Node(1, Node(2, Node(3), None), Node(4))))
+```
+
+```text [আউটপুট]
+None 3
+```
+
+### ৩. Diameter: উপরে এক কথা, নিজে আরেক কথা
+
+যেকোনো দুই node-এর মধ্যে সবচেয়ে লম্বা পথ, root দিয়ে যেতেই হবে এমন নয়।
+
+- **উপরে বলি:** আমার নিচে সবচেয়ে লম্বা **এক** শাখা
+- **নিজে মাপি:** আমাকে মোড় ধরে বাঁ + ডান
+
+```python
+def diameter(root):
+    best = 0
+
+    def depth(n):
+        nonlocal best
+        if n is None:
+            return 0
+        left, right = depth(n.left), depth(n.right)
+        best = max(best, left + right)
+        return 1 + max(left, right)
+
+    depth(root)
+    return best
+
+print(diameter(root))
+```
+
+```text [আউটপুট]
+4
+```
+
+৮ → ৪ → ২ → ১ → ৩, চার তীর। এই ছাঁচ (**ফেরত এক জিনিস, হিসাব আরেক জিনিস**) দিয়ে LeetCode-এর অনেক কঠিন tree প্রশ্ন হয়, যেমন সবচেয়ে বেশি যোগফলের পথ:
+
+```python
+def max_path_sum(root):
+    best = float("-inf")
+
+    def gain(n):
+        nonlocal best
+        if n is None:
+            return 0
+        left, right = max(gain(n.left), 0), max(gain(n.right), 0)
+        best = max(best, n.value + left + right)
+        return n.value + max(left, right)
+
+    gain(root)
+    return best
+
+print(max_path_sum(Node(-10, Node(9), Node(20, Node(15), Node(7)))))
+```
+
+```text [আউটপুট]
+42
+```
+
+`max(..., 0)` হলো [Kadane](./kadanes-algorithm): ক্ষতির শাখা ফেলে দাও।
+
+### ৪. সবচেয়ে কাছের মিলিত পূর্বপুরুষ (LCA)
+
+```python
+def lca(n, a, b):
+    if n is None or n.value in (a, b):
+        return n
+    left, right = lca(n.left, a, b), lca(n.right, a, b)
+    return n if left and right else left or right
+
+print(lca(root, 8, 5).value, lca(root, 8, 3).value, lca(root, 4, 8).value)
+```
+
+```text [আউটপুট]
+2 1 4
+```
+
+দুই দিক থেকেই খবর এলে **আমিই** সেই মিলনস্থল। একদিক থেকে এলে সেটিই উপরে পাঠাই। (দুজনেই tree-তে আছে ধরে নেওয়া।)
+
+### ৫. Root থেকে পাতা, সব পথ
+
+```python
+def paths(n, so_far=()):
+    if n is None:
+        return []
+    so_far += (n.value,)
+    if n.left is n.right is None:
+        return [so_far]
+    return paths(n.left, so_far) + paths(n.right, so_far)
+
+print(paths(root))
+print([p for p in paths(root) if sum(p) == 8])
+```
+
+```text [আউটপুট]
+[(1, 2, 4, 8), (1, 2, 5), (1, 3)]
+[(1, 2, 5)]
+```
+
+এবার তথ্য যাচ্ছে **উপর থেকে নিচে** (`so_far`), আগেরগুলোতে আসছিল নিচ থেকে উপরে।
+
+## বলুন তো, এখানে কী ভুল?
+
+```python [চালাবেন না]
+def min_depth(n):
+    if n is None:
+        return 0
+    return 1 + min(min_depth(n.left), min_depth(n.right))
+```
+
+::: details উত্তর দেখুন
+এক সন্তানওয়ালা node-এ খালি পাশ ০ বলে, তাই উত্তর ১ আসে, অথচ সেটি leaf নয়। এক পাশ খালি হলে **অন্য পাশের** উত্তর নিতে হয়।
+:::
+
+## সাধারণ ভুল
+
+**১. প্রতি node-এ আবার পুরো subtree হাঁটা।** O(n²)। সন্তানের ফেরত মানেই দরকারি তথ্য পাঠান।
+
+**২. `nonlocal` ভুলে যাওয়া।** ভেতরের `best = ...` নতুন ভ্যারিয়েবল হয়ে যায়।
+
+**৩. পথে একই লিস্ট ভাগ করা।** `list` নিলে ফেরার সময় `pop()`, নইলে উপরের মতো tuple।
+
+## পাঁচ লাইনে সারাংশ
+
+1. জিজ্ঞেস করুন: সন্তানেরা আমাকে কী বলবে?
+2. খালি node-এর উত্তর আগে ঠিক করুন।
+3. উপরে এক জিনিস বলি, নিজে আরেকটি মাপি।
+4. LCA: দুই দিক থেকে খবর এলে আমিই।
+5. তথ্য নিচে পাঠাতে parameter, উপরে পাঠাতে `return`।
+
+## নিজেকে যাচাই করুন
+
+**১. `balanced_height` `None` ফেরায় কেন, −১ কেন নয়?**
+
+::: details উত্তর
+−১-ও চলে (Java-তে তা-ই করে)। `None` পড়লেই বোঝা যায় এটি height নয়।
+:::
+
+**২. Diameter ০ কখন?**
+
+::: details উত্তর
+একটিই node, বা খালি tree।
+:::
+
+## হাতে-কলমে
+
+Tree-টি কি নিজের আয়না (symmetric)? `1 (2 (3, 4), 2 (4, 3))` হ্যাঁ।
+
+::: details সমাধান
+```python
+def symmetric(root):
+    def twins(a, b):
+        if a is None or b is None:
+            return a is b
+        return a.value == b.value and twins(a.left, b.right) and twins(a.right, b.left)
+    return root is None or twins(root.left, root.right)
+
+print(symmetric(Node(1, Node(2, Node(3), Node(4)), Node(2, Node(4), Node(3)))), symmetric(root))
+```
+
+```text [আউটপুট]
+True False
+```
+:::
+
+## একই কোড Java-তে
+
+::: details উচ্চতা (node গুনে)
 ```java
-// Java Implementation
 int height(Node node) {
     if (node == null) return 0;
     return Math.max(height(node.left), height(node.right)) + 1;
 }
 ```
+:::
 
-## ২. নোড সংখ্যা গণনা (Count Nodes)
-
-ট্রিতে মোট কতগুলো নোড আছে তা বের করা।
-
-```python
-# Python Implementation
-def count_nodes(root):
-    if root is None:
-        return 0
-    return 1 + count_nodes(root.left) + count_nodes(root.right)
-```
-
+::: details node গোনা
 ```java
-// Java Implementation
 int countNodes(Node root) {
     if (root == null) return 0;
     return 1 + countNodes(root.left) + countNodes(root.right);
 }
 ```
+:::
 
-## ৩. লিফ নোড গণনা (Count Leaf Nodes)
-
-যেসব নোডের কোনো চাইল্ড নেই তাদের সংখ্যা বের করা।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. যদি নোডটি নাল হয়, তবে ০ রিটার্ন করুন।
-2. যদি নোডটির বাম এবং ডান উভয় চাইল্ড নাল হয়, তবে ১ রিটার্ন করুন (এটি একটি লিফ নোড)।
-3. নতুবা, বাম এবং ডান সাব-ট্রির লিফ নোড সংখ্যা যোগ করে রিটার্ন করুন।
-
-#### Implementation
-
-```python
-# Python Implementation
-def count_leaf_nodes(root):
-    if root is None:
-        return 0
-    if root.left is None and root.right is None:
-        return 1
-    return count_leaf_nodes(root.left) + count_leaf_nodes(root.right)
-```
-
+::: details leaf গোনা
 ```java
-// Java Implementation
 int countLeaves(Node root) {
     if (root == null) return 0;
     if (root.left == null && root.right == null) return 1;
     return countLeaves(root.left) + countLeaves(root.right);
 }
 ```
+:::
 
-## ৪. ট্রি ব্যালেন্সড কি না যাচাই (Check if Balanced)
-
-একটি বাইনারি ট্রি ব্যালেন্সড হবে যদি বাম এবং ডান সাব-ট্রির উচ্চতার পার্থক্য সর্বোচ্চ ১ হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি হেল্পার ফাংশন ব্যবহার করে প্রতিটি নোডের উচ্চতা বের করুন।
-2. যদি কোনো নোডের বাম এবং ডান সাব-ট্রির উচ্চতার পার্থক্য ১-এর বেশি হয়, তবে -১ রিটার্ন করুন (যা আনব্যালেন্সড নির্দেশ করে)।
-3. যদি বাম বা ডান সাব-ট্রি থেকে -১ ফিরে আসে, তবে পুরো ট্রিটিই আনব্যালেন্সড।
-4. সবশেষে চেক করুন রুট থেকে -১ আসছে কি না।
-
-#### Implementation
-
-```python
-# Python Implementation
-def is_balanced(root):
-    def check(node):
-        if node is None:
-            return 0
-        left = check(node.left)
-        right = check(node.right)
-        if left == -1 or right == -1 or abs(left - right) > 1:
-            return -1
-        return max(left, right) + 1
-    return check(root) != -1
-```
-
+::: details balanced
 ```java
-// Java Implementation
 int check(Node root) {
     if (root == null) return 0;
     int lh = check(root.left);
@@ -123,20 +272,10 @@ boolean isBalanced(Node root) {
     return check(root) != -1;
 }
 ```
+:::
 
-## ৫. ট্রির ডায়ামিটার (Diameter of Tree)
-
-ডায়ামিটার হলো ট্রির যেকোনো দুটি নোডের মধ্যে দীর্ঘতম পথের দূরত্ব। এটি রুট দিয়ে যেতেও পারে, আবার নাও পারে।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. প্রতিটি নোডের ক্ষেত্রে বাম উচ্চতা এবং ডান উচ্চতার যোগফল বের করুন।
-2. এই যোগফলটিই হলো ওই নির্দিষ্ট নোড দিয়ে যাওয়া সম্ভাব্য দীর্ঘতম পথ।
-3. সব নোডের জন্য এই মানগুলো বের করে সর্বোচ্চ মানটিই হবে ট্রির ডায়ামিটার।
-4. অপ্টিমাইজড পদ্ধতিতে ($O(n)$) উচ্চতা এবং ডায়ামিটার একইসাথে ক্যালকুলেট করা যায়।
-
+::: details diameter (node গুনে, তাই তীরের চেয়ে ১ বেশি)
 ```java
-// Java Implementation (Optimized O(n))
 class Height { int h; }
 
 int diameter(Node root, Height height) {
@@ -151,38 +290,10 @@ int diameter(Node root, Height height) {
     return Math.max(lh.h + rh.h + 1, Math.max(ldiam, rdiam));
 }
 ```
+:::
 
-```python
-# Python Implementation (Optimized O(n))
-def diameter(root):
-    res = [0]
-    def dfs(root):
-        if not root: return 0
-        left = dfs(root.left)
-        right = dfs(root.right)
-        res[0] = max(res[0], left + right)
-        return 1 + max(left, right)
-    dfs(root)
-    return res[0]
-```
-
-## ৬. মিরর ট্রি (Mirror Tree)
-
-একটি বাইনারি ট্রির প্রতিচ্ছবি তৈরি করা (বাম এবং ডান চাইল্ড অদলবদল করা)।
-
-```python
-# Python Implementation
-def mirror_tree(node):
-    if node is None:
-        return
-    mirror_tree(node.left)
-    mirror_tree(node.right)
-    # Swap children
-    node.left, node.right = node.right, node.left
-```
-
+::: details আয়না
 ```java
-// Java Implementation
 void mirror(Node node) {
     if (node == null) return;
     mirror(node.left);
@@ -192,25 +303,10 @@ void mirror(Node node) {
     node.right = temp;
 }
 ```
+:::
 
-## ৭. ট্রি আইডেন্টিকাল কি না যাচাই (Check if Identical)
-
-দুটি বাইনারি ট্রি হুবহু এক কি না তা চেক করা।
-
-```python
-# Python Implementation
-def is_identical(root1, root2):
-    if root1 is None and root2 is None:
-        return True
-    if root1 is not None and root2 is not None:
-        return (root1.data == root2.data and
-                is_identical(root1.left, root2.left) and
-                is_identical(root1.right, root2.right))
-    return False
-```
-
+::: details একই tree
 ```java
-// Java Implementation
 boolean isIdentical(Node r1, Node r2) {
     if (r1 == null && r2 == null) return true;
     if (r1 != null && r2 != null) {
@@ -221,20 +317,10 @@ boolean isIdentical(Node r1, Node r2) {
     return false;
 }
 ```
+:::
 
-## ৮. লোয়েস্ট কমন অ্যানসেস্টর (Lowest Common Ancestor - LCA)
-
-দুটি নোড p এবং q এর জন্য LCA হলো ট্রির সেই নোড যা উভয়েরই পূর্বপুরুষ এবং রুট থেকে সবচেয়ে দূরে অবস্থিত।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. যদি রুট নাল হয় অথবা এটি `p` বা `q` এর কোনোটির সমান হয়, তবে রুট রিটার্ন করুন।
-2. বাম এবং ডান সাব-ট্রিতে রিকার্সিভলি সার্চ করুন।
-3. যদি বাম এবং ডান উভয় দিক থেকেই নন-নাল ভ্যালু ফিরে আসে, তার মানে বর্তমান নোডটিই হলো LCA।
-4. অন্যথায়, যেদিক থেকে ভ্যালু পাওয়া গেছে সেটি রিটার্ন করুন।
-
+::: details LCA
 ```java
-// Java Implementation
 public Node lowestCommonAncestor(Node root, Node p, Node q) {
     if (root == null || root == p || root == q) return root;
     Node left = lowestCommonAncestor(root.left, p, q);
@@ -243,47 +329,10 @@ public Node lowestCommonAncestor(Node root, Node p, Node q) {
     return (left != null) ? left : right;
 }
 ```
+:::
 
-```python
-# Python Implementation
-def lowestCommonAncestor(root, p, q):
-    if not root or root == p or root == q:
-        return root
-    left = lowestCommonAncestor(root.left, p, q)
-    right = lowestCommonAncestor(root.right, p, q)
-    if left and right:
-        return root
-    return left if left else right
-```
-
-## ৯. রুট থেকে লিফ পর্যন্ত সব পথ প্রিন্ট করা
-
-রুট থেকে শুরু করে প্রতিটি শেষ নোড (Leaf) পর্যন্ত যতগুলো পথ আছে তা প্রিন্ট করা।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি লিস্ট বা অ্যারে ব্যবহার করে বর্তমান পথের নোডগুলো স্টোর করুন।
-2. যখনই কোনো লিফ নোডে পৌঁছাবেন, তখন পুরো লিস্টটি প্রিন্ট করুন।
-3. রিকার্সন থেকে ফিরে আসার সময় (Backtrack) লিস্ট থেকে শেষ নোডটি সরিয়ে ফেলুন।
-
-#### Implementation
-
-```python
-# Python Implementation
-def print_paths(root, path):
-    if not root:
-        return
-    path.append(root.val)
-    if not root.left and not root.right:
-        print("->".join(map(str, path)))
-    else:
-        print_paths(root.left, path)
-        print_paths(root.right, path)
-    path.pop()
-```
-
+::: details সব পথ
 ```java
-// Java Implementation
 void printPaths(Node root, List<Integer> path) {
     if (root == null) return;
     path.add(root.data);
@@ -296,3 +345,21 @@ void printPaths(Node root, List<Integer> path) {
     path.remove(path.size() - 1);
 }
 ```
+:::
+
+## LeetCode-এ অনুশীলন
+
+- [110. Balanced Binary Tree](https://leetcode.com/problems/balanced-binary-tree/) (সহজ)
+- [543. Diameter of Binary Tree](https://leetcode.com/problems/diameter-of-binary-tree/) (সহজ)
+- [226. Invert Binary Tree](https://leetcode.com/problems/invert-binary-tree/) (সহজ)
+- [100. Same Tree](https://leetcode.com/problems/same-tree/) (সহজ)
+- [101. Symmetric Tree](https://leetcode.com/problems/symmetric-tree/) (সহজ)
+- [236. Lowest Common Ancestor of a Binary Tree](https://leetcode.com/problems/lowest-common-ancestor-of-a-binary-tree/) (মাঝারি)
+- [113. Path Sum II](https://leetcode.com/problems/path-sum-ii/) (মাঝারি)
+- [124. Binary Tree Maximum Path Sum](https://leetcode.com/problems/binary-tree-maximum-path-sum/) (কঠিন)
+
+## রিভিশন
+
+- মালিক দুই পরিচালককে কী জিজ্ঞেস করেন?
+- Diameter-এ উপরে কী বলি, নিজে কী মাপি?
+- LCA-তে দুই দিক থেকেই খবর এলে মানে কী?
