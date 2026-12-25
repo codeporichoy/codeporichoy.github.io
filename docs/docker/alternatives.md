@@ -1,54 +1,155 @@
-# Docker Alternatives
+# ৪১. Podman, containerd ও অন্যরা
 
-ডকার কন্টেইনারাইজেশন জগতে সবচেয়ে জনপ্রিয় হলেও এটিই একমাত্র অপশন নয়। কন্টেইনার ইকোসিস্টেমের বিবর্তনের সাথে সাথে আরও অনেক শক্তিশালী এবং বিশেষায়িত টুল তৈরি হয়েছে। এই গাইডে আমরা ডকারের প্রধান বিকল্পগুলো এবং তাদের বৈশিষ্ট্য নিয়ে আলোচনা করব।
+> **এই অধ্যায় শেষে পারবেন:** Docker-এর বিকল্পগুলো কোথায় ভালো তা জেনে নিজের কাজে ঠিকটি বাছতে।
+>
+> **আগে জানা দরকার:** [ভেতরের কথা](./architecture)
 
-## ১. Podman (Daemonless Container Engine)
+## গল্প দিয়ে শুরু
 
-Red Hat এর তৈরি **Podman** বর্তমানে ডকারের সবচেয়ে বড় প্রতিযোগী। এর স্লোগান হলো "No Daemon, No Problem"।
+"আমরা Docker চালাই না, Podman চালাই।" নতুন চাকরির প্রথম দিনে শুনে রিনা ঘাবড়াল, সব কি আবার শিখতে হবে? খুলে দেখে `podman run -d -p 8080:80 nginx`। একই লেখা! চুলার brand আলাদা, রান্না এক, কারণ হাঁড়ির মাপ (OCI) সবার এক।
 
-- **Daemonless Architecture:** ডকারের মতো কোনো ব্যাকগ্রাউন্ড ডেমনের সার্ভিস প্রয়োজন হয় না। এটি সরাসরি প্রসেস হিসেবে কাজ করে।
-- **Rootless by Default:** এটি ডিফল্টভাবেই রুট প্রিভিলেজ ছাড়া চলতে পারে, যা সিকিউরিটির জন্য অনেক ভালো।
-- **Docker Compatibility:** আপনি চাইলে `alias docker=podman` ব্যবহার করতে পারেন। ডকারের সব কমান্ড এখানে কাজ করে।
-- **Pods Support:** নাম শুনেই বোঝা যাচ্ছে, এটি কুবারনেটিসের মতো একাধিক কন্টেইনারকে একটি 'Pod' হিসেবে চালাতে পারে।
+## সহজ করে ভাবুন: চুলার দোকান
 
-## ২. containerd (High-Level Runtime)
+| হাতিয়ার | কেমন | কখন |
+| --- | --- | --- |
+| **Docker** | সবচেয়ে চেনা, সব আছে | শেখা, development, একটি server |
+| **Podman** | daemon নেই, শুরু থেকেই rootless | Red Hat-এর server, ভাগের computer |
+| **containerd** + nerdctl | ছোট, শুধু ইঞ্জিন | Kubernetes-এর নিচে |
+| CRI-O | শুধু Kubernetes-এর জন্য | OpenShift |
+| Buildah, Kaniko-জাতীয় | শুধু image বানায় | daemon ছাড়া CI |
+| Incus / LXC | পুরো OS-এর মতো container | হালকা VM-এর মতো কাজ |
+| Colima, OrbStack, Rancher Desktop | Docker Desktop-এর জায়গায় | macOS |
 
-আগে এটি ডকারের একটি অংশ ছিল, কিন্তু পরে এটি CNCF (Cloud Native Computing Foundation) এর অধীনে একটি আলাদা প্রজেক্ট হিসেবে পরিচিত হয়।
+## টার্মিনালে দেখি
 
-- **Core Functionality:** ইমেজের ডাটা স্টোরেজ, কন্টেইনার এক্সিকিউশন এবং নেটওয়ার্কিং ম্যানেজ করে।
-- **Kubernetes Standard:** বর্তমানে কুবারনেটিসের ডিফল্ট রানটাইম হিসেবে ডকারের বদলে `containerd` ব্যবহার করা হচ্ছে।
-- **Lightweight:** এটি ডকারের চেয়ে অনেক বেশি হালকা কারণ এতে ডেভেলপারদের জন্য অনেক এক্সট্রা টুলস থাকে না।
+### ১. Podman: প্রায় একই কমান্ড
 
-## ৩. CRI-O (Kubernetes-Optimized)
+```bash [চালাবেন না]
+sudo apt install podman
+podman run -d --name web -p 8080:80 docker.io/library/nginx:1.30-alpine
+podman ps && podman logs web
+alias docker=podman        # অনেকে সত্যিই এটি করে
+```
 
-এটি কুবারনেটিসের জন্য বিশেষভাবে তৈরি করা একটি রানটাইম। এটি মূলত **OCI (Open Container Initiative)** স্ট্যান্ডার্ড মেনে চলে।
+যেখানে আলাদা:
 
-- **Minimalist:** এটি শুধুমাত্র কুবারনেটিসের যতটুকু প্রয়োজন ঠিক ততটুকুই ফাংশনালিটি প্রদান করে।
-- **Security:** খুব ছোট কোডবেস হওয়ার কারণে এতে সিকিউরিটি ইস্যু হওয়ার রিস্ক কম থাকে।
-- **Integration:** এটি কুবারনেটিস বাদে অন্য কোনো প্ল্যাটফর্মে চালানো কিছুটা চ্যালেঞ্জিং।
+| | Docker | Podman |
+| --- | --- | --- |
+| Daemon | `dockerd`, সবসময় চলে | নেই, প্রতি container নিজের process |
+| root | সাধারণত হ্যাঁ | সাধারণত **না** |
+| ছোট নাম (`nginx`) | নিজেই Docker Hub | পুরো নাম চাইতে পারে |
+| নিজে চালু | `--restart` | systemd (Quadlet) |
+| Compose | নিজের | `podman compose`, আলাদা হাতিয়ার ডাকে |
+| Pod | নেই | আছে, Kubernetes-এর মতো |
 
-## ৪. LXC/LXD (Linux Containers)
+Server-এ systemd দিয়ে, `~/.config/containers/systemd/web.container`:
 
-এটি ডকারের আগে থেকেই ছিল। তবে ডকার যেখানে 'Application Containerization' এর কথা বলে, LXC সেখানে 'System Containerization' নিয়ে কাজ করে।
+```ini
+[Container]
+Image=docker.io/library/nginx:1.30-alpine
+PublishPort=8080:80
 
-- **LXC:** এটি হলো কার্নেল লেভেল টেকনোলজি যা আইসোলেশন প্রদান করে।
-- **LXD:** এটি LXC এর একটি ম্যানেজমেন্ট লেয়ার।
-- **Virtual Machine Alternative:** এটি অনেকটা ভার্চুয়াল মেশিনের মতো কাজ করে যেখানে আপনি পুরো একটি ওএস (যেমন উবুন্টু) কন্টেইনারে চালাতে পারেন।
+[Service]
+Restart=always
 
-## ৫. rkt (Retired)
+[Install]
+WantedBy=default.target
+```
 
-CoreOS এর তৈরি **rkt** (উচ্চারণ 'Rocket') এক সময় ডকারের প্রধান প্রতিদ্বন্দ্বী ছিল। এটি সিকিউরিটি এবং কম্পোজিবিলিটির ওপর জোর দিয়েছিল। তবে বর্তমানে এটি আর মেইনটেইন করা হচ্ছে না এবং প্রজেক্টটি বন্ধ হয়ে গেছে।
+### ২. একই image, অন্য ইঞ্জিন: প্রমাণ
 
-## Comparison Table
+Docker-এর নিচে যে containerd আছে, তাকেই সরাসরি ডাকি, `docker` ছাড়া (আপনার Linux-এ socket-টি সাধারণত `/run/containerd/containerd.sock`, আর `sudo` লাগবে):
 
-| Feature              | Docker                     | Podman         | containerd             | CRI-O           |
-| :------------------- | :------------------------- | :------------- | :--------------------- | :-------------- |
-| **Architecture**     | Client-Server (Daemon)     | Daemonless     | Daemon (Lightweight)   | Daemonless      |
-| **Rootless Support** | Yes (Manual)               | Yes (Default)  | Yes                    | Yes             |
-| **K8s Integration**  | Needs Bridge (CRI-Dockerd) | Supported      | Direct                 | Direct          |
-| **Complexity**       | High (Feature rich)        | Medium         | Low                    | Very Low        |
-| **Primary Use Case** | Apps, Local Dev            | Security, Pods | Runtime Infrastructure | Kubernetes only |
+```bash
+printf 'FROM alpine:3.24\nCMD ["echo", "same image, no docker command"]\n' | docker build -q -t portable:1 - > /dev/null
+docker save portable:1 -o portable.tar
+c="ctr --address /run/docker/containerd/containerd.sock --namespace demo"
+$c images import --local portable.tar > /dev/null
+$c run --rm docker.io/library/portable:1 try1
+$c images rm docker.io/library/portable:1 > /dev/null
+```
 
-## সারাংশ
+```text [আউটপুট]
+same image, no docker command
+```
 
-আপনি যদি লোকাল ডেভেলপমেন্ট এবং সহজে ব্যবহারের কথা চিন্তা করেন, তবে **Docker** এখনও সেরা। কিন্তু যদি অত্যন্ত সুরক্ষিত কিংবা একটি কুবারনেটিস ক্লাস্টারের জন্য রানটাইম খুঁজছেন, তবে **Podman** বা **containerd** হতে পারে আপনার প্রথম পছন্দ।
+### ৩. macOS-এ Docker Desktop ছাড়া
+
+```bash [চালাবেন না]
+brew install colima docker docker-compose
+colima start --cpu 4 --memory 6
+docker run --rm hello-world
+```
+
+`docker` কমান্ড একই, পেছনের VM-টি শুধু অন্য কেউ চালাচ্ছে। (Compose-এর plugin হিসেবে কাজ করতে Homebrew-র দেখানো একটি ধাপ লাগে।)
+
+### ৪. আরও শক্ত দেয়াল
+
+অচেনা মানুষের কোড চালাতে হলে (online judge, CI সেবা):
+
+- **gVisor** (`--runtime runsc`): মাঝে একটি নকল kernel
+- **Kata Containers**: প্রতি container-এ ছোট্ট VM
+- **Firecracker**: AWS Lambda-র নিচের micro-VM
+
+### ৫. কোনটি শিখব?
+
+**Docker-ই।** চাকরির বিজ্ঞাপনে, লেখায়, উদাহরণে এটিই ভাষা। ধারণাগুলো বুঝলে Podman এক বিকেলের কাজ।
+
+## বলুন তো, চলবে?
+
+Podman দিয়ে বানানো image Docker Hub-এ push করলেন। Kubernetes (containerd) সেটি চালাতে পারবে?
+
+::: details উত্তর দেখুন
+পারবে। Image-এর গঠন (OCI Image) আর registry-র ভাষা (OCI Distribution) সবার এক।
+:::
+
+## সাধারণ ভুল
+
+**১. `alias docker=podman` দিয়ে `docker.sock` চাওয়া হাতিয়ার চালানো।** Socket নেই, `podman.socket` চালু করতে হয়।
+
+**২. Hype দেখে বদলানো।** Docker কাজ করলে থাকুন। কারণ থাকলে (license, rootless) বদলান।
+
+**৩. LXC আর Docker এক ভাবা।** LXC-তে পুরো OS থাকে, Docker-এ একটি app।
+
+## পাঁচ লাইনে সারাংশ
+
+1. OCI-এর জন্য image সবখানে চলে।
+2. Podman: daemon নেই, rootless।
+3. containerd Kubernetes-এর নিচে।
+4. অচেনা কোডে gVisor বা Kata।
+5. আগে Docker, বাকিগুলো সহজ।
+
+## নিজেকে যাচাই করুন
+
+**১. Docker Desktop-এর টাকা লাগলে উপায়?**
+
+::: details উত্তর
+Linux-এ Docker Engine (বিনামূল্যে), macOS-এ Colima, Windows-এ WSL-এর ভেতরে Engine।
+:::
+
+**২. rkt কোথায় গেল?**
+
+::: details উত্তর
+CoreOS-এর বানানো পুরোনো বিকল্প, আর তৈরি হয় না।
+:::
+
+## হাতে-কলমে
+
+আপনার image-এর গঠন যে OCI মেনে চলে, তা `portable.tar` খুলে দেখান: `index.json`-এ কয়টি manifest, আর তার ধরন কী।
+
+::: details সমাধান
+```bash
+tar xOf portable.tar index.json | jq -r '.manifests | length, .[0].mediaType'
+```
+
+```text [আউটপুট]
+1
+application/vnd.oci.image.index.v1+json
+```
+:::
+
+## রিভিশন
+
+- Docker আর Podman-এর তিনটি পার্থক্য?
+- একই image সবখানে চলে কেন?
+- অচেনা কোড কোথায় চালাবেন?

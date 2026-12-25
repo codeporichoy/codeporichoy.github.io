@@ -1,77 +1,175 @@
-# Docker Image Tagging Strategy 🏷️
+# ২৬. Tag-এর কৌশল: কোন version কোথায় চলছে
 
-ডকার ইমেজ ম্যানেজ করার ক্ষেত্রে সঠিক **Tagging Strategy** অনুসরণ করা অত্যন্ত গুরুত্বপূর্ণ। এটি ছাড়া ভার্সন কন্ট্রোল এবং প্রোডাকশন রোলব্যাক করা প্রায় অসম্ভব হয়ে পড়ে।
+> **এই অধ্যায় শেষে পারবেন:** প্রতিটি image-এ এমন নাম দিতে, যা দেখে বলা যায় ভেতরে কোন কোড, আর ঠিক আগেরটিতে ফেরা যায়।
+>
+> **আগে জানা দরকার:** [Image-এর ভেতরে](./images), [Git Tag ও Release](/git/tags-releases)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. কেন ইমেজে ট্যাগ (Tag) প্রয়োজন?
+রাত ১১টা, production ভেঙেছে। "আগের version-এ ফিরে যাও!" "আগেরটা কোনটা?" Server-এ লেখা `shop:latest`, registry-তেও `latest`, গতকালেরটিও ছিল `latest`। তিনটি আলাদা জিনিস, এক নাম। ফেরার রাস্তা নেই।
 
-ট্যাগ হলো একটি ইমেজের ডেসিগনেশন বা মার্কার। এটি ছাড়া ডকার ইঞ্জিন বুঝতে পারে না আপনি ইমেজের কোন ভার্সনটি ইউজ করতে চাচ্ছেন। সঠিক ট্যাগিং স্ট্রেটেজি থাকলে আপনি সহজেই বুঝতে পারবেন কোন ইমেজটি কোন এনভায়রনমেন্ট বা ফিচারের জন্য তৈরি।
+## সহজ করে ভাবুন: ওষুধের শিশি
 
----
+শিশিতে শুধু "ওষুধ" লেখা থাকলে খাবেন? নাম, batch নম্বর, তারিখ চাই। Tag হলো লেবেল (আঠা দিয়ে লাগানো, **খুলে অন্য শিশিতে লাগানো যায়**), আর **digest** হলো কাচে খোদাই করা নম্বর।
 
-## ২. জনপ্রিয় ট্যাগিং স্ট্রেটেজি (Strategies)
+## টার্মিনালে দেখি
 
-### ক. Semantic Versioning (SemVer)
+### ১. এক image, কয়েকটি নাম
 
-সফটওয়্যার ইঞ্জিনিয়ারিংয়ের স্ট্যান্ডার্ড নিয়ম। ফরম্যাট: `MAJOR.MINOR.PATCH` (যেমন: `v1.2.3`)
+```bash
+docker run -d --name hub -p 5000:5000 registry:3 > /dev/null; sleep 2
+mkdir shop && cd shop && git init -q . && git config user.name Rina && git config user.email rina@example.com
+printf 'FROM alpine:3.24\nCOPY v.txt /\nCMD ["cat", "/v.txt"]\n' > Dockerfile
+echo "one" > v.txt && git add . && git commit -qm "first"
 
-- **MAJOR:** যখন বড় কোনো পরিবর্তন হয়।
-- **MINOR:** যখন নতুন কোনো ফিচার যোগ হয় কিন্তু পুরনো কোডের সাথে সামঞ্জস্য থাকে।
-- **PATCH:** শুধুমাত্র বাগ ফিক্সের জন্য।
+sha=$(git rev-parse --short HEAD)
+repo=localhost:5000/shop
+docker build -q -t $repo:1.4.2 -t $repo:1.4 -t $repo:1 -t $repo:sha-$sha . > /dev/null
+docker push -q --all-tags $repo > /dev/null
+curl -s localhost:5000/v2/shop/tags/list | jq -r '.tags[]' | sed "s/$sha/<commit>/" | sort
+docker images $repo -q | sort -u | wc -l
+```
 
-### খ. Git Commit SHA
+```text [আউটপুট]
+1
+1.4
+1.4.2
+sha-<commit>
+1
+```
 
-সবচেয়ে নিখুঁত পদ্ধতি হলো ইমেজের সাথে গিটের কমিট আইডি (Git SHA) যোগ করা।
+| Tag | সরে? | কার জন্য |
+| --- | --- | --- |
+| `sha-3f9c2ab` | কখনো না | **নিজের deploy**, কোন commit তা স্পষ্ট |
+| `1.4.2` | না (উচিত নয়) | release, মানুষ পড়ে |
+| `1.4`, `1` | হ্যাঁ, সবচেয়ে নতুনটিতে | অন্যরা, যারা নিজে থেকে patch চায় |
+| `latest` | হ্যাঁ | শুধু চেখে দেখার জন্য |
 
-- উদাহরণ: `my-app:8f9a2b4`
-- সুবিধা: কোনো সমস্যা হলে সহজেই ডেরাইভ করা যায় কোন কমিট থেকে ইমেজটি তৈরি হয়েছে।
+### ২. Tag সরে গেলে কী হয়
 
-### গ. Build Number
+```bash
+docker pull -q $repo:1 > /dev/null && docker run --rm $repo:1
+echo "two" > v.txt && git commit -qam "second"
+docker build -q -t $repo:1.4.3 -t $repo:1.4 -t $repo:1 . > /dev/null && docker push -q --all-tags $repo > /dev/null
+docker run --rm $repo:1
+docker run --rm $repo:1.4.2
+```
 
-CI/CD পাইপলাইনের বিল্ড নাম্বার ইউজ করা।
+```text [আউটপুট]
+one
+two
+one
+```
 
-- উদাহরণ: `my-app:build-205`
+`:1` আজ এক, কাল আরেক। `:1.4.2` একই রইল, তাই ফেরা যায়।
 
-### ঘ. Environment Tags
+### ৩. Digest: খোদাই করা নম্বর
 
-এনভায়রনমেন্ট অনুযায়ী ট্যাগ করা।
+```bash
+digest=$(docker image inspect -f '{{index .RepoDigests 0}}' $repo:1.4.2)
+echo $digest
+docker run --rm $digest
+```
 
-- উদাহরণ: `prod-v1.0`, `staging-latest`, `dev`
+```text [আউটপুট]
+localhost:5000/shop@sha256:31cbe83e485e7a33a3f1d8d32775a2ac41fc4c60469487cc0cf647aeeb5192fd
+one
+```
 
----
+`নাম:tag@sha256:...` লিখলে দুটিই পান: মানুষ tag পড়ে, Docker digest মেলায়। `FROM`-এও চলে:
 
-## ৩. `latest` ট্যাগের ঝুঁকি (Pros and Cons)
+```dockerfile
+FROM python:3.14-slim@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+```
 
-ডকার ডিফল্টভাবে `latest` ট্যাগ ব্যবহার করে।
+কেউ registry-তে tag বদলে দিলেও আপনি আগেরটিই পাবেন। তবে নিরাপত্তার update-ও আর নিজে আসবে না, তাই Dependabot বা Renovate দিয়ে digest হালনাগাদ রাখুন।
 
-- **Pros:** সব সময় লেটেস্ট কপি পাওয়া যায়।
-- **Cons:** এটি "Immutable" নয়। আজকে যা `latest`, কাল তা অন্যকিছু হতে পারে। প্রোডাকশনে `latest` ব্যবহার করলে হঠাৎ করে অ্যাপ ব্রেক হতে পারে এবং রোলব্যাক করা কঠিন হয়।
+### ৪. কোন commit থেকে তৈরি?
 
-**বেস্ট প্র্যাকটিস:** প্রোডাকশনে সব সময় স্পেসিফিক ভার্সন ট্যাগ (যেমন: `v1.2.0`) ব্যবহার করুন।
+```bash
+docker build -q -t $repo:labeled \
+  --label org.opencontainers.image.revision=$(git rev-parse HEAD) \
+  --label org.opencontainers.image.version=1.4.3 . > /dev/null
+[ "$(docker inspect -f '{{index .Config.Labels "org.opencontainers.image.revision"}}' $repo:labeled)" = "$(git rev-parse HEAD)" ] && echo "label matches the commit"
+```
 
----
+```text [আউটপুট]
+label matches the commit
+```
 
-## ৪. Immutable Tags
+`org.opencontainers.image.*` সবার মেনে চলা নাম। [CI](./cicd)-তে এগুলো নিজেই বসে।
 
-একটি ভালো স্ট্রেটেজি হলো ইমেজের ট্যাগ কখনোই ওভাররাইট না করা। প্রতিবার বিল্ড করার সময় নতুন একটি ইউনিক ট্যাগ দেওয়া উচিত। একে বলা হয় **Immutable Tagging**।
+### ৫. পুরো নিয়ম, এক ছবিতে
 
----
+```mermaid
+graph LR
+    C["commit 3f9c2ab"] --> B["CI: একবার build"]
+    B --> I["shop:sha-3f9c2ab"]
+    I --> T["staging-এ চালানো"]
+    T -- "ঠিক আছে" --> P["একই image production-এ"]
+    P --> V["নাম যোগ: 1.4.3"]
+```
 
-## ৫. ট্যাগ নেমিং কনভেনশন (Naming Conventions)
+**একবার build, সবখানে সেই একই image।** Staging-এ একটি আর production-এ আবার build করলে, পরীক্ষা করা জিনিসটি আর চলে না।
 
-- ছোট হাতের অক্ষর ব্যবহার করুন (Lowercase)।
-- স্পেশাল ক্যারেক্টার হিসেবে হাইফেন (`-`) বা ডট (`.`) ইউজ করুন।
-- ট্যাগ যেন ছোট এবং অর্থপূর্ণ হয়।
-- উদাহরণ: `app-web-v1.2-stable`
+## বলুন তো, Server-এ কোনটি চলবে?
 
----
+Server-এ `shop:1` আগে নামানো আছে। Registry-তে `shop:1` নতুনটিতে সরেছে। Server-এ `docker run shop:1` দিলে?
 
-## সারসংক্ষেপ (Summary)
+::: details উত্তর দেখুন
+**পুরোনোটি।** নামটি computer-এ আগে থেকেই থাকলে Docker registry-তে আর দেখে না। `docker pull` আগে, বা `docker run --pull always`। Compose-এ `docker compose pull && docker compose up -d`।
+:::
 
-একটি গোছানো ট্যাগিং স্ট্রেটেজি আপনার CI/CD পাইপলাইনকে আরও শক্তিশালী করে এবং প্রোডাকশন এনভায়রনমেন্টে ভুল হওয়ার সম্ভাবনা কমিয়ে দেয়। সব সময় SemVer অথবা Git SHA ব্যবহার করার চেষ্টা করুন।
+## সাধারণ ভুল
 
----
+**১. Production-এ `latest`।** কোনটি চলছে জানা যায় না, ফেরাও যায় না।
 
-> [!CAUTION]
-> প্রোডাকশনে কখনোই শুধু `latest` ট্যাগের উপর নির্ভর করবেন না। এটি আপনার অ্যাপ্লিকেশনের স্ট্যাবিলিটি নষ্ট করতে পারে।
+**২. একই tag-এ আবার push।** `1.4.2` দুজনের কাছে দুই রকম। নতুন সংখ্যা দিন। Registry-তে "immutable tags" চালু করা যায়।
+
+**৩. পুরোনো tag জমতে দেওয়া।** Registry-র বিল বাড়ে। শেষ ২০টি রেখে বাকি মোছার নিয়ম (retention) বসান।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Tag লেবেল, digest খোদাই।
+2. Deploy-এ commit-এর hash বা পূর্ণ version।
+3. `latest` production-এ নয়।
+4. একবার build, সবখানে একই image।
+5. স্থানীয় tag থাকলে নিজে নতুন করে নামায় না।
+
+## নিজেকে যাচাই করুন
+
+**১. SemVer না commit hash?**
+
+::: details উত্তর
+দুটিই। Hash নিজের deploy-তে, SemVer মানুষ ও বাইরের ব্যবহারকারীদের জন্য।
+:::
+
+**২. `latest` কি নিজে থেকে নতুনটিতে যায়?**
+
+::: details উত্তর
+না। কেউ `latest` নামে push করলে তবেই। এটি আর দশটি নামের মতোই।
+:::
+
+## হাতে-কলমে
+
+দুটি version push করুন, তারপর "নতুনটিতে bug" ধরে `production` tag-টি আগেরটিতে ফেরান, আবার build না করে।
+
+::: details সমাধান
+```bash
+docker tag $repo:1.4.3 $repo:production && docker push -q $repo:production > /dev/null
+docker run --rm --pull always -q $repo:production
+docker tag $repo:1.4.2 $repo:production && docker push -q $repo:production > /dev/null
+docker run --rm --pull always -q $repo:production
+```
+
+```text [আউটপুট]
+two
+one
+```
+:::
+
+## রিভিশন
+
+- লেবেল আর খোদাই কোনটি কী?
+- চার রকম tag কার জন্য?
+- "একবার build" কেন জরুরি?

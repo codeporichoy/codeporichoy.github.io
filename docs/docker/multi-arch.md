@@ -1,59 +1,186 @@
-# Multi-Architecture Images (মাল্টি-আর্কিটেকচার ইমেজ)
+# ২৮. Multi-arch: Intel ও ARM দুটিতেই চলা
 
-আধুনিক কম্পিউটিংয়ে আমরা বিভিন্ন ধরণের প্রসেসর আর্কিটেকচার ব্যবহার করি। যেমন- সাধারণ কম্পিউটার (x86_64/amd64), ম্যাকবুকের অ্যাপল সিলিকন (arm64), বা রাস্পবেরি পাই (arm/v7)। একটি ইমেজ যদি এক আর্কিটেকচারের জন্য বিল্ড করা হয়, তবে সেটি অন্যটিতে নাও চলতে পারে। এই সমস্যার সমাধান হলো 'Multi-Architecture Images'।
+> **এই অধ্যায় শেষে পারবেন:** "exec format error" চিনতে, আর এক নামে `amd64` ও `arm64` দুই image দিতে।
+>
+> **আগে জানা দরকার:** [Multi-stage](./multi-stage-builds), [Tag](./tagging-strategy)
 
-## ১. মাল্টি-আর্কিটেকচার কি?
+## গল্প দিয়ে শুরু
 
-মাল্টি-আর্কিটেকচার হলো এমন একটি টেকনিক যেখানে একই নামের একটি ইমেজের ভেতর একাধিক আর্কিটেকচারের জন্য আলাদা আলাদা বিল্ড বাইনারি থাকে। ডকার ক্লায়েন্ট যখন ওই ইমেজটি পুল করতে চায়, তখন ডকার স্বয়ংক্রিয়ভাবে ইউজারের প্রসেসর অনুযায়ী সিটিক ইমেজটি ডাউনলোড করে।
+রিনার MacBook-এ সব চলে। Server-এ তুলতেই: `exec format error`। কোড এক, Dockerfile এক, তাহলে? Mac-এর chip **ARM**, server-এর **Intel**। একজনের ভাষা বাংলা, আরেকজনের জাপানি, আর image-এর ভেতরের program একটি ভাষাতেই লেখা।
 
----
+## সহজ করে ভাবুন: এক নাম, কয়েক ভাষার বই
 
-## ২. ডকার বিল্ড-এক্স (Docker Buildx)
+দোকানে "ছোটদের গল্প" চাইলে দোকানি আপনার ভাষা দেখে বাংলা বা ইংরেজি কপি দেন। Multi-arch image তাই: `nginx:1.30` নামের পেছনে একটি **তালিকা** (index), Docker আপনার chip দেখে ঠিকটি নামায়।
 
-মাল্টি-আর্কিটেকচার ইমেজ তৈরির জন্য আমরা `docker buildx` ব্যবহার করি। এটি ডকারের একটি প্লাগইন যা মাল্টি-প্লাটফর্ম বিল্ড সাপোর্ট করে।
+| নাম | কোথায় |
+| --- | --- |
+| `linux/amd64` | Intel, AMD, বেশিরভাগ server |
+| `linux/arm64` | Apple silicon, AWS Graviton, Raspberry Pi 4/5 |
 
-### বিল্ড-এক্স সক্রিয় করা:
+## টার্মিনালে দেখি
 
-প্রথমে একটি নতুন বিল্ডার তৈরি করে নিতে হয়:
-
-```bash
-docker buildx create --use
-```
-
----
-
-## ৩. মাল্টি-প্লাটফর্ম বিল্ড করা (Building)
-
-নিচের কমান্ডটি ব্যবহার করে আপনি একইসাথে ইন্টেল (amd64) এবং এআরএম (arm64) প্রসেসরের জন্য ইমেজ বিল্ড করে ডকার হাবে পুশ করতে পারেন:
+### ১. তালিকাটি দেখা
 
 ```bash
-docker buildx build --platform linux/amd64,linux/arm64 -t username/myapp:v1 --push .
+docker buildx imagetools inspect nginx:1.30-alpine --format '{{range .Manifest.Manifests}}{{.Platform.OS}}/{{.Platform.Architecture}}{{println}}{{end}}' | grep -v unknown | sort -u
+docker version --format 'this computer: {{.Server.Os}}/{{.Server.Arch}}'
 ```
 
-- `--platform`: এখানে কমা দিয়ে একাধিক প্ল্যাটফর্ম বলে দেওয়া যায়।
-- `--push`: ইমেজটি সরাসরি রেজিস্ট্রিতে পুশ করে দেয়। কারণ লোকাল ডকার ডিমন সাধারণত একসাথে একাধিক প্ল্যাটফর্মের ইমেজ স্টোর করতে পারে না।
-
----
-
-## ৪. প্ল্যাটফর্ম স্পেসিফিক ইন্সট্রাকশন
-
-আপনার ডকার ফাইলে যদি নির্দিষ্ট প্ল্যাটফর্ম অনুযায়ী কিছু কাজ করতে হয়, তবে `BUILDPLATFORM` বা `TARGETPLATFORM` আরগুমেন্ট ব্যবহার করতে পারেন:
-
-```dockerfile
-FROM --platform=$BUILDPLATFORM golang:alpine AS build
-ARG TARGETPLATFORM
-ARG BUILDPLATFORM
-RUN echo "I am running on $BUILDPLATFORM, building for $TARGETPLATFORM"
+```text [আউটপুট]
+linux/386
+linux/amd64
+linux/arm
+linux/arm64
+linux/ppc64le
+linux/riscv64
+linux/s390x
+this computer: linux/amd64
 ```
 
----
+### ২. ভুল ভাষার image
 
-## ৫. কেন এটি গুরুত্বপূর্ণ?
+```bash
+docker pull -q --platform linux/arm64 alpine:3.24 > /dev/null
+docker run --rm --platform linux/arm64 alpine:3.24 uname -m 2>&1 | grep -o "exec format error"
+docker pull -q --platform linux/amd64 alpine:3.24 > /dev/null
+```
 
-- **Cloud Flexibility:** ক্লাউড প্রোভাইডাররা এখন সাশ্রয়ী ARM বেসড নোড (যেমন: AWS Graviton) অফার করে। আপনার ইমেজ মাল্টি-আর্কিটেকচার হলে আপনি সহজেই সাশ্রয়ী নোডে মাইগ্রেট করতে পারেন।
-- **Edge Computing:** রাস্পবেরি পাই বা অন্যান্য আইওটি ডিভাইসে কন্টেইনার চালানোর জন্য এটি অপরিহার্য।
-- **Universal Images:** ডকার হাবে যে জনপ্রিয় ইমেজগুলো আছে (যেমন: nginx, node), সেগুলো প্রায় সব আর্কিটেকচারেই কাজ করে কারণ সেগুলো মাল্টি-আর্কিটেকচার ইমেজ।
+```text [আউটপুট]
+exec format error
+```
 
-## সারাংশ
+Docker Desktop-এ অবশ্য চলে যায়, কারণ তাতে অনুবাদক (QEMU বা Rosetta) আছে। ধীর, তবে চলে।
 
-`docker buildx` ব্যবহার করে আপনি আপনার অ্যাপ্লিকেশনকে সর্বজনীন করতে পারেন, যাতে এটি ল্যাপটপ থেকে শুরু করে আধুনিক সার্ভার এবং এমবেডেড ডিভাইসে একইভাবে কাজ করে।
+### ৩. দুই ভাষায় বানানো
+
+```bash
+mkdir hello && cd hello
+cat > main.go <<'END'
+package main
+
+import ("fmt"; "runtime")
+
+func main() { fmt.Println("I was built for", runtime.GOARCH) }
+END
+cat > Dockerfile <<'END'
+# syntax=docker/dockerfile:1
+FROM --platform=$BUILDPLATFORM golang:1.27-alpine AS build
+ARG TARGETOS TARGETARCH
+WORKDIR /src
+COPY main.go .
+RUN CGO_ENABLED=0 GOOS=$TARGETOS GOARCH=$TARGETARCH go build -o /hello main.go
+
+FROM scratch
+COPY --from=build /hello /hello
+CMD ["/hello"]
+END
+docker run -d --name hub -p 5000:5000 registry:3 > /dev/null; sleep 2
+docker buildx build -q --platform linux/amd64,linux/arm64 -t localhost:5000/hello:1.0 --push . > /dev/null
+docker buildx imagetools inspect localhost:5000/hello:1.0 --format '{{range .Manifest.Manifests}}{{.Platform.Architecture}}{{println}}{{end}}' | grep -v unknown | sort
+docker run --rm localhost:5000/hello:1.0 2> /dev/null
+```
+
+```text [আউটপুট]
+amd64
+arm64
+I was built for amd64
+```
+
+- `$BUILDPLATFORM`: যে computer build করছে (দ্রুত, অনুবাদ ছাড়া)
+- `$TARGETARCH`: যার জন্য বানানো হচ্ছে
+
+Go নিজেই অন্য chip-এর জন্য compile করতে পারে (cross-compile), তাই এটি দ্রুত।
+
+### ৪. Python বা Node হলে
+
+`RUN pip install` target-এর chip-এ চলতে হয়। তিন উপায়, ভালো থেকে মন্দ:
+
+1. **আসল দুই রকম computer:** GitHub Actions-এ `ubuntu-latest` ও `ubuntu-24.04-arm`, শেষে জোড়া
+2. **অনুবাদক (QEMU):** সহজ, কিন্তু কয়েক গুণ ধীর
+3. প্রতি chip-এ হাতে build, তারপর `docker buildx imagetools create`
+
+অনুবাদক বসাতে (Linux-এ, পুরো computer-এর জন্য, restart পর্যন্ত):
+
+```bash [চালাবেন না]
+docker run --privileged --rm tonistiigi/binfmt --install arm64
+docker buildx build --platform linux/amd64,linux/arm64 -t nam/app:1.0 --push .
+```
+
+GitHub Actions-এ এই কাজ করে `docker/setup-qemu-action`।
+
+### ৫. Server শুধু Intel?
+
+তাহলে multi-arch লাগেই না। Mac থেকে শুধু তার জন্য বানান:
+
+```bash [চালাবেন না]
+docker build --platform linux/amd64 -t nam/app:1.0 .
+```
+
+আরও ভালো: নিজের computer থেকে নয়, [CI](./cicd)-তে build করুন।
+
+## বলুন তো, কোনটি দ্রুত?
+
+Dockerfile-এ `FROM golang` বনাম `FROM --platform=$BUILDPLATFORM golang`, Intel computer-এ `arm64`-এর জন্য।
+
+::: details উত্তর দেখুন
+দ্বিতীয়টি, অনেক দ্রুত। প্রথমটিতে compiler নিজেই ARM-এর, তাই প্রতিটি পদ অনুবাদ হয়ে চলে। দ্বিতীয়টিতে compiler Intel-এর, শুধু **ফলটি** ARM-এর।
+:::
+
+## সাধারণ ভুল
+
+**১. Compose-এ সবখানে `platform: linux/amd64`।** Apple silicon-এ অকারণে সব ধীর। যেটির ARM image নেই শুধু সেটিতে।
+
+**২. `--push` ছাড়া multi-arch।** পুরোনো image store-এ (`docker` driver) স্থানীয়ভাবে রাখা যায় না। Docker 29-এর নতুন store-এ যায়।
+
+**৩. Base image ARM-এ নেই, খেয়াল না করা।** `imagetools inspect` দিয়ে আগে দেখুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Image-এর ভেতরের program একটি chip-এর ভাষায়।
+2. এক নাম, পেছনে তালিকা।
+3. `exec format error` মানে ভুল chip।
+4. `--platform` দুটি দিলে দুটিই হয়।
+5. `$BUILDPLATFORM` দিয়ে compile দ্রুত।
+
+## নিজেকে যাচাই করুন
+
+**১. আমার computer কোন ভাষার?**
+
+::: details উত্তর
+`docker version` বা `uname -m`: `x86_64` = amd64, `aarch64`/`arm64` = arm64।
+:::
+
+**২. ARM server কেন নেয় মানুষ?**
+
+::: details উত্তর
+একই কাজে অনেক সময় খরচ কম। আগে নিজের app মেপে দেখুন।
+:::
+
+**৩. অনেকগুলো image একসাথে, প্রতিটির লম্বা কমান্ড?**
+
+::: details উত্তর
+`docker buildx bake`: সব build-এর বর্ণনা এক ফাইলে (`docker-bake.hcl`, বা আপনার `compose.yaml`-ই), এক কমান্ডে পাশাপাশি তৈরি।
+:::
+
+## হাতে-কলমে
+
+`postgres:18-alpine` আর `mysql:8.4`: কোনটি `arm64`-এ আছে, না নামিয়ে বের করুন।
+
+::: details সমাধান
+```bash
+for i in postgres:18-alpine mysql:8.4; do
+  docker buildx imagetools inspect $i --format '{{range .Manifest.Manifests}}{{.Platform.Architecture}} {{end}}' | grep -q arm64 && echo "$i: arm64 yes"
+done
+```
+
+```text [আউটপুট]
+postgres:18-alpine: arm64 yes
+mysql:8.4: arm64 yes
+```
+:::
+
+## রিভিশন
+
+- `exec format error` মানে কী?
+- এক নামে কয়েক image কীভাবে থাকে?
+- `BUILDPLATFORM` আর `TARGETARCH`?

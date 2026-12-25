@@ -1,85 +1,190 @@
-# Docker Context 🌐
+# ৩৮. দূরের Docker, আর API
 
-আপনার নিজের মেশিন থেকে রিমোট কোনো সার্ভারের ডকার ইঞ্জিন কন্ট্রোল করার জন্য **Docker Context** ব্যবহার করা হয়। এটি মাল্টিপল ডকার হোস্ট ম্যানেজ করা অনেক সহজ করে দেয়।
+> **এই অধ্যায় শেষে পারবেন:** নিজের টার্মিনাল থেকে server-এর Docker চালাতে, আর কোড দিয়ে Docker-কে নির্দেশ দিতে।
+>
+> **আগে জানা দরকার:** [Production](./production)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker Context কি?
+টিভির remote হাতে, চ্যানেল বদলাচ্ছেন। কিন্তু ঘরে দুটি টিভি আর remote কোনটির জন্য, তা ভুলে গেলেন। শোবার ঘরেরটি বন্ধ করতে গিয়ে বন্ধ হলো বসার ঘরেরটি, খেলার শেষ ওভারে। Docker-এর CLI-ও একটি remote। **কোনটির দিকে তাক করা, তা জানা জরুরি।**
 
-সাধারণত আমরা যখন `docker ps` বা `docker run` কমান্ড দেই, সেটি আমাদের লোকাল মেশিনের ডকার ইঞ্জিনে কাজ করে। কিন্তু যদি আপনার ৫টি আলাদা সার্ভার থাকে, তবে সেগুলোতে কাজ করার জন্য বারবার SSH করে ভেতরে ঢোকা বিরক্তিকর।
+## সহজ করে ভাবুন: Remote আর টিভি
 
-**Docker Context** আপনাকে আপনার লোকাল টার্মিনাল থেকেই রিমোট সার্ভারগুলোকে সুইচ করার এবং কমান্ড দেওয়ার সুবিধা দেয়।
+`docker` কমান্ড নিজে কিছু চালায় না, শুধু daemon-কে অনুরোধ পাঠায়। সেই daemon এই computer-এর হতে পারে, বা দূরের server-এর। **Context** হলো ঠিকানার বই: `default`, `staging`, `production`।
 
----
+## টার্মিনালে দেখি
 
-## ২. কেন Docker Context ব্যবহার করবেন?
-
-- **একই সাথে মাল্টিপল হোস্ট:** লোকাল মেশিন, ক্লাউড সার্ভার (AWS/DigitalOcean), এবং স্টেজিন সার্ভারকে এক জায়গা থেকে কন্ট্রোল করা।
-- **SSH ইন্টিগ্রেশন:** কোনো এক্সট্রা কনফিগারেশন ছাড়াই সরাসরি SSH প্রোটোকল ব্যবহার করে রিমোট ডকারে এক্সেস।
-- **সহজ সুইচিং:** এক এনভায়রনমেন্ট থেকে অন্য এনভায়রনমেন্টে দ্রুত মুভ করা।
-
----
-
-## ৩. রিমোট কানেকশন সেটআপ (Setup)
-
-### SSH-এর মাধ্যমে কানেক্ট করা (সবচেয়ে সহজ পদ্ধতি)
-
-রিমোট সার্ভারে যদি SSH এক্সেস থাকে, তবে নিচের কমান্ড দিয়ে প্রসংগ (Context) তৈরি করুন:
+### ১. ঠিকানার বই
 
 ```bash
-docker context create my-remote-server --docker "host=ssh://user@remote-ip"
+docker context create office --description "Office server" --docker "host=ssh://deploy@office.example" > /dev/null 2>&1
+docker context ls --format '{{.Name}}: {{.DockerEndpoint}}'
+docker context use office 2> /dev/null
+docker context show
+docker context use default > /dev/null 2>&1
 ```
 
-### TLS-এর মাধ্যমে কানেক্ট করা
+```text [আউটপুট]
+default: unix:///var/run/docker.sock
+office: ssh://deploy@office.example
+office
+office
+```
 
-যদি সিকিউর ডকার পোর্ট (২৩৭৬) ওপেন থাকে এবং আপনার কাছে সার্টিফিকেট থাকে:
+এখন `office` বাছা থাকলে `docker ps` দেখাত **office-এর** container। একবারের জন্য হলে context না বদলে:
+
+```bash [চালাবেন না]
+docker --context office ps
+docker --context office compose up -d
+DOCKER_HOST=ssh://deploy@office.example docker ps
+```
+
+SSH দিয়ে যায়, তাই বাড়তি port খুলতে হয় না, শুধু SSH key।
+
+::: warning ভুল টিভি
+Terminal-এর prompt-এ context-এর নাম দেখান, আর production-এর জন্য `use` না করে সবসময় `--context production` লিখুন। তাহলে ভুলে `docker compose down` চলবে না।
+:::
+
+### ২. ২৩৭৫ port কখনো নয়
+
+পুরোনো লেখায় `dockerd -H tcp://0.0.0.0:2375` পাবেন। এর মানে: **password ছাড়া host-এর root**, internet-এর সবাই। Robot এমন port খুঁজে বেড়ায়, কয়েক ঘণ্টায় crypto miner বসে। দরকার হলে SSH, নয়তো TLS certificate-সহ ২৩৭৬।
+
+### ৩. ভেতরে আসলে HTTP
 
 ```bash
-docker context create secure-server --docker "host=tcp://remote-ip:2376,ca=ca.pem,cert=cert.pem,key=key.pem"
+docker run -d --name web nginx:1.30-alpine > /dev/null
+api() { curl -s --unix-socket /var/run/docker.sock "http://docker$1"; }
+api /_ping; echo
+api /containers/json | jq -c '.[] | {Image, State}'
+api /containers/web/json | jq -r .Config.Image
+curl -s --unix-socket /var/run/docker.sock -X POST http://docker/containers/web/restart -w '%{http_code}\n'
 ```
 
----
+```text [আউটপুট]
+OK
+{"Image":"nginx:1.30-alpine","State":"running"}
+nginx:1.30-alpine
+204
+```
 
-## ৪. Context ম্যানেজমেন্ট কমান্ডসমূহ
+`docker` কমান্ড যা করে, সবই এমন অনুরোধ। তাই যেকোনো ভাষা থেকে Docker চালানো যায়।
 
-- **সব কন্টেক্সট দেখা:**
+### ৪. Python থেকে
 
-  ```bash
-  docker context ls
-  ```
+```bash
+cat > tidy.py <<'END'
+import docker
 
-- **একটি কন্টেক্সট অ্যাক্টিভ করা:**
+client = docker.from_env()
+print(client.containers.run("alpine:3.24", "echo hello from the SDK", remove=True).decode().strip())
+for c in client.containers.list():
+    print(c.name, c.status)
+END
+docker run --rm -v /var/run/docker.sock:/var/run/docker.sock -v "$PWD":/w python:3.14-slim \
+  sh -c 'pip install -q --root-user-action ignore --disable-pip-version-check docker==7.1.0 && python /w/tidy.py' | grep -vE "^[a-z]+_[a-z]+ "
+```
 
-  ```bash
-  docker context use my-remote-server
-  ```
+```text [আউটপুট]
+hello from the SDK
+web running
+```
 
-  _(এরপর থেকে আপনি যা কমান্ড দেবেন তা সরাসরি রিমোট সার্ভারে কাজ করবে)_
+(`docker.sock` দেওয়া মানে [পুরো ক্ষমতা](./security-basics) দেওয়া, এখানে শুধু নিজের computer-এ।)
 
-- **লোকাল হোস্টে ফিরে আসা:**
+### ৫. ঘটনা শোনা
 
-  ```bash
-  docker context use default
-  ```
+```bash
+docker events --since 1m --until 0s --filter container=web --filter event=restart --format '{{.Action}} {{.Actor.Attributes.name}}'
+```
 
-- **কন্টেক্সট সম্পর্কে বিস্তারিত জানা:**
-  ```bash
-  docker context inspect my-remote-server
-  ```
+```text [আউটপুট]
+restart web
+```
 
----
+`docker events` সরাসরি বলে কে চালু হলো, মরল, অসুস্থ হলো। ছোট script দিয়ে Slack-এ পাঠানো যায়।
 
-## ৫. রিমোট সার্ভারে ডকার ড্যামন (Daemon) সেটিংস
+### ৬. Plugin
 
-SSH ব্যবহার করলে রিমোট সার্ভারে ডকার ইন্সটল থাকা এবং ইউজারকে `docker` গ্রুপে থাকা ছাড়া আর তেমন কিছুই করতে হয় না। কিন্তু TLS ব্যবহার করলে রিমোট সার্ভারের ডকার কনফিগারেশনে গিয়ে পোর্ট ওপেন করতে হয়।
+`docker compose` আর `docker buildx` আসলে CLI plugin, `~/.docker/cli-plugins/docker-নাম` ফাইল। নিজেও বানানো যায়:
 
----
+```bash
+mkdir -p ~/.docker/cli-plugins
+cat > ~/.docker/cli-plugins/docker-hello <<'END'
+#!/bin/sh
+[ "$1" = docker-cli-plugin-metadata ] && { echo '{"SchemaVersion":"0.1.0","Vendor":"Rina","Version":"1.0","ShortDescription":"Say hello"}'; exit; }
+echo "$(docker ps -q | wc -l) container is running"
+END
+chmod +x ~/.docker/cli-plugins/docker-hello
+docker hello
+```
 
-## সারসংক্ষেপ (Summary)
+```text [আউটপুট]
+1 container is running
+```
 
-Docker Context হলো একজন ডেভলপার বা ডেভঅপ্স ইঞ্জিনিয়ারের জন্য একটি পাওয়ারফুল টুল। এটি আপনার প্রোডাক্টিভিটি বাড়ায় এবং রিমোট ইনফ্রাস্ট্রাকচার ম্যানেজমেন্টকে অনেক বেশি স্মার্ট করে তোলে।
+আরেক রকম plugin হলো daemon-এর (volume, network, log), `docker plugin ls`। যেমন volume-কে NFS বা cloud disk-এ রাখা।
 
----
+## বলুন তো, কোথায় গেল?
 
-> [!TIP]
-> রিমোট কন্টেক্সট ব্যবহার করার সময় সব সময় সতর্ক থাকুন, কারণ ভুল করে লোকাল মনে করে প্রোডাকশন কন্টেইনার ডিলিট করে দেওয়ার সম্ভাবনা থাকে। সব সময় `docker context ls` দিয়ে চেক করে নিন আপনি কোন হোস্টে আছেন।
+`docker context use office` দিয়েছিলেন গতকাল। আজ `docker run -v "$PWD":/app ...` দিলেন, ভেতরে folder খালি।
+
+::: details উত্তর দেখুন
+Container চলছে **office-এর** server-এ, আর `$PWD` সেখানকার পথ, আপনার laptop-এর নয়। Bind mount সবসময় daemon-এর computer-এর folder।
+:::
+
+## সাধারণ ভুল
+
+**১. `docker context use production` করে ভুলে যাওয়া।** পরের `down` production-এ। `--context` লিখুন।
+
+**২. `DOCKER_HOST` set করা আছে, context কাজ করছে না।** `DOCKER_HOST` জেতে। `unset DOCKER_HOST`।
+
+**৩. API-তে version না ভাবা।** Docker 29 খুব পুরোনো client-এর সাথে কথা বলে না ("client version is too old")। Library হালনাগাদ করুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. CLI হলো remote, daemon হলো টিভি।
+2. Context মানে ঠিকানার বই।
+3. দূরে যান SSH দিয়ে, ২৩৭৫ দিয়ে নয়।
+4. সবকিছুর নিচে HTTP API।
+5. Bind mount daemon-এর computer-এর।
+
+## নিজেকে যাচাই করুন
+
+**১. দূরের server-এ build করলে কোড কোথা থেকে যায়?**
+
+::: details উত্তর
+Build context আপনার computer থেকেই পাঠানো হয়, build হয় ওখানে।
+:::
+
+**২. `docker compose`-ও কি context মানে?**
+
+::: details উত্তর
+হ্যাঁ, `.env` ও compose ফাইল আপনার computer-এর, container দূরের।
+:::
+
+## হাতে-কলমে
+
+API দিয়ে `nginx:1.30-alpine`-এর একটি container বানান, চালান, আর মুছুন, `docker` কমান্ড ছাড়াই।
+
+::: details সমাধান
+```bash
+S="curl -s --unix-socket /var/run/docker.sock"
+$S -X POST -H 'Content-Type: application/json' -d '{"Image":"nginx:1.30-alpine"}' "http://docker/containers/create?name=byhand" | jq '.Id | length'
+$S -X POST http://docker/containers/byhand/start -w '%{http_code}\n'
+$S http://docker/containers/byhand/json | jq -r .State.Status
+$S -X DELETE "http://docker/containers/byhand?force=true" -w '%{http_code}\n'
+```
+
+```text [আউটপুট]
+64
+204
+running
+204
+```
+:::
+
+## রিভিশন
+
+- Remote আর টিভি কোনটি কী?
+- ২৩৭৫ কেন বিপদ?
+- Context-এ bind mount কোন computer-এর?

@@ -1,76 +1,214 @@
-# Working with Docker Images 🖼️
+# ৮. Image-এর ভেতরে: Layer, Tag ও পরিষ্কার
 
-Docker Image হলো কন্টেইনার তৈরি করার মূল ব্লু-প্রিন্ট বা টেমপ্লেট। এটি একটি রিড-অনলি (Read-only) ফাইল যাতে অ্যাপ্লিকেশন চালানোর জন্য প্রয়োজনীয় সব কোড, লাইব্রেরি, কনফিগারেশন এবং এনভায়রনমেন্ট থাকে।
+> **এই অধ্যায় শেষে পারবেন:** Image কীভাবে স্তরে স্তরে গড়া তা বুঝে জায়গা বাঁচাতে, আর ঠিক version বাছতে।
+>
+> **আগে জানা দরকার:** [docker run](./containers)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker Image কী? (What is an Image?)
+রিনার disk ভরে গেছে। দশটি project, প্রতিটির image প্রায় ২০০ MB, তার হিসাবে ২ GB। অথচ আসলে নিয়েছে অনেক কম। তাহলে disk ভরল কিসে? দুটি প্রশ্নেরই উত্তর এক শব্দে: **layer**।
 
-সহজ কথায়, ইমেজ হলো একটি হিমায়িত (Frozen) মুহূর্তের এনভায়রনমেন্ট। যেমন একটি গেম ইন্সটল করার জন্য যেমন একটি ISO বা ইন্সটলার ফাইল লাগে, তেমনি একটি কন্টেইনার রান করার জন্য একটি ডকার ইমেজ লাগে। কন্টেইনার হলো ইমেজের একটি রানিং ভার্সন।
+## সহজ করে ভাবুন: স্বচ্ছ কাগজের স্তূপ
 
----
+একটি স্বচ্ছ কাগজে মানচিত্র আঁকা। তার উপরে আরেক কাগজে রাস্তা, আরেকটিতে দোকান। উপর থেকে দেখলে একটাই ছবি। Image ঠিক এমন **layer**-এর স্তূপ, প্রতিটি শুধু "আগেরটির তুলনায় কী বদলাল" রাখে।
 
-## ২. Image Layers (লেয়ার সিস্টেম)
+দশটি ছবির নিচের মানচিত্র একই হলে কাগজটি **একবারই** রাখা হয়। আর container চালু হলে সবার উপরে বসে একটি ফাঁকা কাগজ, লেখালেখি শুধু সেখানে।
 
-ডকার ইমেজগুলো একাধিক লেয়ারের মাধ্যমে তৈরি হয়। আপনি যখন কোনো Dockerfile বিল্ড করেন, প্রতিটি কমান্ড একটি নতুন লেয়ার তৈরি করে।
-
-- **Layer Caching:** আপনি যদি ফাইলে কোনো ছোট পরিবর্তন করেন, ডকার শুধুমাত্র সেই লেয়ারটি পুনরায় বিল্ড করে। বাকিগুলো ক্যাশ (Cache) থেকে ব্যবহার করে, যা বিল্ড প্রসেসকে অনেক দ্রুত করে।
-- **Shared Layers:** যদি দুটি ইমেজের বেস লেয়ার (যেমন: Ubuntu) এক হয়, তবে তারা সেই লেয়ারটি শেয়ার করে স্টোরেজ সাশ্রয় করে।
-
----
-
-## ৩. Base Images (ভিত্তি ইমেজ)
-
-যেকোনো ইমেজ তৈরি করার সময় আমরা একটি **Base Image** ব্যবহার করি। এটি সাধারণত একটি অপারেটিং সিস্টেম (যেমন: উবুন্টু, আলপাইন) বা কোনো ল্যাঙ্গুয়েজ রানটাইম (যেমন: পাইথন, নোড) হয়ে থাকে।
-
-উদাহরণ: `FROM python:3.9` এখানে `python:3.9` হলো আপনার অ্যাপের বেস ইমেজ।
-
----
-
-## ৪. Image naming convention & Tags
-
-ডকার ইমেজের নাম সাধারণত তিনটি অংশে বিভক্ত থাকে:
-
-```bash
-[Registry]/[User/Org]/[Image Name]:[Tag]
+```mermaid
+graph BT
+    A["Layer ১: Debian-এর ফাইল"] --> B["Layer ২: Python"]
+    B --> C["Layer ৩: আপনার library"]
+    C --> D["Layer ৪: আপনার কোড"]
+    D --> E["Container: লেখার কাগজ"]
 ```
 
-- **Registry:** কোথায় রাখা হয়েছে (যেমন: `docker.io` - ডকার হাব)।
-- **User/Org:** কার ইমেজ (যেমন: `riponahmed2201`)।
-- **Image Name:** অ্যাপের নাম (যেমন: `my-web-app`)।
-- **Tag:** ভার্সন আইডেন্টিফায়ার (যেমন: `v1.0`, `latest`)।
+## টার্মিনালে দেখি
 
-> [!TIP]
-> যদি আপনি কোনো ট্যাগ না দেন, ডকার অটোমেটিক `latest` ট্যাগ ব্যবহার করে। তবে প্রোডাকশনে নির্দিষ্ট ভার্সন ট্যাগ (যেমন: `1.2.3`) ব্যবহার করা ভালো।
+### ১. নামানো ও দেখা
 
----
+```bash
+docker pull -q python:3.14-slim
+docker pull -q python:3.14-alpine
+docker images 'python:3.14*'
+```
 
-## ৫. Official vs User Images
+```text [আউটপুট]
+docker.io/library/python:3.14-slim
+docker.io/library/python:3.14-alpine
+IMAGE                ID             DISK USAGE   CONTENT SIZE   EXTRA
+python:3.14          bc8edbf3f626       1.64GB          435MB
+python:3.14-alpine   9d944bbbe74e       74.6MB         18.8MB
+python:3.14-slim     6d1ef73b35eb        182MB           46MB
+```
 
-- **Official Images:** এগুলো ডকার টিমের দ্বারা ভেরিফাইড এবং মেইনটেইন করা হয় (যেমন: `nginx`, `python`, `mongo`)। এগুলোর নামের আগে কোনো ইউজারনেম থাকে না।
-- **User Images:** এগুলো সাধারণ ইউজার বা কোম্পানিগুলোর তৈরি (যেমন: `jitesoft/node`)। এগুলোর নামের শুরুতে অবশ্যই ইউজারনেম বা অর্গানাইজেশন নেম থাকে।
+- **DISK USAGE:** খোলার পরে মোট জায়গা (ভাগ করা layer-সহ)
+- **CONTENT SIZE:** নামাতে যতটুকু লাগে, চাপা অবস্থায়
+- **EXTRA**-তে `U`: কোনো container এটি ব্যবহার করছে
 
----
+(Docker 29-এর আগে টেবিলটি একটু অন্য রকম দেখায়।)
 
-## ৬. Image ID vs Image Name
+### ২. Layer গুলো দেখা
 
-- **Image Name:** এটি মানুষের পড়ার জন্য (যেমন: `ubuntu:20.04`)। এটি ইউনিক না-ও হতে পারে (ট্যাগ পরিবর্তনযোগ্য)।
-- **Image ID:** এটি একটি ইউনিক SHA২৫৬ হাশ (Hash)। এটি ইমেজের কন্টেন্টের ওপর ভিত্তি করে তৈরি হয়। ইমেজটি ইউনিকলি আইডেন্টিফাই করার জন্য আইডি ব্যবহার করা হয়।
+```bash
+docker image inspect -f '{{len .RootFS.Layers}} layers' python:3.14-slim
+docker history --format '{{.Size}}\t{{.CreatedBy}}' python:3.14-slim | cut -c1-70
+```
 
----
+```text [আউটপুট]
+4 layers
+0B	CMD ["python3"]
+16.4kB	RUN /bin/sh -c set -eux;  for src in idle3 p…
+43MB	RUN /bin/sh -c set -eux;   savedAptMark="$(a…
+0B	ENV PYTHON_SHA256=700b6544c39dab58dcde2d9358…
+0B	ENV PYTHON_VERSION=3.14.11
+4.79MB	RUN /bin/sh -c set -eux;  apt-get update;  a…
+0B	ENV LANG=C.UTF-8
+0B	ENV PATH=/usr/local/bin:/usr/local/sbin:/usr…
+88MB	# debian.sh --arch 'amd64' out/ 'trixie' '@1…
+```
 
-## ৭. Image Size (ইমেজ সাইজ)
+নিচ থেকে উপরে পড়ুন: নিচে Debian, উপরে Python। যেগুলো `0B`, সেগুলো শুধু তথ্য (`ENV`, `CMD`)।
 
-ইমেজের সাইজ কমানো খুবই গুরুত্বপূর্ণ কারণ:
+### ৩. ভাগ করা layer, প্রমাণ
 
-- দ্রুত ডাউনলোড ও আপলোড হয়।
-- স্টোরেজ কম লাগে।
-- সিকিউরিটি বেশি থাকে (অপ্রয়োজনীয় ফাইল কম থাকে)।
+```bash
+printf 'FROM python:3.14-slim\nRUN echo one > /one.txt\n' | docker build -q -t app-one - > /dev/null
+printf 'FROM python:3.14-slim\nRUN echo two > /two.txt\n' | docker build -q -t app-two - > /dev/null
+layers() { docker image inspect -f '{{range .RootFS.Layers}}{{println .}}{{end}}' $1 | grep .; }
+layers app-one | wc -l
+comm -12 <(layers app-one | sort) <(layers app-two | sort) | wc -l
+```
 
-> [!IMPORTANT]
-> ইমেজের সাইজ কমানোর জন্য **Alpine** বা **Distroless** ইমেজ ব্যবহার করা একটি বেস্ট প্র্যাকটিস।
+```text [আউটপুট]
+5
+4
+```
 
----
+দুটি image-এর পাঁচটি করে layer, তার **চারটিই একই**, disk-এ একবারই আছে। রিনার দশ project-এর রহস্য এটাই।
 
-> [!TIP]
-> ইমেজ সম্পর্কে ভালোভাবে জানা থাকলে আপনি আরও দক্ষ ডকারফাইল লিখতে পারবেন।
+### ৪. নামের ভেতরে কী
+
+```text
+docker.io / library / python : 3.14-slim
+registry    মালিক      নাম      tag
+```
+
+প্রথম দুটি না লিখলে Docker এগুলোই ধরে নেয়। Tag-এ সাধারণত version ও ধরন:
+
+| Tag | মানে | কখন |
+| --- | --- | --- |
+| `3.14` | পুরো Debian, হাতিয়ারসহ | build-এ gcc লাগলে |
+| **`3.14-slim`** | কাটছাঁট Debian | **বেশিরভাগ সময়** |
+| `3.14-alpine` | ক্ষুদ্র Alpine Linux | আকারই যখন প্রধান, [সাবধানতা](./image-optimization)সহ |
+| `latest` | শুধু একটি নাম, "সবচেয়ে নতুন"-এর গ্যারান্টি নয় | আসল কাজে নয় |
+
+### ৫. Tag সরে, digest সরে না
+
+`python:3.14-slim` আজ যা, পরের মাসে নিরাপত্তার update-সহ অন্য কিছু। হুবহু একটিই চাইলে **digest**:
+
+```bash
+docker image inspect -f '{{index .RepoDigests 0}}' python:3.14-slim
+```
+
+```text [আউটপুট]
+python@sha256:6d1ef73b35eb9aa9e2e268517bc82e2e8ec7a74dbac397b46c70b020331084d0
+```
+
+`python@sha256:...` লিখলে সবসময় ঠিক সেই image। [Tag-এর কৌশলে](./tagging-strategy) আবার ফিরব।
+
+### ৬. ঝাড়ু
+
+```bash
+docker tag app-one app-one:old
+docker rmi app-one:old
+docker rmi app-two | head -1
+docker system df --format '{{.Type}}'
+```
+
+```text [আউটপুট]
+Untagged: app-one:old
+Untagged: app-two:latest
+Images
+Containers
+Local Volumes
+Build Cache
+```
+
+একই image-এর দুই নাম থাকলে `rmi` আগে শুধু নামটি মোছে (Untagged)। বড় ঝাড়ু:
+
+```bash [চালাবেন না]
+docker image prune          # নামহীন (dangling) image, নিরাপদ
+docker image prune -a       # কোনো container ব্যবহার করছে না এমন সব
+docker builder prune        # build-এর cache, প্রায়ই সবচেয়ে বড় জিনিস
+docker system df -v         # আগে দেখুন কে কত খাচ্ছে
+```
+
+::: danger `docker system prune -a --volumes`
+Internet-এ এটি "জায়গা খালির উপায়" হিসেবে ঘোরে। ব্যবহার না হওয়া সব image, network আর নামহীন volume মোছে। আগে `docker system df` দেখে একটি একটি করে মুছুন।
+:::
+
+## বলুন তো, Image কি ছোট হলো?
+
+```bash
+printf 'FROM alpine:3.24\nRUN head -c 20000000 /dev/urandom > /big\nRUN rm /big\n' | docker build -q -t slimmed - > /dev/null
+docker history --format '{{.Size}}\t{{.CreatedBy}}' slimmed | head -2 | cut -c1-60
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+4.1kB	RUN /bin/sh -c rm /big # buildkit
+20MB	RUN /bin/sh -c head -c 20000000 /dev/urandom…
+```
+
+না, ২০ MB রয়ে গেছে! মোছাটি উপরের কাগজে "এটি নেই" লেখা মাত্র, নিচের কাগজে ফাইলটি আছেই। একই `RUN`-এ বানিয়ে মুছলে তবেই ছোট হয়: `RUN make && use && rm`।
+:::
+
+## সাধারণ ভুল
+
+**১. `latest` দিয়ে production।** একদিন হঠাৎ বড় version বদলায়, app ভাঙে। Version লিখুন।
+
+**২. Disk ভরলে আগে image মোছা।** প্রায়ই আসল অপরাধী build cache বা volume। `docker system df` আগে।
+
+**৩. Password মুছে ফেললেই গেছে ভাবা।** নিচের layer-এ রয়ে যায়, ঠিক `/big`-এর মতো।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Image মানে layer-এর স্তূপ, বদলায় না।
+2. একই layer একবারই রাখা হয়।
+3. নাম: registry/মালিক/নাম:tag।
+4. Tag সরে যায়, digest স্থির।
+5. `docker system df` দেখে তবেই ঝাড়ু।
+
+## নিজেকে যাচাই করুন
+
+**১. Image মুছতে গেলে "is being used by" আসে কেন?**
+
+::: details উত্তর
+কোনো container (হয়তো থামা) সেটি থেকে তৈরি। আগে `docker rm`।
+:::
+
+**২. Dangling image কোথা থেকে আসে?**
+
+::: details উত্তর
+একই নামে আবার build করলে নাম নতুনটিতে সরে যায়, পুরোনোটি নামহীন পড়ে থাকে।
+:::
+
+## হাতে-কলমে
+
+`nginx:1.30-alpine`-এর কতগুলো layer, আর মোট কোন port `EXPOSE` করা, container না চালিয়ে বের করুন।
+
+::: details সমাধান
+```bash
+docker image inspect -f '{{len .RootFS.Layers}} layers, ports {{json .Config.ExposedPorts}}' nginx:1.30-alpine
+```
+
+```text [আউটপুট]
+8 layers, ports {"80/tcp":{}}
+```
+:::
+
+## রিভিশন
+
+- স্বচ্ছ কাগজের উপমায় container-এর কাগজ কোনটি?
+- আলাদা `RUN rm` দিয়ে image ছোট হয় না কেন?
+- Tag আর digest-এর পার্থক্য?

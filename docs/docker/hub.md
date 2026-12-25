@@ -1,62 +1,153 @@
-# Docker Hub: The Social Media of Docker 🐳
+# ৯. Docker Hub: খোঁজা, বাছাই, পাঠানো
 
-**Docker Hub** হলো পৃথিবীর সবচেয়ে বড় এবং জনপ্রিয় ক্লাউড-বেসড কন্টেইনার রেজিস্ট্রি। এটি মূলত ডকার ইমেজের একটি লাইব্রেরি বা স্টোরহাউজ, যেখান থেকে আমরা ইমেজ ডাউনলোড (Pull) করি এবং আমাদের তৈরি করা ইমেজ আপলোড (Push) করে থাকি।
+> **এই অধ্যায় শেষে পারবেন:** বিশ্বাসযোগ্য image বেছে নিতে, আর নিজের image Docker Hub-এ পাঠাতে।
+>
+> **আগে জানা দরকার:** [Image-এর ভেতরে](./images)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker Hub অ্যাকাউন্ট তৈরি করা
+বাজারে শত শত দোকান, সবাই বলে "আমারটাই আসল মধু"। কারটা কিনবেন? সিল, দোকানের নাম, কত মানুষ কেনে, কবে বোতল ভরা: এসব দেখেন। Docker Hub-এও লক্ষ লক্ষ image, আর অচেনা image চালানো মানে **অচেনা কারও program নিজের computer-এ চালানো**।
 
-ডকার হাব ব্যবহার করার জন্য একটি অ্যাকাউন্ট থাকা জরুরি।
+## সহজ করে ভাবুন: Image-এর জন্য GitHub
 
-- **কিভাবে:** [hub.docker.com](https://hub.docker.com/)-এ গিয়ে একটি ইউনিক ইউজারনেম এবং ইমেইল দিয়ে সাইন-আপ করুন।
-- **কেন:** আপনার নিজের ইমেজ আপলোড করতে এবং প্রাইভেট রিপোজিটরি ব্যবহার করতে অ্যাকাউন্টের প্রয়োজন হয়।
+GitHub-এ যেমন কোড, Docker Hub-এ তেমন image। `docker pull` আর `docker push`, নাম ধরে। Docker Hub হলো সবচেয়ে বড় registry, একমাত্র নয় ([আরও](./registry))।
 
----
+## টার্মিনালে দেখি
 
-## ২. রিপোজিটরি (Public vs Private)
+### ১. কোনটি বিশ্বাস করবেন
 
-ডকার হাবে আপনি দুই ধরনের রিপোজিটরি বা স্টোরেজ ব্যবহার করতে পারেন:
+| চিহ্ন | মানে |
+| --- | --- |
+| **Docker Official Image** | Docker নিজে দেখাশোনা করে, নামে `/` নেই: `nginx`, `python` |
+| **Verified Publisher** | যাচাই করা কোম্পানি: `grafana/grafana` |
+| **Sponsored OSS** | স্বীকৃত open source project |
+| কিছুই নেই | যে কেউ, আগে Dockerfile পড়ুন |
 
-- **Public Repositories:** এগুলো সবার জন্য উন্মুক্ত। যে কেউ আপনার ইমেজ সার্চ করে ডাউনলোড করতে পারবে। এটি ওপেন সোর্স প্রজেক্টের জন্য সেরা।
-- **Private Repositories:** এগুলো শুধুমাত্র আপনি বা আপনার টিমের মেম্বাররা দেখতে পাবে। কোম্পানির সিক্রেট প্রজেক্টের জন্য এটি ব্যবহার করা হয় (ফ্রি অ্যাকাউন্টে সাধারণত একটি প্রাইভেট রিপোজিটরি পাওয়া যায়)।
+সাথে দেখুন: শেষ update কবে, কোন কোন version, Dockerfile-এর link।
 
----
+```bash [চালাবেন না]
+docker search nginx --filter is-official=true
+```
 
-## ৩. ইমেজ সার্চ করা (Search)
+Website-এ [hub.docker.com](https://hub.docker.com)-এর **Tags** আর **Overview** পাতা দুটি অনেক বেশি কাজের: কোন environment variable, কোন folder-এ ডেটা, সব লেখা।
 
-সঠিক ইমেজ খুঁজে বের করা একটি দক্ষতা। ডকার হাবে সার্চ করার সময় নিচের বিষয়গুলো খেয়াল রাখা উচিত:
+### ২. নামানোর সীমা
 
-- **Official Images:** এগুলো ডকার টিমের দ্বারা ভেরিফাইড এবং সবচেয়ে নিরাপদ (যেমন: `nginx`, `redis`)।
-- **Verified Publishers:** বড় কোম্পানিগুলোর (যেমন: Microsoft, Amazon, MongoDB) তৈরি করা ইমেজ যেখানে একটি ব্লু-টিক মার্ক থাকে।
+| আপনি | ৬ ঘণ্টায় |
+| --- | --- |
+| Login ছাড়া | ১০০ (প্রতি IP) |
+| বিনামূল্যের account | ২০০ |
+| টাকার account | সীমাহীন |
 
----
+অফিসে বা CI-তে সবাই এক IP থেকে নামালে `toomanyrequests` আসে। তখন login করুন, বা [নিজের registry](./registry) বসান।
 
-## ৪. ইমেজ রেটিং এবং ডাউনলোড
+### ৩. নিজের image পাঠানো
 
-কোন ইমেজটি ভালো সেটি বোঝার উপায়:
+১) [hub.docker.com](https://hub.docker.com)-এ account, ২) **Account settings → Personal access tokens** থেকে token, ৩) login:
 
-- **Stars:** কতজন ইউজার ইমেজটিকে পছন্দ করেছে।
-- **Downloads:** কতবার ইমেজটি ডাউনলোড হয়েছে।
-- **Last Updated:** ইমেজটি কতদিন আগে আপডেট করা হয়েছে (পুরানো ইমেজ ব্যবহার না করাই ভালো)।
+```bash [চালাবেন না]
+docker login -u apnar-nam          # password-এর জায়গায় token
+docker build -t apnar-nam/hello:1.0 .
+docker push apnar-nam/hello:1.0
+```
 
----
+নাম `account/নাম:tag` হতেই হবে, নইলে Docker জানে না কোথায় পাঠাবে।
 
-## ৫. Automated Builds
+### ৪. ঘরে বসে মহড়া
 
-ডকার হাবের একটি চমৎকার ফিচার হলো **Automated Build**। আপনি যদি আপনার GitHub বা Bitbucket রিপোজিটরির সাথে ডকার হাব লিঙ্ক করে দেন, তবে কোড পুশ করার সাথে সাথেই ডকার হাব অটোমেটিক নতুন ইমেজ বিল্ড করে ফেলবে। একে **CI (Continuous Integration)**-এর একটি অংশ বলা হয়।
+নিজের computer-এ একটি ছোট registry চালিয়ে পুরো চক্রটি দেখি:
 
----
+```bash
+docker run -d --name myhub -p 5000:5000 registry:3 > /dev/null
+sleep 2
+printf 'FROM alpine:3.24\nCMD ["echo", "hello from my own image"]\n' > Dockerfile
+docker build -q -t localhost:5000/rina/hello:1.0 . > /dev/null
+docker push -q localhost:5000/rina/hello:1.0
+docker rmi localhost:5000/rina/hello:1.0 > /dev/null
+docker run --rm localhost:5000/rina/hello:1.0 2> /dev/null
+curl -s localhost:5000/v2/_catalog
+```
 
-## কমান্ড সামারি টেবিল
+```text [আউটপুট]
+localhost:5000/rina/hello:1.0
+hello from my own image
+{"repositories":["rina/hello"]}
+```
 
-| Task         | Command                      |
-| :----------- | :--------------------------- |
-| Login to Hub | `docker login`               |
-| Search Image | `docker search <term>`       |
-| Pull Image   | `docker pull <image>`        |
-| Push Image   | `docker push <user>/<image>` |
+মুছে ফেলার পরেও `run` চলল, কারণ registry থেকে আবার নামল। Docker Hub-এ ঠিক এটাই হয়, শুধু ঠিকানা আলাদা।
 
----
+### ৫. Account ছাড়া কাউকে দেওয়া
 
-> [!IMPORTANT]
-> প্রোডাকশনে সবসময় **Official Images** অথবা **Verified Publishers**-এর ইমেজ ব্যবহার করার চেষ্টা করবেন। এতে সিকিউরিটি রিস্ক অনেক কমে যায়।
+Internet নেই, বা registry চান না? ফাইলে ভরে pen drive-এ:
+
+```bash
+docker save localhost:5000/rina/hello:1.0 | gzip > hello.tar.gz
+docker rmi localhost:5000/rina/hello:1.0 > /dev/null
+docker load -i hello.tar.gz
+```
+
+```text [আউটপুট]
+Loaded image: localhost:5000/rina/hello:1.0
+```
+
+## বলুন তো, কোথায় যাবে?
+
+আপনি দিলেন `docker build -t hello .`, তারপর `docker push hello`। কী হবে?
+
+::: details উত্তর দেখুন
+`denied`-এর মতো error। `hello` মানে `docker.io/library/hello`, আর `library` Docker-এর নিজের জায়গা, আপনার লেখার অধিকার নেই। আগে নাম দিন: `docker tag hello apnar-nam/hello:1.0`।
+:::
+
+## সাধারণ ভুল
+
+**১. অচেনা কারও image production-এ।** ভেতরে crypto miner থাকার ঘটনা আছে। Official বা verified নিন।
+
+**২. Public repository-তে company-র image।** Docker Hub-এ নতুন repository সাধারণত public। পাঠানোর আগে দেখে নিন।
+
+**৩. আসল password দিয়ে `docker login`।** Token নিন, আলাদা করে বাতিল করা যায়।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Docker Hub মানে image-এর GitHub।
+2. Official ও Verified চিহ্ন দেখুন।
+3. Login ছাড়া ৬ ঘণ্টায় ১০০ pull।
+4. পাঠাতে নাম হয় `account/নাম:tag`।
+5. `save` ও `load` দিয়ে ফাইলেও নেওয়া যায়।
+
+## নিজেকে যাচাই করুন
+
+**১. `docker save` আর `docker export` কি এক?**
+
+::: details উত্তর
+না। `save` image-টি layer-সহ রাখে। `export` একটি **container**-এর ফাইলগুলো এক স্তরে দেয়, setting ছাড়া।
+:::
+
+**২. Push দ্বিতীয়বার এত দ্রুত কেন?**
+
+::: details উত্তর
+যে layer আগে থেকেই আছে তা আর যায় না, শুধু নতুনটুকু যায়।
+:::
+
+## হাতে-কলমে
+
+আপনার `hello` image-এর `1.1` version বানিয়ে মহড়ার registry-তে পাঠান, আর সেখানে কোন কোন tag আছে দেখুন।
+
+::: details সমাধান
+```bash
+sed -i 's/my own image/version 1.1/' Dockerfile
+docker build -q -t localhost:5000/rina/hello:1.1 . > /dev/null
+docker push -q localhost:5000/rina/hello:1.1
+curl -s localhost:5000/v2/rina/hello/tags/list | jq -c '.tags | sort'
+```
+
+```text [আউটপুট]
+localhost:5000/rina/hello:1.1
+["1.0","1.1"]
+```
+:::
+
+## রিভিশন
+
+- তিনটি বিশ্বাসের চিহ্ন কী কী?
+- `docker push hello` কেন চলে না?
+- Internet ছাড়া image দেবেন কীভাবে?

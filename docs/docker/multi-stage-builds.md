@@ -1,61 +1,232 @@
-# Multi-Stage Builds: ইমেজের সাইজ কমানোর ম্যাজিক 🪄
+# ১৪. Multi-stage Build: রান্নাঘর আলাদা, পরিবেশন আলাদা
 
-ডকার ইমেজ তৈরি করার সময় আমাদের অনেক টুলস এবং ফাইল প্রয়োজন হয় (যেমন: কম্পাইলার, সোর্স কোড, বিল্ড টুলস)। কিন্তু অ্যাপ্লিকেশন রান করার সময় এই সবকিছুর প্রয়োজন হয় না। **Multi-Stage Build** হলো এমন একটি পদ্ধতি যার মাধ্যমে আমরা ইমেজের সাইজ অনেক কমিয়ে আনতে পারি এবং সিকিউরিটি বাড়াতে পারি।
+> **এই অধ্যায় শেষে পারবেন:** Build-এর হাতিয়ার বাদ দিয়ে শুধু তৈরি জিনিসটুকু নিয়ে ছোট, নিরাপদ image বানাতে।
+>
+> **আগে জানা দরকার:** [Dockerfile](./dockerfile-basics), [Image-এর ভেতরে](./images)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Multi-Stage Build কি?
+রেস্তোরাঁয় বিরিয়ানি এলো, সাথে টেবিলে তুলে দিল হাঁড়ি, চুলা, পেঁয়াজের খোসা আর বটি। কেউ চায়? না, শুধু প্লেটটি চাই। অথচ অনেক image-এ ঠিক এই হয়: compiler, source code, test, সব সাথে যায়। খেতে লাগে না, জায়গা নেয়, আর **চোরের হাতে বটি তুলে দেয়**।
 
-একটি মাত্র Dockerfile-এ একাধিক `FROM` ইন্সট্রাকশন ব্যবহার করাকেই Multi-Stage Build বলা হয়। প্রতিটি `FROM` একটি নতুন **Stage** শুরু করে। আপনি এক স্টেজ থেকে অন্য স্টেজে প্রয়োজনীয় ফাইল কপি করে নিয়ে আসতে পারেন এবং অপ্রয়োজনীয় ফাইলগুলোকে পেছনে ফেলে আসতে পারেন।
+## সহজ করে ভাবুন: দুই ঘর, একটি জানালা
 
----
+- **Builder stage:** রান্নাঘর, সব হাতিয়ার আছে
+- **Final stage:** খাবার টেবিল, শুধু প্লেট
+- `COPY --from=builder`: মাঝের জানালা, দিয়ে শুধু প্লেটটি যায়
 
-## ২. কেন এটি প্রয়োজন? (উপকারিতা)
+রান্নাঘরটি শেষ image-এ **থাকেই না**।
 
-- **ইমেজ সাইজ কমানো:** বিল্ড করার টুলস (যেমন: 1GB-এর SDK) বাদ দিয়ে শুধুমাত্র চালানোর উপযোগী ফাইল (যেমন: 10MB-এর বাইনারি) ইমেজে রাখা হয়।
-- **সিকিউরিটি:** ইমেজে যত কম ফাইল থাকবে, অ্যাটাক হওয়ার সুযোগ তত কম থাকবে।
-- **বিল্ড অপ্টিমাইজেশন:** বিল্ড এবং রান-টাইম এনভায়রনমেন্ট আলাদা রাখা যায়।
+## টার্মিনালে দেখি
 
----
+### ১. Go: চমকে দেওয়ার মতো পার্থক্য
 
-## ৩. প্র্যাকটিক্যাল উদাহরণ (Node.js App)
+```bash
+mkdir hello && cd hello
+cat > main.go <<'END'
+package main
 
-নিচে একটি আদর্শ Multi-Stage Dockerfile দেখানো হলো:
+import "fmt"
 
-```dockerfile
-# ১. বিল্ড স্টেজ (Build Stage)
-FROM node:16 AS builder
+func main() { fmt.Println("hello from a tiny image") }
+END
+printf 'module hello\n\ngo 1.27\n' > go.mod
+
+cat > one.Dockerfile <<'END'
+FROM golang:1.27-alpine
+WORKDIR /src
+COPY . .
+RUN go build -o /hello .
+CMD ["/hello"]
+END
+cat > two.Dockerfile <<'END'
+FROM golang:1.27-alpine AS builder
+WORKDIR /src
+COPY . .
+RUN CGO_ENABLED=0 go build -ldflags="-s -w" -o /hello .
+
+FROM scratch
+COPY --from=builder /hello /hello
+ENTRYPOINT ["/hello"]
+END
+docker build -q -f one.Dockerfile -t hello:one . > /dev/null
+docker build -q -f two.Dockerfile -t hello:two . > /dev/null
+docker run --rm hello:two
+docker images hello --format '{{.Tag}}: {{.Size}}'
+```
+
+```text [আউটপুট]
+hello from a tiny image
+two: 2.22MB
+one: 428MB
+```
+
+`scratch` মানে একদম খালি, কোনো OS-ও নেই। Go একটি একক ফাইল বানায়, তার আর কিছু লাগে না।
+
+### ২. Node: build করে শুধু ফল নেওয়া
+
+React, Vue, VitePress-এর মতো project-এ শেষ ফল কিছু HTML/JS ফাইল। চালাতে Node-ই লাগে না:
+
+```bash
+cd ~ && mkdir site && cd site
+echo '{"name":"site","version":"1.0.0","scripts":{"build":"node build.js"}}' > package.json
+echo 'const fs=require("fs"); fs.mkdirSync("dist",{recursive:true}); fs.writeFileSync("dist/index.html","<h1>Built by Node, served by nginx</h1>\n")' > build.js
+cat > Dockerfile <<'END'
+FROM node:26-alpine AS build
 WORKDIR /app
-COPY package*.json ./
-RUN npm install
+COPY package.json ./
+RUN npm install --silent
 COPY . .
 RUN npm run build
 
-# ২. প্রোডাকশন স্টেজ (Production Stage)
-FROM node:16-alpine
-WORKDIR /app
-# আগের স্টেজ (builder) থেকে শুধুমাত্র বিল্ড করা ফাইল কপি করা
-COPY --from=builder /app/dist ./dist
-CMD ["node", "dist/index.js"]
+FROM nginx:1.30-alpine
+COPY --from=build /app/dist /usr/share/nginx/html
+END
+docker build -q -t site . > /dev/null
+docker run -d --name site -p 8080:80 site > /dev/null && sleep 1
+curl -s localhost:8080
+docker exec site sh -c 'which node || echo "no node in here"'
 ```
 
-### এখানে কি ঘটছে?
+```text [আউটপুট]
+<h1>Built by Node, served by nginx</h1>
+no node in here
+```
 
-- **`AS builder`**: প্রথম স্টেজটির একটি নাম দেওয়া হয়েছে যাতে পরে এটিকে রেফার করা যায়।
-- **`COPY --from=builder`**: এটিই আসল ম্যাজিক! এটি আগের স্টেজ থেকে নির্দিষ্ট ফাইল বা ফোল্ডার নিয়ে আসে।
-- **Alpine Base Image**: সেকেন্ড স্টেজে ছোট সাইজের `alpine` ইমেজ ব্যবহার করে ইমেজের সাইজ আরও কমিয়ে আনা হয়েছে।
+### ৩. Python: virtual environment তুলে আনা
 
----
+```bash
+cd ~ && mkdir api && cd api
+echo "flask==3.1.2" > requirements.txt && echo 'import flask; print("flask is here")' > app.py
+cat > Dockerfile <<'END'
+FROM python:3.14 AS build
+RUN python -m venv /venv
+COPY requirements.txt .
+RUN /venv/bin/pip install -q --no-cache-dir -r requirements.txt
 
-## ৪. Single-Stage vs Multi-Stage
+FROM python:3.14-slim
+COPY --from=build /venv /venv
+ENV PATH=/venv/bin:$PATH
+WORKDIR /app
+COPY app.py .
+CMD ["python", "app.py"]
+END
+docker build -q -t api . > /dev/null && docker run --rm api
+docker run --rm api sh -c 'which gcc || echo "no compiler in here"'
+```
 
-| ফিচার        | Single-Stage                   | Multi-Stage                   |
-| :----------- | :----------------------------- | :---------------------------- |
-| **Size**     | অনেক বড় (Large)                | অত্যন্ত ছোট (Minimal)         |
-| **Files**    | সোর্স কোড + বিল্ড টুলস সব থাকে | শুধুমাত্র প্রোডাকশন ফাইল থাকে |
-| **Security** | কম নিরাপদ                      | বেশি নিরাপদ                   |
+```text [আউটপুট]
+flask is here
+no compiler in here
+```
 
----
+পুরো `python:3.14`-এ `gcc` আছে, তাই যে library compile করতে হয় তাও বসে। শেষ image-এ শুধু তৈরি `/venv`। দুই stage-এর Python **version একই** হতে হবে।
 
-> [!TIP]
-> প্রোডাকশনের জন্য ইমেজ তৈরি করার সময় সবসময় Multi-Stage পদ্ধতি ব্যবহার করবেন। এটি আপনার ক্লাউড স্টোরেজের খরচ বাঁচাবে এবং ডেপ্লয়মেন্ট দ্রুত করবে।
+### ৪. মাঝের stage-এ থামা
+
+এক Dockerfile-এ development, test আর production:
+
+```bash
+cat > Dockerfile <<'END'
+FROM python:3.14-slim AS base
+WORKDIR /app
+COPY app.py .
+
+FROM base AS test
+RUN echo "assert 1 + 1 == 2; print('tests passed')" > test.py
+CMD ["python", "test.py"]
+
+FROM base AS production
+CMD ["python", "-c", "print('production')"]
+END
+docker build -q --target test -t api:test . > /dev/null && docker run --rm api:test
+docker build -q -t api:prod . > /dev/null && docker run --rm api:prod
+docker run --rm api:prod ls
+```
+
+```text [আউটপুট]
+tests passed
+production
+app.py
+```
+
+`--target` না দিলে শেষ stage। Test-এর জিনিস production-এ নেই।
+
+### ৫. অন্য image থেকেও আনা যায়
+
+```bash
+printf 'FROM alpine:3.24\nCOPY --from=nginx:1.30-alpine /usr/share/nginx/html/index.html /page.html\nCMD ["grep", "<title>", "/page.html"]\n' | docker build -q -t borrow - > /dev/null
+docker run --rm borrow
+```
+
+```text [আউটপুট]
+<title>Welcome to nginx!</title>
+```
+
+## বলুন তো, শেষ image-এ কি password আছে?
+
+```dockerfile
+FROM alpine AS build
+COPY secret.txt /
+RUN ./make-app --key /secret.txt
+FROM alpine
+COPY --from=build /app /app
+```
+
+::: details উত্তর দেখুন
+শেষ image-এ `secret.txt` নেই, শুধু `/app` এসেছে। তবু নিরাপদ নয়: build cache-এ রয়ে যায়, আর `/app`-এর ভেতরে ঢুকেও থাকতে পারে। [`--mount=type=secret`](./cache-optimization) নিন।
+:::
+
+## সাধারণ ভুল
+
+**১. `COPY --from=build / /`।** পুরো রান্নাঘর চলে এলো। শুধু দরকারি folder আনুন।
+
+**২. Alpine-এ build, Debian-এ চালানো।** দুটির মূল library আলাদা (musl ও glibc)। "not found" আসে, অথচ ফাইল আছে। একই পরিবারের image নিন।
+
+**৩. Stage-এর নাম না দেওয়া (`--from=0`)।** মাঝে একটি stage যোগ হলে সংখ্যা সরে যায়। `AS build` লিখুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. রান্নাঘর এক stage, টেবিল আরেক stage।
+2. `COPY --from=নাম` শুধু ফলটুকু আনে।
+3. শেষ `FROM`-টিই image।
+4. `--target` দিয়ে মাঝে থামা।
+5. ছোট image: দ্রুত, আর চোরের হাতিয়ার কম।
+
+## নিজেকে যাচাই করুন
+
+**১. আগের stage-গুলো কি disk-এ জায়গা নেয়?**
+
+::: details উত্তর
+Build cache-এ থাকে, image-এ নয়। Registry-তে যায় না।
+:::
+
+**২. কখন এক stage-ই যথেষ্ট?**
+
+::: details উত্তর
+Compile নেই, বাড়তি হাতিয়ারও নেই, যেমন ছোট Python app `slim`-এ।
+:::
+
+## হাতে-কলমে
+
+Java-র একটি ছোট program: `eclipse-temurin:25-jdk-noble`-এ compile, `25-jre-noble`-এ চালানো। Dockerfile-টি লিখুন।
+
+::: details সমাধান
+```dockerfile
+FROM eclipse-temurin:25-jdk-noble AS build
+WORKDIR /src
+COPY Main.java .
+RUN javac Main.java
+
+FROM eclipse-temurin:25-jre-noble
+WORKDIR /app
+COPY --from=build /src/Main.class .
+CMD ["java", "Main"]
+```
+JDK-তে compiler আছে, JRE-তে শুধু চালানোর অংশ।
+:::
+
+## রিভিশন
+
+- দুই ঘর আর জানালার উপমাটি বলুন।
+- `scratch` কী, কখন চলে?
+- `--target` কোন কাজে লাগে?

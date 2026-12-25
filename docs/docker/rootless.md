@@ -1,61 +1,142 @@
-# Rootless Docker (রুটলেস ডকার)
+# ৩৩. Rootless Docker: root ছাড়া পুরো ব্যবস্থা
 
-সাধারণত ডকার ডিমন (Docker Daemon) রুট (root) প্রিভিলেজ নিয়ে রান করে। এটি একটি সিকিউরিটি রিস্ক, কারণ যদি কোনো হ্যাকার কোনোভাবে কন্টেইনার কম্প্রোমাইজ করতে পারে, তবে সে পুরো হোস্ট মেশিনের রুট এক্সেস পেয়ে যেতে পারে। এই সমস্যা সমাধানের জন্য ডকার নিয়ে এসেছে **Rootless Mode**।
+> **এই অধ্যায় শেষে পারবেন:** Daemon-কেও root ছাড়া চালাতে, আর কখন তা দরকার ও কী হারাবেন তা জানতে।
+>
+> **আগে জানা দরকার:** [Container Security](./security-basics)
 
-## ১. রুটলেস মোড কি?
+## গল্প দিয়ে শুরু
 
-রুটলেস মোড এমন একটি কনফিগারেশন যেখানে ডকার ডিমন এবং কন্টেইনারগুলো সম্পূর্ণভাবে একজন সাধারণ ইউজারের (non-root) অধীনে রান করে। এতে হোস্টের রুট প্রিভিলেজের প্রয়োজন হয় না।
+আগের তালাগুলো container-এর ঘরে। কিন্তু বাড়ির দারোয়ান (Docker daemon) নিজে চলে **root** হয়ে। তাকে কেউ বোকা বানাতে পারলে পুরো বাড়ি তার। ভাগের server, university lab, যেখানে অনেকের account, সেখানে প্রশ্ন ওঠে: দারোয়ানেরই ক্ষমতা কমানো যায় না?
 
----
+## সহজ করে ভাবুন: নাটকের রাজা
 
-## ২. কেন এটি ব্যবহার করবেন? (Security Benefits)
+**User namespace** হলো মঞ্চ। মঞ্চে সে রাজা (root, id 0), সবাই মানে। কিন্তু মঞ্চের বাইরে সে একজন সাধারণ মানুষ (id 100000-এর মতো), রাস্তার পুলিশ তাকে চেনে না। Rootless Docker পুরো দারোয়ানকেই সেই মঞ্চে তোলে।
 
-- **Attack Surface Reduction:** যদি ডকার ডিমন কম্প্রোমাইজ হয়, তবে হ্যাকার শুধুমাত্র ওই ইউজারের ডেটা পাবে, পুরো সার্ভারের নিয়ন্ত্রণ পাবে না।
-- **Multi-tenant isolation:** একই সার্ভারে একাধিক ইউজার রুট এক্সেস ছাড়াই ডকার ব্যবহার করতে পারে।
-- **Compliance:** অনেক এন্টারপ্রাইজ এনভায়রনমেন্টে সিকিউরিটির কারণে রুট রান করা নিষিদ্ধ থাকে, সেখানে এটি একমাত্র উপায়।
+| | সাধারণ | Rootless |
+| --- | --- | --- |
+| Daemon চলে | root হয়ে | আপনার user হয়ে |
+| Container-এর root, বাইরে | **আসল root** | সাধারণ একজন |
+| Socket | `/var/run/docker.sock` | `/run/user/1000/docker.sock` |
 
----
+## টার্মিনালে দেখি
 
-## ৩. ইন্সটলেশন (Installation)
-
-রুটলেস মোড সেটআপ করার জন্য কিছু রিকোয়ারমেন্ট আছে (যেমন: `newuidmap` এবং `newgidmap` টুলস)।
-
-### সেটআপ স্ক্রিপ্ট রান করা:
-
-```bash
-curl -fsSL https://get.docker.com/rootless | sh
-```
-
-### পাথ সেট করা:
-
-ইন্সটলেশনের পর আপনাকে আপনার `.bashrc` বা `.zshrc` ফাইলে নিচের পাথগুলো যোগ করতে হবে:
+### ১. কে কোন id-তে
 
 ```bash
-export DOCKER_HOST=unix:///run/user/1000/docker.sock
+docker run -d --name king alpine:3.24 sleep 300 > /dev/null
+docker exec king id -u
+docker exec king cat /proc/self/uid_map | tr -s ' '
 ```
 
----
+```text [আউটপুট]
+0
+ 0 0 4294967295
+```
 
-## ৪. ইউজার নেমস্পেস ম্যাপিং (User Namespace Mapping)
+মানচিত্রটি পড়ুন: ভেতরের `0` বাইরেও `0`। সাধারণ Docker-এ মঞ্চের রাজা বাইরেও রাজা। Rootless-এ মাঝের সংখ্যাটি হয় আপনার id (যেমন `1000`), আর অন্যদের জন্য `100000` থেকে।
 
-রুটলেস মোড মূলত **User Namespaces** টেকনোলজি ব্যবহার করে। এর ফলে কন্টেইনারের ভেতর ইউজারকে `root` দেখালেও আসলে হোস্ট মেশিনে সে একজন সাধারণ ইউজার হিসেবেই কাজ করে। এটি ডকারের আইসোলেশনকে আরও শক্তিশালী করে।
+### ২. বসানো (Ubuntu/Debian)
 
----
+```bash [চালাবেন না]
+sudo apt install uidmap docker-ce-rootless-extras
+sudo systemctl disable --now docker.service docker.socket    # চাইলে, root-এরটি বন্ধ
+dockerd-rootless-setuptool.sh install
+export DOCKER_HOST=unix:///run/user/$(id -u)/docker.sock
+docker run --rm hello-world
+docker info | grep -i rootless
+```
 
-## ৫. সীমাবদ্ধতা (Limitations)
+Logout করলেও যেন চলে: `sudo loginctl enable-linger $USER`।
 
-রুটলেস মোড অনেক বেশি সুরক্ষিত হলেও এর কিছু সীমাবদ্ধতা আছে:
+### ৩. কী কী বদলে যায়
 
-- **Privileged Ports:** আপনি ১০২৪ এর নিচের পোর্টগুলো (যেমন: 80, 443) সরাসরি ব্যবহার করতে পারবেন না।
-- **Storage Drivers:** কিছু স্টোরেজ ড্রাইভার (যেমন: overlay2) পুরানো কার্নেলে রুটলেস মোডে কাজ নাও করতে পারে।
-- **Cgroups:** রিসোর্স লিমিট (CPU/Memory) সেট করার জন্য অতিরিক্ত কনফিগারেশনের প্রয়োজন হতে পারে।
+| | সমাধান |
+| --- | --- |
+| ১০২৪-এর নিচের port (৮০, ৪৪৩) খোলে না | ৮০৮০ নিন, বা `sudo sysctl net.ipv4.ip_unprivileged_port_start=80` |
+| `--network host` মানে আসল host নয় | `-p` নিন |
+| Network একটু ধীর হতে পারে | বেশিরভাগ app-এ টের পাবেন না |
+| CPU ও memory সীমা | cgroup v2 ও systemd লাগে, নতুন distribution-এ আছে |
+| Volume-এর ফাইলে অচেনা id (`100999`) | স্বাভাবিক, মঞ্চের ভেতরের কেউ |
 
----
+### ৪. মাঝামাঝি পথ: `userns-remap`
 
-## ৬. পারফরম্যান্স এর ওপর প্রভাব
+Daemon root থাকে, কিন্তু container-এর root বাইরে সাধারণ। `/etc/docker/daemon.json`:
 
-সাধারণত পারফরম্যান্সে খুব বেশি বড় প্রভাব পড়ে না। তবে নেটওয়ার্কিং অ্যাপ্লিকেশনের ক্ষেত্রে কিছুটা বাড়তি ওহোয়াইটহেড (Overhead) থাকতে পারে কারণ এটি `slirp4netns` ব্যবহার করে নেটওয়ার্ক প্যাকেট হ্যান্ডেল করে।
+```json
+{ "userns-remap": "default" }
+```
 
-## সারাংশ
+পুরোনো image ও volume আলাদা জায়গায় চলে যায় বলে "সব হারিয়ে গেছে" মনে হয়। নতুন server-এ শুরুতেই চালু করুন।
 
-রুটলেস ডকার হলো প্রোডাকশন লেভেলে সিকিউরিটি হার্ডেনিংয়ের একটি গুরুত্বপূর্ণ ধাপ। যদি আপনার প্রিভিলেজড পোর্টের প্রয়োজন না হয় এবং আপনি সর্বোচ্চ নিরাপত্তা চান, তবে রুটলেস মোড ব্যবহার করা সবচেয়ে বুদ্ধিমানের কাজ।
+### ৫. কোনটি আপনার দরকার?
+
+```mermaid
+graph TD
+    A{"Server-এ একাধিক মানুষের login?"} -- "হ্যাঁ" --> R["Rootless Docker বা Podman"]
+    A -- "না" --> B{"অচেনা কোড চালান?"}
+    B -- "হ্যাঁ" --> V["আলাদা VM, বা gVisor"]
+    B -- "না" --> S["সাধারণ Docker + ছয়টি তালা"]
+```
+
+[Podman](./alternatives) শুরু থেকেই rootless ও daemon-হীন, এই কাজে সোজা পথ।
+
+## বলুন তো, বাইরে কে?
+
+Rootless Docker-এ, আপনার id 1000। Container-এ root হয়ে `-v "$PWD":/w`-তে ফাইল বানালেন। Host-এ মালিক কে?
+
+::: details উত্তর দেখুন
+আপনি (1000)! ভেতরের 0 মানে বাইরের আপনি। তাই rootless-এ [bind mount-এর মালিকানার ঝামেলা](./bind-mounts) উল্টো: root হলে ঠিক, `USER app` হলে বাইরে `100xxx`।
+:::
+
+## সাধারণ ভুল
+
+**১. Rootless মানেই পুরো নিরাপদ ভাবা।** Kernel তো এক। তালাগুলো তবু দিন।
+
+**২. `sudo docker` আর `docker` মিশিয়ে ফেলা।** দুটি আলাদা daemon, আলাদা image ও container। "আমার container কই?"
+
+**৩. একই server-এ production হঠাৎ rootless-এ নেওয়া।** Port, volume সব আলাদা। আগে test server-এ।
+
+## পাঁচ লাইনে সারাংশ
+
+1. সাধারণ Docker-এর daemon চলে root হয়ে।
+2. User namespace: মঞ্চে রাজা, বাইরে সাধারণ।
+3. ভাগের server-এ rootless।
+4. ৮০ ও ৪৪৩ port-এ বাড়তি ধাপ।
+5. Podman শুরু থেকেই rootless।
+
+## নিজেকে যাচাই করুন
+
+**১. `docker` group-এ user যোগ করা আর rootless কি এক?**
+
+::: details উত্তর
+একদম উল্টো! Group মানে সবাইকে root-এর চাবি দেওয়া।
+:::
+
+**২. Docker Desktop কি rootless?**
+
+::: details উত্তর
+সেখানে সব একটি VM-এর ভেতরে, তাই আপনার আসল computer আগে থেকেই একটি দেয়ালের ওপাশে।
+:::
+
+## হাতে-কলমে
+
+আপনার daemon কোন কোন নিরাপত্তা ব্যবস্থা চালু রেখেছে, বের করুন।
+
+::: details সমাধান
+```bash
+docker info --format '{{range .SecurityOptions}}{{println .}}{{end}}' | grep -oE "name=[a-z]+" | sort
+```
+
+```text [আউটপুট]
+name=apparmor
+name=cgroupns
+name=seccomp
+```
+`seccomp` ও `cgroupns` প্রায় সবখানে, Ubuntu-তে `apparmor`-ও, আর rootless হলে `rootless`।
+:::
+
+## রিভিশন
+
+- মঞ্চের রাজা উপমাটি বলুন।
+- কখন rootless নেবেন?
+- `docker` group কেন rootless-এর উল্টো?

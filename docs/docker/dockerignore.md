@@ -1,74 +1,169 @@
-# .dockerignore File 🚫
+# ১২. .dockerignore: কী পাঠাব না
 
-ডকার ইমেজ বিল্ড করার সময় আপনার লোকাল ডিরেক্টরি থেকে কোন ফাইলগুলো ডকার ইঞ্জিনে পাঠানো হবে না, তা নির্ধারণ করার জন্য `.dockerignore` ফাইল ব্যবহার করা হয়। এটি অনেকটা Git-এর `.gitignore` ফাইলের মতোই কাজ করে।
+> **এই অধ্যায় শেষে পারবেন:** Build দ্রুত, ছোট ও নিরাপদ রাখতে অদরকারি ফাইল বাদ দিতে।
+>
+> **আগে জানা দরকার:** [Dockerfile](./dockerfile-basics), [.gitignore](/git/gitignore)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. .dockerignore কেন প্রয়োজন?
+বেড়াতে যাচ্ছেন দুই দিনের জন্য, আর ব্যাগে ভরলেন পুরো আলমারি। ভারী তো বটেই, সাথে বেখেয়ালে চলে গেল **বাড়ির চাবি আর ব্যাংকের কাগজ**। `COPY . .` ঠিক তাই করে, যদি না দরজায় একটি তালিকা টাঙান: "এগুলো যাবে না"।
 
-যখন আপনি `docker build` কমান্ড চালান, ডকার আপনার কারেন্ট ডিরেক্টরি (যাকে **Build Context** বলা হয়) ডকার ডেমনের কাছে পাঠিয়ে দেয়। যদি আপনার ডিরেক্টরিতে বিশাল সাইজের ফাইল (যেমন: `node_modules`, বিশাল ডেটাসেট) থাকে, তবে:
+## সহজ করে ভাবুন: দরজার তালিকা
 
-- বিল্ড প্রসেস অনেক ধীর হয়ে যায়।
-- ইমেজের সাইজ অযথাই বেড়ে যায়।
-- সেনসিটিভ ডেটা (যেমন: `.env`, পাসওয়ার্ড) ইমেজে চলে যেতে পারে।
+`docker build .` লিখলে `.` folder-টি (**build context**) builder-এর হাতে যায়। `.dockerignore` হলো দরজার প্রহরী: তালিকার জিনিস ভেতরেই ঢোকে না, তাই `COPY . .`-ও তা পায় না।
 
----
+## টার্মিনালে দেখি
 
-## ২. একটি সাধারণ .dockerignore ফাইলের গঠন
+### ১. না থাকলে কী হয়
 
-আপনার প্রজেক্টের রুট ডিরেক্টরিতে `.dockerignore` নামে একটি ফাইল তৈরি করুন এবং নিচের মতো নিয়মগুলো লিখুন:
+```bash
+mkdir app && cd app
+echo 'print("hi")' > app.py
+echo "DB_PASSWORD=demo-only" > .env
+mkdir -p node_modules .git && head -c 30000000 /dev/zero > node_modules/big.bin && echo x > .git/config
+printf 'FROM python:3.14-slim\nWORKDIR /app\nCOPY . .\nCMD ["python", "app.py"]\n' > Dockerfile
 
-```text
-# ডিপেন্ডেন্সি বালাই
-node_modules
-npm-debug.log
-
-# সোর্স কন্ট্রোল
-.git
-.gitignore
-
-# লোকাল কনফিগারেশন ও সিক্রেটস
-.env
-*.local
-
-# ওএস জেনারেটেড ফাইল
-.DS_Store
-Thumbs.db
-
-# ডকুমেন্টেশন
-README.md
-*.md
+docker build -q -t leaky . > /dev/null
+docker run --rm leaky sh -c 'ls -A; du -sm . | cut -f1; cat .env'
 ```
 
----
+```text [আউটপুট]
+.env
+.git
+Dockerfile
+app.py
+node_modules
+29
+DB_PASSWORD=demo-only
+```
 
-## ৩. .dockerignore এর সুবিধা (Benefits)
+৩০ MB বাড়তি, আর **password image-এর ভেতরে**। Registry-তে পাঠালে যে নামাবে সে-ই পাবে।
 
-- **Faster Builds:** বিল্ড কন্টেক্সট ছোট হওয়ায় ডকার ডেমনের কাছে ডেটা পাঠাতে কম সময় লাগে।
-- **Smaller Images:** অপ্রয়োজনীয় ফাইল ইমেজে যোগ হয় না, ফলে ইমেজ সাইজ ছোট থাকে।
-- **Security:** `.env` বা অন্যান্য কনফিডেনশিয়াল ফাইল ভুলবশত ইমেজের ভেতর চলে যাওয়া রোধ করে।
-- **Clean Caching:** অপ্রয়োজনীয় ফাইলের পরিবর্তনের কারণে ডকার লেয়ার ক্যাশ ইনভ্যালিডেট হয় না।
+### ২. `.dockerignore`
 
----
+```bash
+cat > .dockerignore <<'END'
+.git
+.env
+.env.*
+!.env.example
+node_modules
+**/__pycache__
+*.log
+Dockerfile
+.dockerignore
+END
+docker build -q -t clean . > /dev/null
+docker run --rm clean ls -A
+```
 
-## ৪. প্যাটার্ন ও রুলস (Rules)
+```text [আউটপুট]
+app.py
+```
 
-`.dockerignore` ফাইলে আপনি নিচের প্যাটার্নগুলো ব্যবহার করতে পারেন:
+### ৩. নিয়মগুলো
 
-| প্যাটার্ন    | মানে                                                                    |
-| :----------- | :---------------------------------------------------------------------- |
-| `*/temp*`    | যেকোনো সাব-ডিরেক্টরির temp দিয়ে শুরু হওয়া ফাইল/ফোল্ডার বাদ যাবে।       |
-| `*/*.md`     | যেকোনো সাব-ডিরেক্টরির সব .md ফাইল বাদ যাবে।                             |
-| `temp?`      | temp-এর পর একটি ক্যারেক্টার আছে এমন ফাইল বাদ যাবে (যেমন: temp1, tempA)। |
-| `!README.md` | কোনো নিয়ম অনুযায়ী বাদ গেলেও এই ফাইলটি রাখা হবে (Exception)।             |
+| লেখা | মানে |
+| --- | --- |
+| `node_modules` | শুধু **মূল** folder-এরটি |
+| `**/node_modules` | যেকোনো গভীরতায় |
+| `*.log` | মূল folder-এর `.log` |
+| `!keep.log` | এটি বাদ যাবে না |
+| `# কথা` | মন্তব্য |
 
----
+[`.gitignore`](/git/gitignore)-এর মতো দেখতে, কিন্তু একটি বড় পার্থক্য: সেখানে `*.log` সব গভীরতায় ধরে, এখানে শুধু উপরে।
 
-## সারসংক্ষেপ (Summary)
+```bash
+mkdir -p logs/deep && touch top.log logs/deep/inner.log
+docker build -q -t clean . > /dev/null
+docker run --rm clean find . -name "*.log"
+sed -i 's/^\*\.log/**\/*.log/' .dockerignore
+docker build -q -t clean . > /dev/null
+docker run --rm clean find . -name "*.log" | wc -l
+```
 
-Dockerfile-এর `COPY . .` কমান্ডটি ব্যবহারের আগে অবশ্যই একটি সঠিক `.dockerignore` ফাইল সেট করে নিন। এটি আপনার কন্টেইনারাইজেশন প্রসেসকে আরও প্রফেশনাল এবং সিকিউর করবে।
+```text [আউটপুট]
+./logs/deep/inner.log
+0
+```
 
----
+### ৪. উল্টো কৌশল: সব বাদ, শুধু দরকারিটুকু
 
-> [!TIP]
-> সবসময় `node_modules` এবং `.git` ফোল্ডার দুটোকে `.dockerignore`-এ রাখা বাধ্যতামূলক বলে মনে করুন!
+গোপন ফাইল ভুলে ঢোকার ভয় একদম না রাখতে চাইলে:
+
+```bash
+printf '*\n!app.py\n!requirements.txt\n' > .dockerignore
+docker build -q -t strict . > /dev/null
+docker run --rm strict ls -A
+```
+
+```text [আউটপুট]
+app.py
+```
+
+### ৫. Cache-ও বাঁচে
+
+`COPY . .`-এর cache টিকে থাকে context না বদলালে। `.git` ভেতরে গেলে প্রতি commit-এ তা বদলায়, আর পরের সব ধাপ আবার চলে। বাদ দিলে `README` বা commit বদলালেও build চোখের পলকে।
+
+## বলুন তো, `.env` কি গেছে?
+
+Dockerfile-এ `COPY . .`, তারপর `RUN rm .env`। Image-এ `.env` কি আর নেই?
+
+::: details উত্তর দেখুন
+চলার সময় দেখা যায় না, কিন্তু **নিচের layer-এ রয়ে গেছে**। `docker save` দিয়ে খুলে যে কেউ বের করতে পারে। মোছা নয়, ঢুকতেই না দেওয়া একমাত্র সমাধান।
+:::
+
+## সাধারণ ভুল
+
+**১. `.dockerignore` উপ-folder-এ রাখা।** Context-এর মূলে থাকতে হবে। (একাধিক Dockerfile হলে `Dockerfile.dev.dockerignore` নামেও চলে।)
+
+**২. Host-এর `node_modules` কপি হওয়া।** Windows বা macOS-এ তৈরি অংশ Linux-এ চলে না, অদ্ভুত error আসে।
+
+**৩. `.gitignore` আছে, তাই নিশ্চিন্ত।** Docker সেটি পড়েই না।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Build context মানে `.` folder-এর সব।
+2. `.dockerignore` দরজায় আটকায়।
+3. `.git`, `.env`, `node_modules` অবশ্যই।
+4. গভীরে ধরতে `**/`।
+5. ঢোকার পরে মুছলে লাভ নেই।
+
+## নিজেকে যাচাই করুন
+
+**১. `Dockerfile`-কে ignore করলে build চলে?**
+
+::: details উত্তর
+হ্যাঁ, builder সেটি আলাদা করে পড়ে, শুধু image-এ যায় না।
+:::
+
+**২. Context কত বড় দেখব কীভাবে?**
+
+::: details উত্তর
+Build-এর লেখায় `transferring context: 30.1MB` লাইনটি।
+:::
+
+## হাতে-কলমে
+
+উপরের `strict` ধরনে `src/` folder-ও ঢোকান, কিন্তু তার ভেতরের `*_test.py` নয়।
+
+::: details সমাধান
+```bash
+mkdir -p src && touch src/shop.py src/shop_test.py requirements.txt
+printf '*\n!app.py\n!requirements.txt\n!src\nsrc/**/*_test.py\n' > .dockerignore
+docker build -q -t strict . > /dev/null
+docker run --rm strict find . -type f
+```
+
+```text [আউটপুট]
+./app.py
+./requirements.txt
+./src/shop.py
+```
+:::
+
+## রিভিশন
+
+- Build context কী?
+- `*.log` এখানে আর `.gitignore`-এ কীভাবে আলাদা?
+- `RUN rm .env` কেন যথেষ্ট নয়?

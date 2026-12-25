@@ -1,89 +1,190 @@
-# Docker Secrets 🤫
+# ৩১. Secrets: গোপন কথা গোপন রাখা
 
-ডকার কন্টেইনারে সেনসিটিভ তথ্য (যেমন: পাসওয়ার্ড, এপিআই কি, প্রাইভেট কি) নিরাপদে ম্যানেজ করার জন্য **Docker Secrets** ব্যবহার করা হয়। এটি এনভায়রনমেন্ট ভেরিয়েবলের তুলনায় অনেক বেশি নিরাপদ।
+> **এই অধ্যায় শেষে পারবেন:** Password ও key image, Git বা log-এ না ফেলে app-এর হাতে পৌঁছে দিতে।
+>
+> **আগে জানা দরকার:** [Env](./env-vars), [Compose-এর উন্নত কৌশল](./docker-compose-advanced)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker Secrets কি?
+বাসার চাবি পাপোশের নিচে রাখলে আপনি সুবিধা পান, চোরও পায়। কোডে password, image-এ `.env`, chat-এ token: সবই পাপোশের নিচে। "আমাদের repo তো private" মানে পাপোশটি শুধু একটু বড়।
 
-Docker Secrets হলো একটি ডকার নেটিভ ফিচার যা সেনসিটিভ ডেটাকে এনক্রিপ্টেড অবস্থায় স্টোর করে এবং শুধুমাত্র অনুমোদিত কন্টেইনারকে সেটি ব্যবহারের এক্সেস দেয়।
+## সহজ করে ভাবুন: কোথায় কতক্ষণ থাকে
 
-- এটি প্রাথমিকভাবে **Docker Swarm** মোডে কাজ করার জন্য ডিজাইন করা হয়েছিল।
-- বর্তমানে **Docker Compose**-এর মাধ্যমে লোকাল ডেভেলপমেন্টেও এটি ব্যবহার করা যায়।
+| কোথায় রাখলেন | কে দেখতে পায় | |
+| --- | --- | --- |
+| কোড, Git | যার repo আছে, চিরদিন | ❌ |
+| Dockerfile-এর `ENV`/`ARG` | যে image নামায় | ❌ |
+| `-e PASSWORD=` | `docker inspect`, error report, child process | ⚠️ |
+| **ফাইল হয়ে আসা secret** | শুধু ওই container-এর ভেতরে | ✅ |
+| **Vault, cloud secret manager** | যাকে অনুমতি দেন, লেখা থাকে কে কখন নিল | ✅✅ |
 
----
+## টার্মিনালে দেখি
 
-## ২. কেন এনভায়রনমেন্ট ভেরিয়েবল (.env) যথেষ্ট নয়?
+### ১. Image-এ রাখলে কী হয়, নিজে চোর হয়ে দেখুন
 
-অনেক সময় আমরা `.env` ফাইল বা `ENV` ইন্সট্রাকশন ব্যবহার করি। কিন্তু এর কিছু ঝুঁকি আছে:
+```bash
+mkdir leak && cd leak && echo "API_KEY=demo-key-789" > .env
+printf 'FROM alpine:3.24\nARG DB_PASS\nCOPY .env /app/.env\nRUN echo "using $DB_PASS" > /dev/null && rm /app/.env\n' > Dockerfile
+docker build -q --build-arg DB_PASS=demo-pass-456 -t leak . > /dev/null 2>&1
 
-- `docker inspect` কমান্ড দিলে এনভায়রনমেন্ট ভেরিয়েবলগুলো প্লেইন টেক্সট হিসেবে দেখা যায়।
-- লগ ফাইলে এগুলো চলে আসার সম্ভাবনা থাকে।
-- ডকার হিস্টোরিতে এগুলো থেকে যেতে পারে।
+docker run --rm leak ls -A /app | wc -l
+docker history --no-trunc leak | grep -o "DB_PASS=[a-z0-9-]*" | head -1
+docker save leak | tar xf - && for f in $(find blobs -type f); do tar xzOf $f app/.env 2> /dev/null; done
+```
 
-**Docker Secrets** এই সমস্যা সমাধান করে কারণ এটি মেমরিতে (tmpfs) মাউন্ট হয় এবং ডিস্কে স্থায়ীভাবে জমা থাকে না।
+```text [আউটপুট]
+0
+DB_PASS=demo-pass-456
+API_KEY=demo-key-789
+```
 
----
+চালালে `.env` দেখা যায় না (`0`), তবু দুটিই বেরিয়ে এলো! Image মানে খোলা চিঠি।
 
-## ৩. Docker Compose-এ Secrets ব্যবহার
+### ২. ফাইল হয়ে আসা secret
 
-লোকালি ডকার কম্পোজ ব্যবহার করার সময় আপনি নিচের মতো করে সিক্রেটস ডিফাইন করতে পারেন:
+```bash
+cd ~ && mkdir api && cd api
+printf "demo-pass-456" > db_password.txt && chmod 600 db_password.txt && echo db_password.txt > .gitignore
+cat > app.py <<'END'
+import os
+from pathlib import Path
 
-```yaml
+def secret(name):
+    """Read NAME from the file in NAME_FILE, or from NAME itself."""
+    path = os.environ.get(f"{name}_FILE")
+    return Path(path).read_text().strip() if path else os.environ[name]
+
+password = secret("DB_PASSWORD")
+print(f"got a password with {len(password)} letters")
+END
+cat > compose.yaml <<'END'
 services:
-  db:
-    image: postgres
-    secrets:
-      - db_password
-
+  api:
+    image: python:3.14-slim
+    command: ["python", "/app.py"]
+    volumes: ["./app.py:/app.py:ro"]
+    environment:
+      DB_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
 secrets:
   db_password:
-    file: ./password.txt
+    file: ./db_password.txt
+END
+docker compose run --rm api
+docker compose run --rm api env | grep -c "demo-pass"
 ```
 
-কন্টেইনারের ভেতরে এই সিক্রেটটি `/run/secrets/db_password` পাথে পাওয়া যাবে।
+```text [আউটপুট]
+got a password with 13 letters
+0
+```
 
----
+`_FILE` রীতিটি official image-গুলোও মানে: `POSTGRES_PASSWORD_FILE`, `MYSQL_ROOT_PASSWORD_FILE`। নিজের app-এও রাখুন। CI থেকে এলে `file:`-এর বদলে `environment: "DB_PASSWORD"` দিয়ে সরাসরি environment থেকেও বানানো যায়।
 
-## ৪. Docker Swarm মোডে Secrets Management
+::: info এতে কি ফাইলটি লুকানো?
+Compose-এ secret আসলে bind mount, host-এ ফাইলটি খোলা অবস্থাতেই থাকে। লাভ হলো তা image, `inspect` আর log-এ যায় না। Host-এ `chmod 600` দিন। ঢাকা (encrypted) অবস্থায় রাখে [Swarm](./swarm-stack) ও নিচের হাতিয়ারগুলো।
+:::
 
-Swarm মোডে সিক্রেট তৈরি করার কমান্ড:
+### ৩. Build-এর সময় লাগলে
+
+```text
+RUN --mount=type=secret,id=npm_token NPM_TOKEN=$(cat /run/secrets/npm_token) npm ci
+```
+
+`docker build --secret id=npm_token,env=NPM_TOKEN .`। বিস্তারিত [BuildKit](./cache-optimization)।
+
+### ৪. Git-এ রাখতেই হলে: ঢেকে রাখা
+
+ছোট দলে [SOPS](https://github.com/getsops/sops) + `age` চমৎকার: ফাইল Git-এ থাকে, কিন্তু encrypted, শুধু চাবিওয়ালা পড়তে পারে।
+
+```bash [চালাবেন না]
+sops encrypt --age age1xyz... secrets.env > secrets.enc.env     # Git-এ এটি
+sops exec-env secrets.enc.env 'docker compose up -d'            # চালানোর সময় খোলা
+```
+
+বড় দলে: HashiCorp Vault, OpenBao, AWS বা Google Secret Manager। সেগুলো নিজে মেয়াদ শেষ করে, আর কে কখন নিল লিখে রাখে।
+
+### ৫. Log-এ যেন না যায়
 
 ```bash
-echo "my_super_secret_password" | docker secret create db_pass -
+docker run --rm -e DB_URL="postgres://rina:demo-pass@db/shop" python:3.14-slim python -c "
+import os
+from urllib.parse import urlsplit
+u = urlsplit(os.environ['DB_URL'])
+print('connecting to', u.hostname + u.path, 'as', u.username)"
 ```
 
-সার্ভিস ক্রিয়েট করার সময় সিক্রেট যোগ করা:
+```text [আউটপুট]
+connecting to db/shop as rina
+```
 
+পুরো `DB_URL` ছাপাবেন না, কী ছাপাচ্ছেন তা বেছে নিন।
+
+### ৬. ফাঁস হয়ে গেলে
+
+ক্রমটি [Git বইয়ে](/git/security) যেমন: **আগে বাতিল**, তারপর খোঁজ, তারপর পরিষ্কার। Registry থেকে image মুছলেও যে আগে নামিয়েছে তার কাছে আছে।
+
+## বলুন তো, নিরাপদ?
+
+Multi-stage: প্রথম stage-এ `COPY key.pem .` দিয়ে private repo নামালাম, শেষ stage-এ শুধু binary। Key কি registry-তে গেল?
+
+::: details উত্তর দেখুন
+শেষ image-এ যায়নি। কিন্তু build cache-এ আছে, আর [CI-তে cache `mode=max`](./cicd) দিয়ে বাইরে পাঠালে **প্রথম stage-ও** যায়! `--mount=type=ssh` বা `type=secret` নিন।
+:::
+
+## সাধারণ ভুল
+
+**১. `.env.example`-এ আসল মান।** শুধু নামগুলো, মান ফাঁকা।
+
+**২. সব পরিবেশে এক password।** Test server ভাঙলে production-ও যায়।
+
+**৩. Secret কখনো না বদলানো।** কর্মী গেছেন, laptop হারিয়েছে, তবু চাবি একই। মেয়াদ ধরে বদলান।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Image মানে খোলা চিঠি।
+2. Secret আসুক ফাইল হয়ে, `/run/secrets`-এ।
+3. App-এ `_FILE` রীতি রাখুন।
+4. Build-এ `--mount=type=secret`।
+5. ফাঁস হলে আগে বাতিল।
+
+## নিজেকে যাচাই করুন
+
+**১. Environment variable কি একদমই খারাপ?**
+
+::: details উত্তর
+সাধারণ setting-এ দারুণ। গোপন কিছুতে দুর্বল, কারণ `inspect` আর error report-এ বেরোয়।
+:::
+
+**২. Image-এ secret আছে কি না কীভাবে জানব?**
+
+::: details উত্তর
+`trivy image --scanners secret`, পরের [অধ্যায়ে](./security-scanning)।
+:::
+
+## হাতে-কলমে
+
+উপরের `leak`-টি ঠিক করুন: image-এ কোনোভাবেই যেন `demo` শব্দটি না থাকে।
+
+::: details সমাধান
 ```bash
-docker service create --name my-app --secret db_pass my-image
+cd ~/leak && rm -rf blobs *.json oci-layout
+echo ".env" > .dockerignore
+printf 'FROM alpine:3.24\nRUN --mount=type=secret,id=db_pass [ -s /run/secrets/db_pass ] && echo "had a password while building" > /note\nCMD ["cat", "/note"]\n' > Dockerfile
+printf "demo-pass-456" > ~/pass.txt
+docker build -q --secret id=db_pass,src=$HOME/pass.txt -t fixed . > /dev/null
+docker run --rm fixed
+docker history --no-trunc fixed | grep -c "demo-pass"
 ```
 
----
-
-## ৫. সিক্রেট মাউন্টিং (Mounting)
-
-ডিফল্টভাবে সিক্রেটস `/run/secrets/<secret_name>` ডিরেক্টরিতে থাকে। আপনার অ্যাপ্লিকেশন সেই ফাইল থেকে ডেটা রিড করে ব্যবহার করবে।
-
-```python
-# Python উদাহরণ
-with open('/run/secrets/db_password', 'r') as f:
-    db_password = f.read().strip()
+```text [আউটপুট]
+had a password while building
+0
 ```
+:::
 
----
+## রিভিশন
 
-## ৬. থার্ড-পার্টি সিক্রেট ম্যানেজার (HashiCorp Vault)
-
-বড় এন্টারপ্রাইজ লেভেলে ডকারের বিল্ট-ইন সিক্রেটস ম্যানেজমেন্টের পাশাপাশি **HashiCorp Vault**, **AWS Secrets Manager**, বা **Azure Key Vault** ব্যবহার করা হয়। এগুলো সিক্রেট রোটেশন (Secret Rotation) এবং আরও অ্যাডভান্সড সিকিউরিটি পলিসি প্রদান করে।
-
----
-
-## সারসংক্ষেপ (Summary)
-
-নিরাপদ অ্যাপ্লিকেশন আর্কিটেকচারের জন্য সেনসিটিভ ডেটা কখনোই হার্ডকোড করবেন না। ছোট প্রোজেক্টের জন্য **Docker Compose Secrets** এবং প্রোডাকশন বা ক্লাস্টারের জন্য **Docker Swarm Secrets** বা **Vault** ব্যবহার করা সবচেয়ে ভালো প্র্যাকটিস।
-
----
-
-> [!CAUTION]
-> সিক্রেটস ফাইলগুলো (যেমন: `password.txt`) কখনোই গিট বা সোর্স কন্ট্রোলে পুশ করবেন না। এগুলোকে `.gitignore`-এ রাখুন।
+- পাঁচ জায়গার কোনটি ভালো, কোনটি খারাপ?
+- `_FILE` রীতি কী?
+- ফাঁস হলে প্রথম কাজ?

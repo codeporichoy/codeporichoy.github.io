@@ -1,73 +1,208 @@
-# Docker Introduction 🐋
+# ১. Docker কী, আর কেন
 
-সফটওয়্যার ডেভেলপমেন্টের জগতে Docker একটি বিপ্লবী নাম। এটি অ্যাপ্লিকেশন লঞ্চ করার প্রসেসকে আমূল বদলে দিয়েছে। এই গাইডে আমরা ডকারের গভীরে প্রবেশ করবো।
+> **এই অধ্যায় শেষে পারবেন:** Container কী, virtual machine থেকে কোথায় আলাদা, আর image ও container-এর সম্পর্ক নিজের ভাষায় বলতে।
+>
+> **আগে জানা দরকার:** কিছুই না, শুধু টার্মিনাল খুলতে পারলেই চলবে।
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker কী? (What is Docker?)
+রিনা একটি app বানাল, তার laptop-এ চমৎকার চলে। করিমের computer-এ দিল: "Python-এর version মেলে না"। Server-এ তুলল: "একটি library নেই"। তিন জায়গা, তিন রকম কান্না, আর একটাই উত্তর: "**আমার computer-এ তো চলছিল!**"
 
-**Docker** হলো একটি ওপেন-সোর্স প্ল্যাটফর্ম যা অ্যাপ্লিকেশনগুলোকে কন্টেইনারের মধ্যে তৈরি (Build), শিপ (Ship) এবং রান (Run) করতে সহায়তা করে। এটি ডেভেলপমেন্ট এনভায়রনমেন্ট এবং প্রোডাকশন এনভায়রনমেন্টের মধ্যকার ব্যবধান কমিয়ে আনে।
+করিম বলল, "তাহলে তোমার computer-টাই পাঠিয়ে দাও।" মজা করে বলা, কিন্তু Docker প্রায় সেটাই করে।
 
-সহজ ভাষায়, ডকার হলো এমন একটি টুল যা আপনার অ্যাপ এবং তার প্রয়োজনীয় সব লাইব্রেরিকে একটি বাক্সে (Container) ভরে দেয়, যাতে সেটি যেকোনো কম্পিউটারে একইভাবে চলে।
+## সহজ করে ভাবুন: জাহাজের container
 
----
+আগে জাহাজে মাল উঠত বস্তা, ড্রাম, ঝুড়ি আলাদা আলাদা ভাবে। তুলতে সপ্তাহ লাগত, অর্ধেক ভাঙত। তারপর এলো এক মাপের লোহার বাক্স। ভেতরে আম না গাড়ি, crane-এর জানার দরকার নেই। **যেকোনো বাক্স, যেকোনো জাহাজে, একই নিয়মে।**
 
-## ২. Docker এর ইতিহাস (History of Docker)
+Docker container-ও তাই। ভেতরে আপনার app, ঠিক version-এর Python, সব library। যে computer-এ Docker আছে, সেখানেই একইভাবে চলে।
 
-- **২০১০:** Solomon Hykes এবং তার টিম ফ্রান্সে **dotCloud** নামে একটি PaaS (Platform as a Service) কোম্পানি শুরু করেন।
-- **২০১৩:** dotCloud তাদের ইন্টারনাল প্রজেক্ট হিসেবে তৈরি করা 'Docker' কে ওপেন-সোর্স হিসেবে প্রকাশ করে।
-- **২০১৪:** Docker ১.০ ভার্সন রিলিজ হয় এবং এটি অবিশ্বাস্য দ্রুতগতিতে জনপ্রিয়তা পেতে শুরু করে।
-- **বর্তমান:** আজ ডকার কন্টেইনারাইজেশনের জন্য ইন্ডাস্ট্রির স্ট্যান্ডার্ড হয়ে দাঁড়িয়েছে।
+| শব্দ | রান্নাঘরের ভাষায় |
+| --- | --- |
+| **Dockerfile** | রেসিপি, কাগজে লেখা |
+| **Image** | রেসিপি মেনে বানানো, ফ্রিজে রাখা তৈরি খাবার (বদলায় না) |
+| **Container** | গরম করে পাতে দেওয়া খাবার (চলছে, একটি image থেকে যত খুশি) |
+| **Registry** | খাবারের দোকান, যেমন Docker Hub |
 
----
+## টার্মিনালে দেখি
 
-## ৩. Docker Architecture Overview
+### ১. প্রথম container
 
-Docker একটি **Client-Server** আর্কিটেকচার অনুসরণ করে। এর প্রধান তিনটি অংশ হলো:
+(এখনো Docker বসাননি? [পরের অধ্যায়ে](./installation) বসাবেন। এখানে শুধু দেখুন।)
 
-- **Docker Client:** এটি হলো সেই মাধ্যম (CLI), যার মাধ্যমে আমরা ডকারকে কমান্ড দিই (যেমন: `docker run`)।
-- **Docker Daemon (Host):** এটি ব্যাকগ্রাউন্ডে চলে এবং কন্টেইনার তৈরি, রান এবং ম্যানেজ করার আসল কাজগুলো করে।
-- **Docker Registry:** এটি হলো একটি স্টোরেজ যেখানে ডকার ইমেজগুলো রাখা হয় (যেমন: Docker Hub)।
+```bash
+docker run hello-world
+```
 
----
+```text [আউটপুট]
+Hello from Docker!
+This message shows that your installation appears to be working correctly.
 
-## ৪. Docker Ecosystem
+To generate this message, Docker took the following steps:
+ 1. The Docker client contacted the Docker daemon.
+ 2. The Docker daemon pulled the "hello-world" image from the Docker Hub.
+    (amd64)
+ 3. The Docker daemon created a new container from that image which runs the
+    executable that produces the output you are currently reading.
+ 4. The Docker daemon streamed that output to the Docker client, which sent it
+    to your terminal.
 
-ডকার শুধুমাত্র একটি টুল নয়, এটি একটি বিশাল ইকোসিস্টেম। এর প্রধান উপাদানগুলো হলো:
-- **Docker Engine:** মূল কন্টেইনারাইজেশন টেকনোলজি।
-- **Docker Hub:** ইমেজ শেয়ার এবং ম্যানেজ করার ক্লাউড প্লেস।
-- **Docker Compose:** মাল্টি-কন্টেইনার অ্যাপ চালানোর টুল।
-- **Docker Swarm:** ডকারের নিজস্ব অর্কেস্ট্রেশন টুল।
-- **Docker Desktop:** উইন্ডোজ বা ম্যাকের জন্য সহজ ইন্টারফেস।
+To try something more ambitious, you can run an Ubuntu container with:
+ $ docker run -it ubuntu bash
 
----
+Share images, automate workflows, and more with a free Docker ID:
+ https://hub.docker.com/
 
-## ৫. Docker Editions
+For more examples and ideas, visit:
+ https://docs.docker.com/get-started/
+```
 
-ডকার মূলত দুটি ভার্সনে পাওয়া যায়:
-- **Docker Community Edition (CE):** এটি ফ্রি এবং ডেভেলপার বা ছোট টিমের জন্য একদম উপযুক্ত।
-- **Docker Enterprise (EE):** এটি বড় কোম্পানিগুলোর জন্য তৈরি, যেখানে সিকিউরিটি এবং সাপোর্টকে বেশি গুরুত্ব দেওয়া হয় (বর্তমানে এটি Mirantis দ্বারা পরিচালিত)।
+এক কমান্ডে যা হলো: image নেই দেখে Docker Hub থেকে নামল, সেটি থেকে container তৈরি হলো, চলল, লেখা ছাপাল, থামল।
 
----
+### ২. অন্য জগতের একটি computer
 
-## ৬. Docker কেন এত জনপ্রিয়? (Why Docker is popular?)
+```bash
+docker run --rm alpine:3.24 cat /etc/os-release
+docker run --rm python:3.14-slim python --version
+docker run --rm python:3.13-slim python --version
+```
 
-- **Speed:** ভার্চুয়াল মেশিনের তুলনায় ডকার কন্টেইনার অনেক দ্রুত স্টার্ট হয়।
-- **Standardization:** এটি অ্যাপ ডেভেলপমেন্টের একটি স্ট্যান্ডার্ড ফরম্যাট তৈরি করে।
-- **Version Control for Infrastructure:** ইমেজের মাধ্যমে আপনি ইনফ্রাস্ট্রাকচারের ভার্সন কন্ট্রোল করতে পারেন।
-- **Cost Effective:** কম হার্ডওয়্যারে অনেক বেশি অ্যাপ চালানো যায়।
+```text [আউটপুট]
+NAME="Alpine Linux"
+ID=alpine
+VERSION_ID=3.24.4
+PRETTY_NAME="Alpine Linux v3.24"
+HOME_URL="https://alpinelinux.org/"
+BUG_REPORT_URL="https://gitlab.alpinelinux.org/alpine/aports/-/issues"
+Python 3.14.11
+Python 3.13.18
+```
 
----
+আপনার computer-এ Python না থাকলেও চলে, আর দুই version পাশাপাশি থাকে, ঝগড়া নেই।
 
-## ৭. Docker Alternatives (বিকল্পসমূহ)
+### ৩. Virtual Machine থেকে আলাদা কোথায়
 
-ডকার সেরা হলেও এর কিছু বিকল্প আছে যা বর্তমান মার্কেটে ব্যবহৃত হয়:
-- **Podman:** এটি একটি ডেমোন-লেস কন্টেইনার ইঞ্জিন (RedHat-এর তৈরি)।
-- **LXC (Linux Containers):** এটি আরও লো-লেভেল কন্টেইনার টেকনোলজি।
-- **containerd / runc:** এগুলো ডকারের ভেতরের কম্পোনেন্ট যা এখন আলাদাভাবেও ব্যবহার করা হয় (বিশেষ করে Kubernetes-এ)।
+```mermaid
+graph TD
+    subgraph VM["Virtual Machine"]
+        A1["App"] --> G1["পুরো Guest OS"]
+        G1 --> H1["Hypervisor"]
+        H1 --> X1["Hardware"]
+    end
+    subgraph C["Container"]
+        A2["App + library"] --> D2["Docker"]
+        D2 --> K2["Host-এর kernel"]
+        K2 --> X2["Hardware"]
+    end
+```
 
----
+| | Virtual Machine | Container |
+| --- | --- | --- |
+| ভেতরে | পুরো OS, নিজের kernel | শুধু app ও তার library |
+| চালু হতে | প্রায় এক মিনিট | এক সেকেন্ডের কম |
+| আকার | কয়েক GB | কয়েক MB থেকে কয়েকশো MB |
+| আলাদা থাকা | বেশি শক্ত | kernel ভাগ করে, একটু কম |
 
-## ৮. Industry Adoption
+VM হলো আলাদা **বাড়ি**, container একই দালানের আলাদা **ফ্ল্যাট**: দেয়াল নিজের, ভিত্তি (kernel) সবার এক। প্রমাণ:
 
-বর্তমানে ছোট স্টার্টআপ থেকে শুরু করে Google, Amazon, এবং Netflix এর মতো জায়ান্ট কোম্পানিগুলো ডকার ব্যবহার করছে। ৯০% এর বেশি আধুনিক ক্লাউড আর্কিটেকচার এবং CI/CD পাইপলাইন এখন ডকারের ওপর ভিত্তি করে তৈরি।
+```bash
+[ "$(uname -r)" = "$(docker run --rm alpine:3.24 uname -r)" ] && echo "same kernel"
+```
+
+```text [আউটপুট]
+same kernel
+```
+
+### ৪. Container আসলে একটি process
+
+```bash
+docker run -d --name napper alpine:3.24 sleep 300 > /dev/null
+ps | grep -q "[s]leep 300" && echo "outside: just another process"
+docker exec napper ps
+docker rm -f napper
+```
+
+```text [আউটপুট]
+outside: just another process
+PID   USER     TIME  COMMAND
+    1 root      0:00 sleep 300
+    7 root      0:00 ps
+napper
+```
+
+বাইরে থেকে (Linux-এ) এটি আর দশটা process-এর মতোই। ভেতর থেকে মনে হয় সে একাই আছে, এমনকি নিজেকে ১ নম্বর দেখে। এই "চোখে ঠুলি" পরানোর কাজ Linux-এর **namespace**, আর কতটুকু CPU ও memory পাবে তা ঠিক করে **cgroup**। বিস্তারিত [ভেতরের কথায়](./architecture)।
+
+### ৫. কোথায় কাজে লাগে, কোথায় নয়
+
+**কাজে লাগে:** team-এর সবার একই পরিবেশ, এক কমান্ডে database চালু, test, server-এ একইভাবে deploy।
+
+**দরকার নেই:** একটি ছোট script, একটি সাধারণ static site (hosting-ই যথেষ্ট), বা desktop-এর জানালাওয়ালা app।
+
+## বলুন তো, ডেটা কোথায় গেল?
+
+```bash
+docker run --rm alpine:3.24 sh -c 'echo "important" > /note.txt; cat /note.txt'
+docker run --rm alpine:3.24 cat /note.txt
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+important
+cat: can't open '/note.txt': No such file or directory
+```
+
+দুটি আলাদা container! প্রথমটির লেখা প্রথমটির সাথেই মুছে গেছে। Image একই থাকে, প্রতিটি container নতুন পাতে নতুন খাবার। ডেটা রাখতে [volume](./volumes) লাগে।
+:::
+
+## সাধারণ ভুল
+
+**১. Image আর container গুলিয়ে ফেলা।** Image হলো ছাঁচ, container হলো তা দিয়ে বানানো চলন্ত জিনিস।
+
+**২. Container-কে ছোট VM ভাবা।** একটি container-এ একটি প্রধান কাজ। ভেতরে ঢুকে হাতে software বসানো নয়, [Dockerfile](./dockerfile-basics) লিখুন।
+
+**৩. "Docker মানেই নিরাপদ" ভাবা।** Kernel ভাগ করা, তাই সাবধানতা লাগে: [Security](./security-basics)।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Docker app আর তার পরিবেশ একসাথে বাঁধে।
+2. Dockerfile রেসিপি, image তৈরি খাবার, container পাতের খাবার।
+3. VM আলাদা বাড়ি, container আলাদা ফ্ল্যাট।
+4. Container আসলে আলাদা করে রাখা একটি process।
+5. Container মুছলে ভেতরের লেখাও যায়।
+
+## নিজেকে যাচাই করুন
+
+**১. Windows-এর Docker-এ Linux container চলে কীভাবে?**
+
+::: details উত্তর
+ভেতরে একটি ছোট Linux VM (WSL 2) চলে, container-গুলো তার kernel ব্যবহার করে।
+:::
+
+**২. একটি image থেকে কয়টি container হয়?**
+
+::: details উত্তর
+যত খুশি। Image বদলায় না, তাই ভাগ করা যায়।
+:::
+
+## হাতে-কলমে
+
+তিনটি আলাদা Linux (`alpine:3.24`, `python:3.14-slim`, `nginx:1.30-alpine`) চালিয়ে প্রতিটির নাম (`PRETTY_NAME`) দেখুন।
+
+::: details সমাধান
+```bash
+for image in alpine:3.24 python:3.14-slim nginx:1.30-alpine; do
+  echo "$image: $(docker run --rm $image grep PRETTY_NAME /etc/os-release)"
+done
+```
+
+```text [আউটপুট]
+alpine:3.24: PRETTY_NAME="Alpine Linux v3.24"
+python:3.14-slim: PRETTY_NAME="Debian GNU/Linux 13 (trixie)"
+nginx:1.30-alpine: PRETTY_NAME="Alpine Linux v3.24"
+```
+:::
+
+## রিভিশন
+
+- চারটি শব্দ রান্নাঘরের ভাষায় বলুন।
+- VM আর container-এর আসল পার্থক্য কী?
+- Container-এর ভেতরে লেখা ফাইল কখন হারায়?

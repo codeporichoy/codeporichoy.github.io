@@ -1,104 +1,269 @@
-# Docker Compose - Advanced: প্রফেশনাল কনফিগারেশন 🚀
+# ২৫. Compose-এর উন্নত কৌশল
 
-ডকার কম্পোজের বেসিক জানার পর, প্রোডাকশন লেভেলে অ্যাপ চালানোর জন্য কিছু অ্যাডভান্সড ফিচারের প্রয়োজন হয়। এই গাইডে আমরা শিখবো কিভাবে কন্টেইনারের রিসোর্স কন্ট্রোল করা যায়, হেলথচেক সেটআপ করা যায় এবং প্রোফাইল ব্যবহার করে স্মার্টলি কন্টেইনার ম্যানেজ করা যায়।
+> **এই অধ্যায় শেষে পারবেন:** এক project থেকে development, test ও production চালাতে, আর `watch` দিয়ে দ্রুত কোড লিখতে।
+>
+> **আগে জানা দরকার:** [Health Check](./healthchecks), [Compose-এর অংশ](./docker-compose-services)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. হেলথচেক (Healthcheck)
+একই নাটক, তিন মঞ্চ: মহড়াঘরে জিনস পরে, পরীক্ষায় দর্শক ছাড়া, আর আসল রাতে পুরো সাজে। প্রতিটির জন্য কি আলাদা চিত্রনাট্য? না, **মূল একটিই**, সাথে ছোট একটি চিরকুট: "আজকের পার্থক্য এই"।
 
-কখনো কখনো একটি কন্টেইনার "Running" দেখালেও ভেতরে সার্ভিসটি আসলে রেডি থাকে না (যেমন- ডাটাবেস চালু হতে সময় নেয়)। হেলথচেক দিয়ে এটি চেক করা যায়:
+## সহজ করে ভাবুন: মূল ফাইল আর চিরকুট
 
-```yaml
+| ফাইল | কী থাকে |
+| --- | --- |
+| `compose.yaml` | সবখানে যা একই |
+| `compose.override.yaml` | development-এর পার্থক্য, **নিজে থেকেই মেশে** |
+| `compose.prod.yaml` | production-এর পার্থক্য, `-f` দিয়ে বলতে হয় |
+
+## টার্মিনালে দেখি
+
+### ১. একটির উপরে আরেকটি
+
+```bash
+mkdir stage && cd stage
+cat > compose.yaml <<'END'
+services:
+  web:
+    image: nginx:1.30-alpine
+    environment: { LEVEL: base }
+END
+cat > compose.override.yaml <<'END'
+services:
+  web:
+    ports: ["8080:80"]
+    environment: { LEVEL: debug }
+END
+cat > compose.prod.yaml <<'END'
+services:
+  web:
+    ports: ["80:80"]
+    restart: always
+    environment: { LEVEL: info }
+END
+docker compose config | grep -E "LEVEL|published|restart"
+echo "--- production"
+docker compose -f compose.yaml -f compose.prod.yaml config | grep -E "LEVEL|published|restart"
+```
+
+```text [আউটপুট]
+      LEVEL: debug
+        published: "8080"
+--- production
+    restart: always
+      LEVEL: info
+        published: "80"
+```
+
+`-f` দিলে override আর নিজে মেশে না। প্রতিবার লম্বা না লিখতে server-এর `.env`-এ রাখুন: `COMPOSE_FILE=compose.yaml:compose.prod.yaml`।
+
+তালিকা (ports) মেশার সময় **যোগ হয়**, মুছে যায় না। পুরোটা বদলাতে `ports: !override [...]`।
+
+### ২. Profile: দরকারে চালু
+
+```bash
+cat > compose.yaml <<'END'
+services:
+  app:
+    image: nginx:1.30-alpine
+  admin:
+    image: nginx:1.30-alpine
+    profiles: [tools]
+  seed:
+    image: alpine:3.24
+    command: ["echo", "sample data loaded"]
+    profiles: [setup]
+END
+rm compose.override.yaml
+docker compose config --services
+docker compose --profile tools config --services | sort
+docker compose run --rm seed
+docker compose down
+```
+
+```text [আউটপুট]
+app
+admin
+app
+sample data loaded
+```
+
+Database-এর admin panel, নমুনা ডেটা, test: রোজ লাগে না এমন সব profile-এ।
+
+### ৩. `watch`: লিখলেই চলে
+
+[Bind mount](./bind-mounts)-এর বদলে Compose নিজে ফাইল পাহারা দেয়:
+
+```bash
+cat > app.py <<'END'
+from flask import Flask
+app = Flask(__name__)
+
+@app.get("/")
+def home():
+    return "first\n"
+END
+echo "flask==3.1.2" > requirements.txt
+cat > Dockerfile <<'END'
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -q --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["flask", "run", "--host", "0.0.0.0", "--debug"]
+END
+cat > compose.yaml <<'END'
+services:
+  web:
+    build: .
+    ports: ["8080:5000"]
+    develop:
+      watch:
+        - action: sync
+          path: .
+          target: /app
+          ignore: [requirements.txt]
+        - action: rebuild
+          path: requirements.txt
+END
+docker compose up -d
+docker compose watch --no-up > /dev/null 2>&1 &
+until curl -sf localhost:8080; do sleep 0.5; done
+sleep 2; sed -i 's/first/second/' app.py; sleep 5
+curl -s localhost:8080
+kill %1; docker compose down
+```
+
+```text [আউটপুট]
+first
+second
+```
+
+| `action` | কাজ | কখন |
+| --- | --- | --- |
+| `sync` | ফাইলটি ভেতরে কপি | কোড, app নিজে reload করে |
+| `sync+restart` | কপি + restart | config ফাইল |
+| `rebuild` | নতুন image | dependency বদলালে |
+
+macOS ও Windows-এ এটি bind mount-এর চেয়ে দ্রুত, আর `node_modules` চাপা পড়ার ঝামেলা নেই। সাধারণত শুধু `docker compose up --watch`।
+
+### ৪. Secret
+
+```bash
+echo "demo-password" > db_password.txt
+cat > compose.yaml <<'END'
 services:
   db:
-    image: postgres
-    healthcheck:
-      test: ["CMD-SHELL", "pg_isready -U postgres"]
-      interval: 10s
-      timeout: 5s
-      retries: 5
+    image: postgres:18-alpine
+    environment:
+      POSTGRES_PASSWORD_FILE: /run/secrets/db_password
+    secrets: [db_password]
+secrets:
+  db_password:
+    file: ./db_password.txt
+END
+docker compose up -d
+docker compose exec db cat /run/secrets/db_password
+docker inspect stage-db-1 | grep -c "demo-password"
+docker compose down -v
 ```
 
----
-
-## ২. রিসোর্স লিমিট (Resource Limits)
-
-একটি কন্টেইনার যেন আপনার পুরো সার্ভারের সব RAM বা CPU দখল করে না নেয়, সেজন্য লিমিট সেট করা জরুরি:
-
-```yaml
-services:
-  web:
-    image: nginx
-    deploy:
-      resources:
-        limits:
-          cpus: "0.50" # সর্বোচ্চ ৫০% CPU
-          memory: 512M # সর্বোচ্চ ৫১২ মেগাবাইট RAM
-        reservations:
-          memory: 128M # মিনিমাম ১২৮ মেগাবাইট রিজার্ভ থাকবে
+```text [আউটপুট]
+demo-password
+0
 ```
 
----
+Password এখন `inspect`-এ নেই। অনেক official image `..._FILE` রূপ বোঝে। বিস্তারিত [Secrets](./secrets)।
 
-## ৩. বিল্ড আর্গুমেন্ট (Build Arguments)
+### ৫. `include`: বড় project ভাগ করা
 
-ইমেজ বিল্ড করার সময় যদি কোনো ভ্যারিয়েবল পাস করার দরকার হয় (যেমন- সফটওয়্যার ভার্সন):
+```bash
+mkdir -p monitoring
+printf 'services:\n  prometheus:\n    image: prom/prometheus:v3.17.0\n' > monitoring/compose.yaml
+printf 'include:\n  - monitoring/compose.yaml\nservices:\n  app:\n    image: nginx:1.30-alpine\n' > compose.yaml
+docker compose config --services | sort
+```
 
-```yaml
+```text [আউটপুট]
+app
+prometheus
+```
+
+প্রতি দল নিজের ফাইল রাখে, মূল ফাইলটি শুধু জোড়ে।
+
+## বলুন তো, কয়টি port খুলবে?
+
+`compose.yaml`-এ `ports: ["8080:80"]`, `compose.override.yaml`-এ `ports: ["9090:80"]`।
+
+::: details উত্তর দেখুন
+দুটিই, কারণ তালিকা যোগ হয়। তাই মূল ফাইলে port না রেখে শুধু override আর prod-এ রাখা পরিষ্কার।
+:::
+
+## সাধারণ ভুল
+
+**১. Server-এ override ফাইল চলে যাওয়া।** Debug mode production-এ! `-f` দিয়ে স্পষ্ট বলুন, বা `COMPOSE_FILE`।
+
+**২. `depends_on`-এ profile-ওয়ালা service।** Profile চালু না থাকলে error। সম্পর্কিতদের একই profile দিন।
+
+**৩. তিন পরিবেশে তিনটি পুরো ফাইল।** কিছুদিন পরে তিনটি তিন রকম। মূল + পার্থক্য।
+
+## পাঁচ লাইনে সারাংশ
+
+1. মূল ফাইল + ছোট চিরকুট।
+2. `override` নিজে মেশে, `-f` দিলে নয়।
+3. Profile দিয়ে কম-লাগা service লুকান।
+4. `watch` কোড লেখার সেরা উপায়।
+5. `secrets` আর `_FILE` দিয়ে password।
+
+## নিজেকে যাচাই করুন
+
+**১. কোন কোন service চলবে, না চালিয়ে দেখব?**
+
+::: details উত্তর
+`docker compose config --services`, বা `docker compose up --dry-run`।
+:::
+
+**২. Compose কি production-এ ঠিক?**
+
+::: details উত্তর
+একটি server-এ, ছোট-মাঝারি app-এ দিব্যি। অনেক server বা শূন্য-বিরতির update লাগলে [Swarm](./swarm-basics) বা [Kubernetes](./docker-vs-k8s)।
+:::
+
+## হাতে-কলমে
+
+`compose.test.yaml` লিখুন, যেখানে `tests` service `api` সুস্থ হলে তাকে ডাকে, আর পুরো কাজের exit code-ই CI পায়।
+
+::: details সমাধান
+```bash
+cat > compose.yaml <<'END'
 services:
   api:
-    build:
-      context: .
-      args:
-        - APP_VERSION=1.0.0
-```
-
----
-
-## ৪. এক্সটেন্ডস এবং ইনহেরিটেন্স (Extends)
-
-একই কনফিগারেশন বারবার না লিখে একটি কমন অংশকে অন্য সার্ভিসে ব্যবহার করা যায়:
-
-```yaml
+    image: nginx:1.30-alpine
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --spider http://127.0.0.1/ || exit 1"]
+      interval: 1s
+      retries: 10
+END
+cat > compose.test.yaml <<'END'
 services:
-  base:
-    image: my-app
-    environment:
-      - NODE_ENV=production
-
-  web:
-    extends: base
-    ports:
-      - "80:80"
+  tests:
+    image: alpine:3.24
+    command: ["sh", "-c", "wget -qO- http://api | grep -q nginx && echo 'test passed'"]
+    depends_on:
+      api: { condition: service_healthy }
+END
+docker compose -f compose.yaml -f compose.test.yaml run --rm tests; echo "exit code $?"
+docker compose -f compose.yaml -f compose.test.yaml down
 ```
 
----
-
-## ৫. প্রোফাইল (Profiles)
-
-সবসময় সব কন্টেইনারের দরকার হয় না। প্রোফাইল ব্যবহার করে আপনি বেছে নিতে পারেন কোনগুলো চালু হবে:
-
-```yaml
-services:
-  debug-tool:
-    image: alpine
-    profiles:
-      - debug # এটি শুধু 'docker-compose --profile debug up' বললেই চলবে
+```text [আউটপুট]
+test passed
+exit code 0
 ```
+:::
 
----
+## রিভিশন
 
-## ৬. এডভান্সড ফিচার সামারি
-
-| ফিচার               | কাজ                                                         |
-| :------------------ | :---------------------------------------------------------- |
-| **Depends On**      | কন্টেইনারের শুরুর ক্রম এবং কন্ডিশন (যেমন: healthy) ঠিক করে  |
-| **Healthcheck**     | কন্টেইনারের ভেতরে সার্ভিসটি সচল কি না তা নিশ্চিত করে        |
-| **Resource Limits** | RAM এবং CPU ব্যবহার নিয়ন্ত্রণ করে                           |
-| **Build Args**      | ডকারফাইলে ইমেজের ভেতর ডাইনামিক ডেটা পাঠাতে সাহায্য করে      |
-| **Profiles**        | সার্ভিসগুলোকে বিভিন্ন গ্রুপে ভাগ করে প্রয়োজন অনুযায়ী চালানো |
-
----
-
-> [!TIP]
-> প্রোডাকশনে সবসময় `Resource Limits` ব্যবহার করার চেষ্টা করুন। এটি আপনার সিস্টেমকে স্ট্যাবল রাখতে সাহায্য করবে।
+- কোন ফাইল নিজে মেশে, কোনটি বলতে হয়?
+- তিনটি `watch` action কী?
+- Profile কোন জিনিসের জন্য?

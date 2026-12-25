@@ -1,86 +1,221 @@
-# Docker Compose Introduction: মাল্টি-কন্টেইনার ম্যানেজমেন্ট 🎼
+# ২১. Docker Compose: এক ফাইলে পুরো app
 
-একটি প্রজেক্টে যখন অনেকগুলো কন্টেইনার (যেমন: Frontend, Backend, Database, Redis) একসাথে কাজ করে, তখন প্রতিটির জন্য আলাদাভাবে `docker run` কমান্ড দেওয়া বেশ কষ্টসাধ্য। এই সমস্যা সমাধানের জন্যই **Docker Compose** ব্যবহার করা হয়। এটি একটি টুল যা আপনাকে একটি মাত্র ফাইল ব্যবহার করে পুরো অ্যাপ্লিকেশন স্ট্যাকটি ডিফাইন এবং রান করতে সাহায্য করে।
+> **এই অধ্যায় শেষে পারবেন:** কয়েকটি container-এর app একটি `compose.yaml`-এ লিখে এক কমান্ডে চালাতে।
+>
+> **আগে জানা দরকার:** [Network](./networking), [Volume](./volumes)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Docker Compose কি?
+আগের Part-এর প্রজেক্টে দশটির মতো কমান্ড ছিল: network, volume, ক্রম, port, env। নতুন সহকর্মী এলে তাঁকে কি সেই তালিকা পাঠাবেন? একটি বাদ পড়লেই চলে না। বাজনার দলে প্রত্যেককে আলাদা করে "এবার তুমি" বলতে হয় না, সামনে থাকে **স্বরলিপি** আর একজন পরিচালক। Compose সেই পরিচালক।
 
-ডকার কম্পোজ হলো একটি অর্কেস্ট্রেশন টুল (Orchestration Tool) যা একটি `YAML` ফাইলের মাধ্যমে মাল্টি-কন্টেইনার অ্যাপ্লিকেশনগুলো পরিচালনা করে।
+## সহজ করে ভাবুন: স্বরলিপি
 
-- **The Concept:** একটি ফাইলের ভেতর সব কন্টেইনারের কনফিগারেশন লিখে রাখা হয় এবং একটি মাত্র কমান্ডে (`docker-compose up`) সব সার্ভিস একসাথে চালু করা হয়।
+`compose.yaml` ফাইলে লেখেন **কী চাই** (কোন কোন service, কোন port, কোন volume), কীভাবে করতে হবে তা নয়। `docker compose up` ফাইলের সাথে বাস্তব মেলায়: যা নেই তা বানায়, যা বদলেছে তা নতুন করে, বাকিটা ছোঁয় না।
 
----
+## টার্মিনালে দেখি
 
-## ২. docker-compose.yml এর স্ট্রাকচার
+### ১. প্রথম ফাইল
 
-কম্পোজ ফাইলের মূল ভিত্তি হলো **Services**, **Networks**, এবং **Volumes**। নিচে একটি বেসিক উদাহরণ দেওয়া হলো:
+```bash
+mkdir counter && cd counter
+cat > app.py <<'END'
+import os
+import redis
+from flask import Flask
 
-```yaml
-version: "3.8" # কম্পোজ ফাইল ভার্সন
+app = Flask(__name__)
+store = redis.Redis(host=os.environ["REDIS_HOST"])
 
-services:
-  web: # সার্ভিসের নাম
-    build: . # বর্তমান ডিরেক্টরি থেকে ইমেজ বিল্ড করবে
-    ports:
-      - "80:80"
-    networks:
-      - app-net
+@app.get("/")
+def home():
+    return f"visitor number {store.incr('visits')}\n"
+END
+printf 'flask==3.1.2\nredis==7.0.1\n' > requirements.txt
+cat > Dockerfile <<'END'
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -q --no-cache-dir -r requirements.txt
+COPY . .
+CMD ["flask", "run", "--host", "0.0.0.0"]
+END
 
-  db:
-    image: postgres:14
-    environment:
-      POSTGRES_PASSWORD: example
-    networks:
-      - app-net
-
-networks:
-  app-net:
-    driver: bridge
-```
-
----
-
-## ৩. সার্ভিস ডেফিনিশন (Service Definition)
-
-কম্পোজ ফাইলে প্রতিটি কন্টেইনারকে একটি **Service** বলা হয়। প্রতিটি সার্ভিসে আপনি নির্দিষ্ট করতে পারেন:
-
-- কোন ইমেজ ব্যবহার হবে? (`image:` বা `build:`)
-- কোন পোর্টে চলবে? (`ports:`)
-- এনভায়রনমেন্ট ভ্যারিয়েবল কি হবে? (`environment:`)
-- মেমোরি লিমিট কত হবে?
-
----
-
-## ৪. ডিপেনডেন্সি ম্যানেজমেন্ট (Dependency Management)
-
-কম্পোজ ফাইলে আপনি বলে দিতে পারেন কোনো সার্ভিস অন্য সার্ভিসের ওপর নির্ভর করে কি না। যেমন- ডাটাবেস চালু না হওয়া পর্যন্ত অ্যাপ চালু হবে না:
-
-```yaml
+cat > compose.yaml <<'END'
 services:
   web:
     build: .
+    ports:
+      - "8080:5000"
+    environment:
+      REDIS_HOST: cache
     depends_on:
-      - db
+      - cache
+
+  cache:
+    image: redis:8.4-alpine
+    volumes:
+      - visits:/data
+
+volumes:
+  visits:
+END
+
+docker compose up -d
+until curl -sf localhost:8080; do sleep 0.5; done
+curl -s localhost:8080
 ```
 
----
+```text [আউটপুট]
+visitor number 1
+visitor number 2
+```
 
-## ৫. ইন্সটলেশন (Installation)
+Network-এর নাম কোথাও লিখিনি! Compose নিজেই একটি বানায়, আর **service-এর নামই ঠিকানা** (`cache`)।
 
-- **Docker Desktop:** আপনি যদি উইন্ডোজ বা ম্যাক-এ ডকার ডেস্কটপ ব্যবহার করেন, তবে ডকার কম্পোজ আগে থেকেই ইন্সটল করা থাকে।
-- **Linux:** লিনাক্সে ডকার কম্পোজ আলাদাভাবে ইন্সটল করতে হতে পারে। তবে বর্তমানে `docker compose` (স্ল্যাশ ছাড়া) কমান্ডটি ডকার সিএলআই (CLI)-এর সাথেই ডিফল্ট হিসেবে থাকে।
+### ২. কী কী তৈরি হলো
 
----
+```bash
+docker compose ps --format '{{.Service}}: {{.State}}'
+docker network ls --filter name=counter --format '{{.Name}}'
+docker volume ls --filter name=counter --format '{{.Name}}'
+```
 
-## ৬. ভার্সন কম্প্যাটিবিলিটি (Version Compatibility)
+```text [আউটপুট]
+cache: running
+web: running
+counter_default
+counter_visits
+```
 
-কম্পোজ ফাইলের শুরুতে একটি `version` উল্লেখ করা হয় (যেমন: `3.0`, `3.8`)।
+সবার সামনে folder-এর নাম (`counter`), একে বলে **project name**। তাই একই computer-এ দশটি project ধাক্কা খায় না।
 
-- আপনার ডকার ইঞ্জিনের ভার্সনের সাথে সামঞ্জস্য রেখে সঠিক ভার্সন ব্যবহার করতে হয়।
-- আধুনিক ডকার ভার্সনে ভার্সন উল্লেখ করা এখন ঐচ্ছিক (Optional), তবে সুরুতে এটি রাখা প্র্যাকটিস হিসেবে ভালো।
+### ৩. রোজকার কমান্ড
 
----
+```bash
+docker compose logs web --no-log-prefix | grep -c "GET /"
+docker compose exec cache redis-cli get visits
+docker compose stop
+docker compose ps -a --format '{{.Service}}: {{.State}}'
+docker compose start
+```
 
-> [!TIP]
-> ডকার কম্পোজ মেইনলি লোকাল ডেভেলপমেন্ট এবং টেস্টিংয়ের জন্য বেশি ব্যবহৃত হয়। প্রোডাকশনে হাই-লেভেল অর্কেস্ট্রেশনের জন্য অনেক সময় কুইবারনেটিস (Kubernetes) ব্যবহার করা হয়।
+```text [আউটপুট]
+2
+2
+cache: exited
+web: exited
+```
+
+| কমান্ড | কাজ |
+| --- | --- |
+| `up -d` | চালাও, বা বদল মেলাও |
+| `up -d --build` | কোড বদলেছে, আগে build |
+| `ps`, `logs -f`, `top` | দেখা |
+| `exec web sh` | চলন্ত service-এ ঢোকা |
+| `run --rm web python x.py` | নতুন container-এ এককালীন কাজ |
+| `restart web` | একটি service আবার |
+| `down` | container ও network মোছো, **volume থাকে** |
+
+### ৪. বদল মেলানো
+
+```bash
+sleep 2; docker compose ps -q cache > before.txt
+sed -i 's/8080:5000/8090:5000/' compose.yaml
+docker compose up -d
+until curl -sf localhost:8090; do sleep 0.5; done
+docker compose ps -q cache | diff -q - before.txt > /dev/null && echo "cache was not touched"
+```
+
+```text [আউটপুট]
+visitor number 3
+cache was not touched
+```
+
+শুধু `web` নতুন হলো, কারণ শুধু তার লেখা বদলেছে।
+
+### ৫. মোছা, আর ডেটার পরীক্ষা
+
+```bash
+docker compose down
+docker compose up -d
+until curl -sf localhost:8090; do sleep 0.5; done
+docker compose down -v
+docker compose up -d
+until curl -sf localhost:8090; do sleep 0.5; done
+```
+
+```text [আউটপুট]
+visitor number 4
+visitor number 1
+```
+
+`down`-এর পরে গোনা চলতে থাকল, `down -v`-এর পরে **আবার ১**। `-v` মানে ডেটাও শেষ।
+
+## বলুন তো, ব্রাউজারে কী দেখবেন?
+
+`app.py`-তে লেখা বদলে `docker compose up -d` দিলেন। নতুন লেখা আসবে?
+
+::: details উত্তর দেখুন
+না। ফাইলে `build: .` থাকলেও image আগে থেকে থাকলে Compose আর build করে না। `docker compose up -d --build` দিন। কোড লেখার সময় [`watch`](./docker-compose-advanced) আরও ভালো।
+:::
+
+## সাধারণ ভুল
+
+**১. উপরে `version: "3.8"` লেখা।** পুরোনো নিয়ম, এখন উপেক্ষা হয় আর সতর্কবার্তা আসে। লাইনটি মুছুন।
+
+**২. `docker-compose` (hyphen)।** পুরোনো v1, আর হালনাগাদ হয় না। `docker compose` লিখুন।
+
+**৩. Port-এ quote না দেওয়া।** YAML কিছু সংখ্যা (`22:22`) অদ্ভুতভাবে পড়তে পারে। `"22:22"`।
+
+## পাঁচ লাইনে সারাংশ
+
+1. `compose.yaml`-এ লিখুন কী চাই।
+2. `up -d` মেলায়, `down` গোটায়।
+3. Service-এর নামই ঠিকানা।
+4. কোড বদলালে `--build`।
+5. `down -v` ডেটাও মোছে।
+
+## নিজেকে যাচাই করুন
+
+**১. `compose.yaml` আর `docker-compose.yml`-এর পার্থক্য?**
+
+::: details উত্তর
+একই জিনিস। প্রথমটি নতুন পছন্দের নাম, দ্বিতীয়টিও চলে।
+:::
+
+**২. `exec` আর `run`?**
+
+::: details উত্তর
+`exec` চলন্ত container-এ ঢোকে, `run` নতুন একটি বানায় (port খোলে না)।
+:::
+
+## হাতে-কলমে
+
+উপরের app-এ আরেকটি service যোগ করুন, `mirror` নামে, একই image কিন্তু ৮০৯১ port-এ। দুটির গোনা কি এক হবে?
+
+::: details সমাধান
+```bash
+cat > compose.override.yaml <<'END'
+services:
+  mirror:
+    build: .
+    ports: ["8091:5000"]
+    environment: { REDIS_HOST: cache }
+END
+docker compose up -d
+until curl -sf localhost:8091; do sleep 0.5; done
+curl -s localhost:8090
+```
+
+```text [আউটপুট]
+visitor number 2
+visitor number 3
+```
+এক গোনা, কারণ দুটিই একই `cache`-এ লেখে। `compose.override.yaml` নিজে থেকেই মিশে যায়, [পরে](./docker-compose-advanced) বিস্তারিত।
+:::
+
+## রিভিশন
+
+- Compose ফাইলে কী লেখেন, কী লেখেন না?
+- Network না লিখেও নাম চলে কেন?
+- `down` আর `down -v`-এর পার্থক্য?

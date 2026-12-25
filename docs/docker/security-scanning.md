@@ -1,79 +1,190 @@
-# Security Scanning 🔍
+# ৩২. Scan, SBOM ও সই: ভেতরে কী আছে জানা
 
-ডকার ইমেজ বিল্ড করার পর সেটির ভেতরে কোনো নিরাপত্তা ঝুঁকি (Security Vulnerabilities) আছে কিনা তা যাচাই করার পদ্ধতিকেই **Security Scanning** বলা হয়। প্রোডাকশনে ইমেজ পুশ করার আগে এটি একটি অত্যন্ত গুরুত্বপূর্ণ ধাপ।
+> **এই অধ্যায় শেষে পারবেন:** Image-এর চেনা দুর্বলতা খুঁজতে, কোনটি আগে সারাবেন বাছতে, আর উৎস যাচাই করতে।
+>
+> **আগে জানা দরকার:** [Container Security](./security-basics), [CI/CD](./cicd)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. ভালনারেবিলিটি স্ক্যানিং কি? (What is Vulnerability Scanning?)
+প্যাকেট বিস্কুট কিনলে পেছনে উপাদানের তালিকা, মেয়াদ আর সিল দেখেন। আপনার image-এ ৮৭টি package আছে, কোনোটির মেয়াদ শেষ কি? কোনোটিতে বিষ? আর প্যাকেটটি কি সত্যিই ওই কারখানার? তিন প্রশ্ন, তিন হাতিয়ার: **scan, SBOM, সই**।
 
-আপনার ডকার ইমেজে ব্যবহৃত বেস ইমেজ (যেমন: Ubuntu, Alpine) এবং আপনার অ্যাপ্লিকেশনের লাইব্রেরি বা ডিপেন্ডেন্সিগুলোতে (যেমন: npm packages, python libs) যদি কোনো জানা সিকিউরিটি হোল থাকে, তবে সেগুলোকে আইডেন্টিফাই করাই হলো স্ক্যানিংয়ের কাজ।
+## সহজ করে ভাবুন: তিন প্রশ্ন
 
-- **CVE (Common Vulnerabilities and Exposures):** এটি সিকিউরিটি বাগগুলোর একটি গ্লোবাল লিস্ট। স্ক্যানারগুলো আপনার ইমেজে থাকা ফাইলগুলোকে এই লিস্টের সাথে মিলিয়ে দেখে।
+| প্রশ্ন | নাম | হাতিয়ার |
+| --- | --- | --- |
+| চেনা রোগ আছে? | vulnerability scan (CVE) | Trivy, Grype, Docker Scout |
+| উপাদান কী কী? | SBOM | `docker buildx --sbom`, Syft |
+| আসল কারখানার? | signature | cosign |
 
----
+## টার্মিনালে দেখি
 
-## ২. জনপ্রিয় সিকিউরিটি স্ক্যানিং টুলস
+### ১. Scan
 
-### ক. Docker Scout (ডকার স্কাউট)
-
-এটি ডকারের নতুন এবং সবচেয়ে শক্তিশালী সিকিউরিটি এনালিটিক্স টুল। এটি অটোমেটিকালি আপনার ইমেজে থাকা CVE ডিটেক্ট করে এবং প্রতিকারের পরামর্শ দেয়।
-
-```bash
-# ইমেজ স্ক্যান করা
-docker scout quickview mytheme-app:latest
-docker scout cves mytheme-app:latest
+```bash [চালাবেন না]
+docker run --rm -v trivy-cache:/root/.cache aquasec/trivy:0.77.0 image python:3.14-slim
+docker scout quickview python:3.14-slim
 ```
 
-### খ. Trivy (ট্রিভি)
+Trivy টেবিল দেয়: package, CVE নম্বর, কতটা গুরুতর, কোন version-এ ঠিক হয়েছে। ফল রোজ বদলায়, কারণ নতুন দুর্বলতা রোজ ধরা পড়ে, **image না বদলালেও**। তাই build-এর সময় একবার নয়, সপ্তাহে একবার আবার।
 
-এটি বর্তমানে ডিভঅপ্স ইঞ্জিনিয়ারদের কাছে সবচেয়ে জনপ্রিয় ওপেন সোর্স স্ক্যানার। এটি অনেক দ্রুত এবং বিস্তারিত রিপোর্ট প্রদান করে।
+### ২. ফল দেখে ভয় নয়, ক্রম
 
-```bash
-# Trivy দিয়ে ইমেজ স্ক্যান করা
-trivy image python:3.9-slim
+১৫০টি সমস্যা দেখে হাল ছাড়বেন না। এভাবে ছাঁকুন:
+
+1. **ঠিক করা যায়** এমনগুলো: `--ignore-unfixed`
+2. **Critical ও High:** `--severity CRITICAL,HIGH`
+3. আসলেই কি আপনার app ওই অংশ ব্যবহার করে?
+
+```bash [চালাবেন না]
+trivy image --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 shop:1.0
 ```
 
-### গ. Docker Scan (লেগেসি)
+`--exit-code 1` দিলে CI-তে থামে। সারানোর উপায় বেশিরভাগ সময় একটাই: **base image নতুন করে build** (`docker build --pull`)। আর package কম হলে রোগও কম: [ছোট image](./image-optimization)।
 
-এটি ডকারের আগের স্ক্যানিং কমান্ড ছিল (Snyk ইঞ্জিন চালিত)। বর্তমানে এটি খুব একটা ব্যবহৃত হয় না।
+### ৩. Dockerfile ও config-এর ভুলও ধরে
+
+Image না বানিয়েই, internet ছাড়াই অনেকটা:
 
 ```bash
-docker scan my-image:latest
+mkdir check && cd check
+printf 'FROM python:latest\nENV AWS_SECRET=x\nCMD ["python"]\n' > Dockerfile
+docker run --rm -v "$PWD":/src aquasec/trivy:0.77.0 config -q --skip-check-update --format json /src 2> /dev/null \
+  | jq -r '.Results[].Misconfigurations[] | "\(.Severity): \(.Title)"' | sort
 ```
 
----
+```text [আউটপুট]
+CRITICAL: Secrets passed via `build-args` or envs or copied secret files
+HIGH: Image user should not be 'root'
+LOW: No HEALTHCHECK defined
+MEDIUM: ':latest' tag used
+```
 
-## ৩. স্ক্যানিংয়ের প্রকারভেদ
+### ৪. Image-এ লুকানো secret
 
-1. **Base Image Vulnerabilities:** আপনার `FROM` লাইনে থাকা ইমেজে যদি সমস্যা থাকে। (সমাধান: সবসময় Alpine বা নির্দিষ্ট ছোট ভার্সন ব্যবহার করা)।
-2. **Dependency Scanning:** আপনার প্রোজেক্টের লাইব্রেরিগুলোতে (যেমন: `package.json` এর লাইব্রেরি) থাকা ঝুঁকি।
-3. **Application Code Scanning:** সোর্স কোডে থাকা সিকিউরিটি বাগ।
+```bash
+printf -- '-----BEGIN RSA PRIVATE KEY-----\n%s\n-----END RSA PRIVATE KEY-----\n' "$(head -c 600 /dev/urandom | base64 -w 64)" > id_rsa
+printf 'FROM alpine:3.24\nCOPY id_rsa /root/.ssh/id_rsa\n' > Dockerfile
+docker build -q -t oops . > /dev/null && docker save oops -o oops.tar
+docker run --rm -v "$PWD":/src aquasec/trivy:0.77.0 image -q --scanners secret --format json --input /src/oops.tar 2> /dev/null \
+  | jq -r '.Results[]? | select(.Secrets) | "\(.Target): \(.Secrets[0].Title)"'
+```
 
----
+```text [আউটপুট]
+/root/.ssh/id_rsa: Asymmetric Private Key
+```
 
-## ৪. কন্টিনিউয়াস স্ক্যানিং (Continuous Scanning)
+### ৫. SBOM: উপাদানের তালিকা
 
-সিকিউরিটি স্ক্যানিং শুধুমাত্র লোকাল মেশিনে করলে হয় না। এটি **CI/CD Pipeline**-এর অংশ হওয়া উচিত।
+নতুন একটি দুর্বলতার খবর এলো। "আমাদের কোন কোন image-এ `openssl` আছে?" SBOM থাকলে উত্তর এক মিনিটে:
 
-- যখনই কেউ কোড পুশ করবে বা নতুন ইমেজ বিল্ড হবে, তখন অটোমেটিকালি স্ক্যান রান হবে।
-- যদি কোনো "Critical" বা "High" পর্যায়ের ঝুঁকি পাওয়া যায়, তবে বিল্ডটি ফেইল করে দেওয়া উচিত।
+```bash
+docker run -d --name hub -p 5000:5000 registry:3 > /dev/null; sleep 2
+printf 'FROM alpine:3.24\nRUN apk add -q --no-cache jq\n' > Dockerfile
+docker buildx build -q --sbom=true --provenance=true -t localhost:5000/tool:1.0 --push . > /dev/null
+docker buildx imagetools inspect localhost:5000/tool:1.0 --format '{{range .SBOM.SPDX.packages}}{{println .name}}{{end}}' | grep -xE "jq|musl|busybox" | sort
+```
 
----
+```text [আউটপুট]
+busybox
+jq
+musl
+```
 
-## ৫. স্ক্যানিং রিপোর্টের সিভিয়্যারিটি লেভেল
+`provenance` লেখে কোথায়, কীভাবে build হয়েছে।
 
-- **Critical:** অবিলম্বে ফিক্স করা প্রয়োজন।
-- **High:** গুরুত্ব সহকারে দ্রুত ফিক্স করতে হবে।
-- **Medium:** ফিক্স করা ভালো, কিন্তু ইমিডিয়েট রিস্ক কম।
-- **Low/Info:** সাধারণ তথ্য বা ছোটখাটো বাগ।
+### ৬. সই: কারখানার সিল
 
----
+::: warning Docker Content Trust আর নয়
+পুরোনো লেখায় `DOCKER_CONTENT_TRUST=1` ও Notary পাবেন। Docker এটি তুলে নিচ্ছে, আর Notary-র server ২০২৬-এর ৮ ডিসেম্বর বন্ধ হওয়ার কথা জানানো হয়েছিল। নতুন কাজে **cosign** নিন।
+:::
 
-## সারসংক্ষেপ (Summary)
+GitHub Actions-এ চাবি ছাড়াই সই (keyless), কারখানার পরিচয় দিয়ে:
 
-একটি সুরক্ষিত অ্যাপ্লিকেশন চালানোর জন্য অটোমেটেড সিকিউরিটি স্ক্যানিংয়ের কোনো বিকল্প নেই। আপনার ডেভেলপমেন্ট লাইফসাইকেলে **Trivy** বা **Docker Scout** ব্যবহার করা শুরু করুন এবং ইমেজের সাইজ কমানোর পাশাপাশি নিরাপত্তাও নিশ্চিত করুন।
+```yaml
+permissions:
+  packages: write
+  id-token: write
+steps:
+  - uses: sigstore/cosign-installer@v4
+  - run: cosign sign --yes ghcr.io/nam/shop@${{ steps.build.outputs.digest }}
+```
 
----
+যাচাই:
 
-> [!IMPORTANT]
-> প্রোডাকশনে ইমেজ পুশ করার আগের শেষ চেকটি যেন সবসময় একটি সিকিউরিটি স্ক্যান হয়!
+```bash [চালাবেন না]
+cosign verify ghcr.io/nam/shop:1.0 \
+  --certificate-identity-regexp '^https://github.com/nam/shop/' \
+  --certificate-oidc-issuer https://token.actions.githubusercontent.com
+```
+
+### ৭. পাহারাদারকেও পাহারা দিতে হয়
+
+::: danger সত্যি ঘটনা: মার্চ ২০২৬
+Scan করার হাতিয়ার **Trivy** নিজেই আক্রান্ত হয়েছিল (CVE-2026-33634)। আক্রমণকারীরা `trivy-action`-এর প্রায় সব পুরোনো tag সরিয়ে ক্ষতিকর কোডে বসায়, আর Docker Hub-এ বিষাক্ত image দেয়। যাদের CI-তে `@0.30.0`-এর মতো **tag** লেখা ছিল, তাদের secret চুরি হতে পারত। যারা পুরো commit hash দিয়েছিল, তারা বেঁচে গেছে।
+:::
+
+শিক্ষা: third-party action লিখুন পুরো hash দিয়ে, পাশে মন্তব্যে version। Dependabot দুটিই হালনাগাদ রাখে:
+
+```yaml
+- uses: aquasecurity/trivy-action@<পুরো ৪০ অক্ষরের commit hash> # v0.36.0
+```
+
+## বলুন তো, কোনটি আগে সারাবেন?
+
+(ক) Critical, কিন্তু কোনো ঠিক করা version নেই। (খ) High, নতুন version আছে, আর সেই library আপনার login পাতায় ব্যবহার হয়।
+
+::: details উত্তর দেখুন
+(খ)। সারানো যায়, আর বাইরে থেকে পৌঁছানো যায়। (ক)-র জন্য নজর রাখুন, পারলে package-টি বাদ দিন বা সেই পথ বন্ধ রাখুন।
+:::
+
+## সাধারণ ভুল
+
+**১. শূন্য CVE-র পেছনে ছোটা।** অনেকগুলোর সারাইও নেই। নিয়ম ঠিক করুন: সারানো যায় এমন Critical ৭ দিনে, High ৩০ দিনে।
+
+**২. একবার scan করে নিশ্চিন্ত।** তালিকা রোজ বাড়ে। সপ্তাহে একবার (`schedule`)।
+
+**৩. Scan ঠিক আছে মানে নিরাপদ।** Scan শুধু **চেনা** রোগ ধরে, আপনার নিজের কোডের ভুল নয়।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Scan রোগ, SBOM উপাদান, সই উৎস।
+2. ছাঁকনি: সারানো যায়, গুরুতর, ব্যবহার হয়।
+3. সারাই মানে প্রায়ই `build --pull`।
+4. Content Trust নয়, cosign।
+5. Action লিখুন পুরো commit hash দিয়ে।
+
+## নিজেকে যাচাই করুন
+
+**১. CVE কী?**
+
+::: details উত্তর
+প্রকাশিত দুর্বলতার নম্বর, যেমন CVE-2026-33634, যাতে সবাই একই জিনিস নিয়ে কথা বলে।
+:::
+
+**২. `trivyignore` কী?**
+
+::: details উত্তর
+জেনেবুঝে বাদ দেওয়া CVE-র তালিকা। প্রতিটির পাশে কারণ ও তারিখ লিখুন।
+:::
+
+## হাতে-কলমে
+
+`check` folder-এর প্রথম Dockerfile-টি ঠিক করুন, যাতে config scan-এ HIGH বা CRITICAL কিছু না থাকে।
+
+::: details সমাধান
+```bash
+printf 'FROM python:3.14-slim\nRUN useradd --system app\nUSER app\nHEALTHCHECK CMD ["python", "-c", "print(1)"]\nCMD ["python"]\n' > Dockerfile
+docker run --rm -v "$PWD":/src aquasec/trivy:0.77.0 config -q --skip-check-update --severity HIGH,CRITICAL --format json /src 2> /dev/null \
+  | jq '[.Results[]?.Misconfigurations[]?] | length'
+```
+
+```text [আউটপুট]
+0
+```
+:::
+
+## রিভিশন
+
+- তিন প্রশ্ন, তিন হাতিয়ার?
+- ১৫০টি সমস্যা থেকে কোথায় শুরু?
+- Trivy-র ঘটনা থেকে কী শিখলেন?
