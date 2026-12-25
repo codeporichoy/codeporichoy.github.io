@@ -54,7 +54,7 @@ flowchart TD
     subgraph Services
         AuthService[Auth Service]
         GroupService[Group Mgmt Service]
-        PresenceService[Presence Service (Online Status)]
+        PresenceService["Presence Service (Online Status)"]
         MediaService[Asset Service]
     end
 

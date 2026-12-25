@@ -1,16 +1,40 @@
-import { defineConfig } from 'vitepress'
+import { withMermaid } from 'vitepress-plugin-mermaid'
 
-export default defineConfig({
+export default withMermaid({
+  lang: 'bn',
   base: '/dev-guides/',
   title: "Dev Guides Hub",
   description: "Comprehensive roadmaps for Python, Networking, and more.",
-  ignoreDeadLinks: true,
   markdown: {
     attrs: {
       disable: true
     }
   },
+  vite: {
+    // Without this the dev server serves mermaid's CommonJS dependencies as-is and every page is blank.
+    optimizeDeps: { include: ['mermaid'] }
+  },
   themeConfig: {
+    search: {
+      provider: 'local',
+      options: {
+        // Leave code blocks out of the index: they make the first search slow.
+        _render: (src, env, md) => md.render(src.replace(/^[ \t]*```[^\n]*\n[\s\S]*?^[ \t]*```[ \t]*$/gm, ''), env),
+        translations: {
+          button: { buttonText: 'খুঁজুন', buttonAriaLabel: 'খুঁজুন' },
+          modal: {
+            noResultsText: 'কিছু পাওয়া যায়নি:',
+            resetButtonTitle: 'মুছুন',
+            footer: { selectText: 'খুলুন', navigateText: 'উপর-নিচ', closeText: 'বন্ধ' }
+          }
+        }
+      }
+    },
+    outline: { level: [2, 3], label: 'এই অধ্যায়ে' },
+    docFooter: { prev: 'আগের অধ্যায়', next: 'পরের অধ্যায়' },
+    sidebarMenuLabel: 'সূচিপত্র',
+    returnToTopLabel: 'উপরে যান',
+    darkModeSwitchLabel: 'থিম',
     nav: [
       { text: 'Home', link: '/' },
       {
@@ -22,15 +46,16 @@ export default defineConfig({
         ]
       },
       {
-        text: 'Backend Frameworks',
+        text: 'Backend',
         items: [
+          { text: 'Backend Guide', link: '/backend/' },
           { text: 'Django', link: '/django/' },
           { text: 'FastAPI', link: '/fastapi/' },
           { text: 'DRF', link: '/django-rest-framework/' }
         ]
       },
       {
-        text: 'DevOps & Tools',
+        text: 'DevOps',
         items: [
           { text: 'Git', link: '/git/' },
           { text: 'Docker', link: '/docker/' },
@@ -39,7 +64,7 @@ export default defineConfig({
         ]
       },
       {
-        text: 'Architecture & Design',
+        text: 'Design',
         items: [
           { text: 'System Design', link: '/system-design/' },
           { text: 'Architecture', link: '/solution-architecture/' },
@@ -47,14 +72,13 @@ export default defineConfig({
         ]
       },
       {
-        text: 'CS Fundamentals',
+        text: 'CS',
         items: [
           { text: 'Operating System', link: '/os/' },
           { text: 'Networking', link: '/networking/' },
           { text: 'DSA', link: '/dsa/' }
         ]
       },
-      { text: 'Backend', link: '/backend/' },
       { text: 'AI Engineering', link: '/ai-engineering/' }
     ],
     sidebar: {
@@ -203,6 +227,7 @@ export default defineConfig({
           collapsed: false,
           items: [
             { text: 'Introduction', link: '/python/' },
+            { text: 'খণ্ড ১: ভূমিকা', link: '/python/beginner' },
             { text: 'Basics & Setup', link: '/python/basics' },
             { text: 'Variables & Data Types', link: '/python/variables' },
             { text: 'Operators', link: '/python/operators' },
@@ -221,6 +246,7 @@ export default defineConfig({
           text: 'Level 2: Intermediate',
           collapsed: true,
           items: [
+            { text: 'খণ্ড ২: ভূমিকা', link: '/python/intermediate' },
             { text: 'Advanced Functions', link: '/python/advanced-functions' },
             { text: 'Modules & Packages', link: '/python/modules-packages' },
             { text: 'File Handling', link: '/python/file-handling' },
@@ -238,6 +264,7 @@ export default defineConfig({
           text: 'Level 3: Advanced',
           collapsed: true,
           items: [
+            { text: 'খণ্ড ৩: ভূমিকা', link: '/python/advanced' },
             { text: 'Advanced Decorators', link: '/python/adv-decorators' },
             { text: 'Context Managers', link: '/python/context-managers' },
             { text: 'Dates & Time', link: '/python/datetime' },
@@ -254,6 +281,7 @@ export default defineConfig({
           text: 'Level 4: Expert',
           collapsed: true,
           items: [
+            { text: 'খণ্ড ৪: ভূমিকা', link: '/python/expert' },
             { text: 'Concurrency', link: '/python/concurrency' },
             { text: 'Async Programming', link: '/python/async' },
             { text: 'Memory Management', link: '/python/memory' },
@@ -329,7 +357,6 @@ export default defineConfig({
             { text: 'Network Ports', link: '/networking/ports' },
             { text: 'DNS Basics', link: '/networking/dns-basics' },
             { text: 'DHCP Basics', link: '/networking/dhcp-basics' },
-            { text: 'Network Components', link: '/networking/components' },
           ]
         },
         {
@@ -358,15 +385,6 @@ export default defineConfig({
             { text: 'OOP Fundamentals', link: '/design-patterns/oop-basics' },
             { text: 'SOLID Principles', link: '/design-patterns/solid' },
             { text: 'DRY, KISS, YAGNI', link: '/design-patterns/core-principles' },
-          ]
-        },
-        {
-          text: 'Level 2: Creational',
-          collapsed: true,
-          items: [
-            { text: 'Singleton', link: '/design-patterns/singleton' },
-            { text: 'Factory Method', link: '/design-patterns/factory' },
-            { text: 'Builder', link: '/design-patterns/builder' },
           ]
         }
       ],
@@ -475,6 +493,7 @@ export default defineConfig({
             { text: 'Django Signals', link: '/django/signals' },
             { text: 'Templates Advanced', link: '/django/templates-advanced' },
             { text: 'Email Sending', link: '/django/email-sending' },
+            { text: 'Media Files', link: '/django/media-files' },
             { text: 'Pagination', link: '/django/pagination' },
           ]
         },
@@ -594,15 +613,15 @@ export default defineConfig({
             { text: 'Docker Volumes', link: '/docker/volumes' },
             { text: 'Volume Commands', link: '/docker/volume-commands' },
             { text: 'Bind Mounts', link: '/docker/bind-mounts' },
-            { text: 'Docker Networks', link: '/docker/networks' },
+            { text: 'Docker Networks', link: '/docker/networking' },
             { text: 'Network Commands', link: '/docker/network-commands' },
             { text: 'Container Networking', link: '/docker/container-networking' },
-            { text: 'Docker Compose Intro', link: '/docker/compose-intro' },
-            { text: 'Compose File Structure', link: '/docker/compose-structure' },
-            { text: 'Compose Commands', link: '/docker/compose-commands' },
-            { text: 'Compose Services', link: '/docker/compose-services' },
-            { text: 'Compose Networks & Volumes', link: '/docker/compose-networks-volumes' },
-            { text: 'Compose Advanced', link: '/docker/compose-advanced' },
+            { text: 'Docker Compose Intro', link: '/docker/docker-compose-intro' },
+            { text: 'Compose File Structure', link: '/docker/docker-compose-structure' },
+            { text: 'Compose Commands', link: '/docker/docker-compose-commands' },
+            { text: 'Compose Services', link: '/docker/docker-compose-services' },
+            { text: 'Compose Networks & Volumes', link: '/docker/docker-compose-networks-volumes' },
+            { text: 'Compose Advanced', link: '/docker/docker-compose-advanced' },
             { text: 'Container Logs', link: '/docker/container-logs' },
             { text: 'Resource Management', link: '/docker/resource-management' },
           ]
@@ -629,7 +648,7 @@ export default defineConfig({
             { text: 'Cache Optimization', link: '/docker/cache-optimization' },
             { text: 'Docker Plugins', link: '/docker/plugins' },
             { text: 'Docker APIs', link: '/docker/apis' },
-            { text: 'Monitoring Containers', link: '/docker/monitoring' },
+            { text: 'Monitoring Containers', link: '/docker/project-monitoring-stack' },
             { text: 'Orchestration Intro', link: '/docker/orchestration-intro' },
           ]
         },
@@ -649,11 +668,38 @@ export default defineConfig({
             { text: 'Configs in Swarm', link: '/docker/swarm-configs' },
             { text: 'Service Constraints', link: '/docker/swarm-constraints' },
             { text: 'Docker vs Kubernetes', link: '/docker/docker-vs-k8s' },
-            { text: 'Desktop Kubernetes', link: '/docker/desktop-k8s' },
+            { text: 'Desktop Kubernetes', link: '/docker/docker-desktop-k8s' },
             { text: 'Compose to Kubernetes', link: '/docker/compose-to-k8s' },
             { text: 'CI/CD with Docker', link: '/docker/cicd' },
             { text: 'Docker in Production', link: '/docker/production' },
             { text: 'Performance Tuning', link: '/docker/performance' },
+            { text: 'Advanced Networking', link: '/docker/advanced-networking' },
+            { text: 'Multi-Arch Images', link: '/docker/multi-arch' },
+            { text: 'Content Trust', link: '/docker/content-trust' },
+            { text: 'Rootless Docker', link: '/docker/rootless' },
+            { text: 'Troubleshooting', link: '/docker/troubleshooting' },
+            { text: 'Debugging Tools', link: '/docker/debugging-tools' },
+            { text: 'Container Standards', link: '/docker/container-standards' },
+            { text: 'Docker Alternatives', link: '/docker/alternatives' },
+            { text: 'Docker on Windows', link: '/docker/windows' },
+            { text: 'Docker on macOS', link: '/docker/macos' },
+          ]
+        },
+        {
+          text: 'Projects',
+          collapsed: true,
+          items: [
+            { text: 'Static Website', link: '/docker/project-static-website' },
+            { text: 'Node.js App', link: '/docker/project-nodejs-app' },
+            { text: 'Python Flask App', link: '/docker/project-flask-app' },
+            { text: 'WordPress', link: '/docker/project-wordpress' },
+            { text: 'Database Container', link: '/docker/project-database' },
+            { text: 'MERN Stack', link: '/docker/project-mern' },
+            { text: 'Microservices Demo', link: '/docker/project-microservices' },
+            { text: 'CI/CD Pipeline', link: '/docker/project-cicd' },
+            { text: 'Reverse Proxy', link: '/docker/project-reverse-proxy' },
+            { text: 'ELK Stack', link: '/docker/project-elk-stack' },
+            { text: 'Redis Cache', link: '/docker/project-redis' },
           ]
         }
       ],
@@ -697,27 +743,13 @@ export default defineConfig({
             { text: 'Streams & Buffers', link: '/nodejs/streams-buffers' },
             { text: 'Real-time Communication', link: '/nodejs/realtime-communication' },
             { text: 'Testing & Quality Assurance', link: '/nodejs/testing-quality' },
-            { text: 'API Documentation', link: '/nodejs/api-docs' },
-            { text: 'Logging & Monitoring', link: '/nodejs/logging' },
-            { text: 'Caching (Redis)', link: '/nodejs/caching' },
-            { text: 'Background Jobs & Queues', link: '/nodejs/background-jobs' },
-            { text: 'GraphQL', link: '/nodejs/graphql' },
           ]
         },
         {
           text: 'Level 4: Expert',
           collapsed: true,
           items: [
-            { text: 'Microservices Architecture', link: '/nodejs/microservices' },
             { text: 'gRPC & tRPC', link: '/nodejs/grpc-trpc' },
-            { text: 'Message Queues (RabbitMQ, Kafka)', link: '/nodejs/message-queues' },
-            { text: 'Docker & Kubernetes', link: '/nodejs/docker-k8s' },
-            { text: 'CI/CD & DevOps', link: '/nodejs/cicd' },
-            { text: 'Cloud Platforms (AWS, Azure)', link: '/nodejs/cloud' },
-            { text: 'Performance Optimization', link: '/nodejs/performance' },
-            { text: 'Security Advanced', link: '/nodejs/security-advanced' },
-            { text: 'TypeScript with Node.js', link: '/nodejs/typescript' },
-            { text: 'System Design', link: '/nodejs/system-design' },
           ]
         }
       ],
@@ -839,6 +871,16 @@ export default defineConfig({
             { text: 'UML Diagrams', link: '/system-design/lld/uml' },
             { text: 'API Design & Clean Code', link: '/system-design/lld/api-design' },
             { text: 'Practical LLD Problems', link: '/system-design/lld/problems/' },
+            { text: 'Tic-tac-toe', link: '/system-design/lld/problems/tic-tac-toe' },
+            { text: 'Parking Lot', link: '/system-design/lld/problems/parking-lot' },
+            { text: 'Movie Ticket Booking', link: '/system-design/lld/problems/movie-ticket' },
+            { text: 'Splitwise', link: '/system-design/lld/problems/splitwise' },
+            { text: 'Food Delivery', link: '/system-design/lld/problems/food-delivery' },
+            { text: 'Notification System', link: '/system-design/lld/problems/notification' },
+            { text: 'Elevator System', link: '/system-design/lld/problems/elevator' },
+            { text: 'Logging Framework', link: '/system-design/lld/problems/logging-framework' },
+            { text: 'Rate Limiter', link: '/system-design/lld/problems/rate-limiter' },
+            { text: 'URL Shortener', link: '/system-design/lld/problems/url-shortener' },
           ]
         },
         {

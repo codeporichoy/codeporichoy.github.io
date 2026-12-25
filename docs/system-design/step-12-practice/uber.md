@@ -62,7 +62,7 @@ flowchart TD
     end
 
     %% Connections
-    Driver -->|📍 Update Loc (3s)| LB
+    Driver -->|"📍 Update Loc (3s)"| LB
     Rider -->|🚗 Request Ride| LB
 
     LB --> LocService

@@ -37,7 +37,9 @@ jobs:
           node-version: 20
           cache: 'npm'
       - name: Install dependencies
-        run: npm install
+        run: npm ci
+      - name: Check sidebar links and orphan pages
+        run: npm run docs:check
       - name: Build with VitePress
         run: npm run docs:build
       - name: Setup Pages

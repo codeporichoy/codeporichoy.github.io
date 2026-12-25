@@ -47,14 +47,14 @@ Twitter একটি **Read-Heavy** সিস্টেম। অর্থাৎ,
 
 ```mermaid
 flowchart TD
-    User[Clients (Mobile/Web)]
+    User["Clients (Mobile/Web)"]
     LB[Load Balancer]
     API[API Gateway]
 
     subgraph Services
-        UserService[User Service (Profile/Graph)]
-        TweetService[Tweet Service (Post/Store)]
-        FanoutService[Fanout Service (Newsfeed)]
+        UserService["User Service (Profile/Graph)"]
+        TweetService["Tweet Service (Post/Store)"]
+        FanoutService["Fanout Service (Newsfeed)"]
         SearchService[Search Service]
     end
 
