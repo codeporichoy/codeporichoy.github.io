@@ -1,39 +1,278 @@
-# Binary Search Tree (BST)
+# ৩৫. Binary Search Tree
 
-বাইনারি সার্চ ট্রি (BST) হলো এমন একটি বাইনারি ট্রি যেখানে নোডগুলো একটি নির্দিষ্ট নিয়ম মেনে চলে। এটি ডেটা সার্চিং এবং ম্যানেজমেন্টের জন্য অত্যন্ত শক্তিশালী একটি স্ট্রাকচার।
+> **এই অধ্যায় শেষে পারবেন:** BST-তে খুঁজতে, বসাতে ও মুছতে, আর বলতে কখন এটি O(log n) আর কখন O(n)।
+>
+> **আগে জানা দরকার:** [Binary Search](./searching-basic), [Tree-তে হাঁটা](./binary-tree-traversals)
 
-## ১. BST বৈশিষ্ট্য (BST Property)
+## গল্প দিয়ে শুরু
 
-BST-এর মূল বৈশিষ্ট্য হলো:
+সাজানো array-তে খোঁজা দ্রুত, বসানো ধীর। Linked list-এ বসানো দ্রুত, খোঁজা ধীর। দুটোই দ্রুত চাই! লাইব্রেরির সিঁড়িঘর ভাবুন: প্রতিটি তলায় একটি ফলক, "এর চেয়ে ছোট নম্বর বাঁয়ে, বড় নম্বর ডানে"। প্রতি তলায় অর্ধেক বই বাদ, আর নতুন বই রাখতে কাউকে সরাতে হয় না।
 
-- একটি নোডের **বাম সাব-ট্রির (Left Subtree)** সব নোডের ভ্যালু ওই নোডের ভ্যালু থেকে **ছোট** হবে।
-- ওই নোডের **ডান সাব-ট্রির (Right Subtree)** সব নোডের ভ্যালু ওই নোডের ভ্যালু থেকে **বড়** হবে।
-- বাম এবং ডান উভয় সাব-ট্রিকেও অবশ্যই বাইনারি সার্চ ট্রি হতে হবে।
+## সহজ করে ভাবুন: একটিই নিয়ম
 
-## ২. BST অপারেশন (BST Operations)
+প্রতিটি node-এর জন্য: **বাঁ দিকের সবাই ছোট, ডান দিকের সবাই বড়**। শুধু সন্তান নয়, **সবাই**।
 
-### সার্চ (Search)
-
-BST-তে কোনো ভ্যালু সার্চ করা খুব সহজ। যদি টার্গেট ভ্যালু বর্তমান নোড থেকে ছোট হয় তবে বামে খুঁজবো, বড় হলে ডানে খুঁজবো।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. যদি রুট নাল হয় অথবা রুটের ডেটা টার্গেট ডেটার সমান হয়, তবে রুট রিটার্ন করুন।
-2. যদি টার্গেট ডেটা রুটের ডেটার চেয়ে ছোট হয়, তবে বাম সাব-ট্রিতে সার্চ করুন।
-3. যদি টার্গেট ডেটা রুটের ডেটার চেয়ে বড় হয়, তবে ডান সাব-ট্রিতে সার্চ করুন।
-
-```python
-# Python Search
-def search(root, key):
-    if root is None or root.val == key:
-        return root
-    if root.val < key:
-        return search(root.right, key)
-    return search(root.left, key)
+```mermaid
+graph TD
+    A["50"] --> B["30"]
+    A --> C["70"]
+    B --> D["20"]
+    B --> E["40"]
+    C --> F["60"]
+    C --> G["80"]
 ```
 
+## কোডে দেখি
+
+### ১. বসানো, খোঁজা
+
+```python
+class Node:
+    def __init__(self, key):
+        self.key, self.left, self.right = key, None, None
+
+def insert(node, key):
+    if node is None:
+        return Node(key)
+    if key < node.key:
+        node.left = insert(node.left, key)
+    elif key > node.key:
+        node.right = insert(node.right, key)
+    return node
+
+def search(node, key):
+    steps = 0
+    while node and node.key != key:
+        node = node.left if key < node.key else node.right
+        steps += 1
+    return node is not None, steps
+
+root = None
+for key in (50, 30, 70, 20, 40, 60, 80):
+    root = insert(root, key)
+print(search(root, 60), search(root, 65))
+```
+
+```text [আউটপুট]
+(True, 2) (False, 3)
+```
+
+### ২. Inorder মানেই সাজানো
+
+```python
+def inorder(node):
+    if node:
+        yield from inorder(node.left)
+        yield node.key
+        yield from inorder(node.right)
+
+print(list(inorder(root)))
+
+from itertools import islice
+print("৩য় ছোট:", next(islice(inorder(root), 2, None)))
+```
+
+```text [আউটপুট]
+[20, 30, 40, 50, 60, 70, 80]
+৩য় ছোট: 40
+```
+
+সবচেয়ে ছোট: বাঁয়ে যেতে যেতে শেষ। সবচেয়ে বড়: ডানে যেতে যেতে শেষ।
+
+### ৩. মোছা: তিন অবস্থা
+
+| অবস্থা | কী করব |
+| --- | --- |
+| সন্তান নেই | সোজা বাদ |
+| এক সন্তান | সন্তানকে নিজের জায়গায় |
+| দুই সন্তান | ডান দিকের **সবচেয়ে ছোট**জনকে (successor) এনে বসাও, তারপর তাকে সেখান থেকে মোছো |
+
+```python
+def delete(node, key):
+    if node is None:
+        return None
+    if key < node.key:
+        node.left = delete(node.left, key)
+    elif key > node.key:
+        node.right = delete(node.right, key)
+    else:
+        if node.left is None:
+            return node.right
+        if node.right is None:
+            return node.left
+        successor = node.right
+        while successor.left:
+            successor = successor.left
+        node.key = successor.key
+        node.right = delete(node.right, successor.key)
+    return node
+
+for key in (20, 30, 50):
+    root = delete(root, key)
+    print(list(inorder(root)), "root:", root.key)
+```
+
+```text [আউটপুট]
+[30, 40, 50, 60, 70, 80] root: 50
+[40, 50, 60, 70, 80] root: 50
+[40, 60, 70, 80] root: 60
+```
+
+Successor কেন? সে বাঁ দিকের সবার চেয়ে বড়, ডান দিকের বাকি সবার চেয়ে ছোট, তাই নিয়ম অটুট।
+
+### ৪. Floor আর ceil
+
+৬৫ টাকার মধ্যে সবচেয়ে দামি জিনিস কোনটি (floor)? অন্তত ৬৫ টাকার সবচেয়ে সস্তা (ceil)? Hash table এ প্রশ্নের উত্তর দিতে পারে না, BST পারে:
+
+```python
+def floor(node, key):
+    best = None
+    while node:
+        if node.key == key:
+            return key
+        if node.key < key:
+            best, node = node.key, node.right
+        else:
+            node = node.left
+    return best
+
+def ceil(node, key):
+    best = None
+    while node:
+        if node.key == key:
+            return key
+        if node.key > key:
+            best, node = node.key, node.left
+        else:
+            node = node.right
+    return best
+
+print(floor(root, 65), ceil(root, 65), floor(root, 10))
+```
+
+```text [আউটপুট]
+60 70 None
+```
+
+### ৫. BST কি না যাচাই
+
+```python
+def is_bst(node, low=float("-inf"), high=float("inf")):
+    if node is None:
+        return True
+    return (low < node.key < high and is_bst(node.left, low, node.key)
+            and is_bst(node.right, node.key, high))
+
+wrong = Node(50)
+wrong.left = Node(30)
+wrong.left.right = Node(60)
+print(is_bst(root), is_bst(wrong))
+```
+
+```text [আউটপুট]
+True False
+```
+
+৬০ তার বাবা ৩০-এর ঠিক দিকে, কিন্তু দাদা ৫০-এর **বাঁয়ে** থেকেও বড়। তাই সীমা উপর থেকে পাঠাতে হয়।
+
+### ৬. অন্ধকার দিক
+
+```python
+def height(node):
+    return -1 if node is None else 1 + max(height(node.left), height(node.right))
+
+line = None
+for key in range(1, 101):
+    line = insert(line, key)
+print(height(line))
+```
+
+```text [আউটপুট]
+99
+```
+
+সাজানো ক্রমে বসালে tree হয়ে যায় linked list, সব O(n)। সমাধান: নিজে নিজে ভারসাম্য রাখে এমন tree, [AVL](./avl-tree)।
+
+| কাজ | Balanced | Skewed |
+| --- | --- | --- |
+| খোঁজা, বসানো, মোছা | O(log n) | O(n) |
+| সাজানো ক্রমে সব | O(n) | O(n) |
+
+## বলুন তো, একই সংখ্যাগুলো ভিন্ন ক্রমে বসালে কি একই tree হয়?
+
+```python
+a = b = None
+for k in (2, 1, 3): a = insert(a, k)
+for k in (1, 2, 3): b = insert(b, k)
+print(height(a), height(b), list(inorder(a)) == list(inorder(b)))
+```
+
+```text [আউটপুট]
+1 2 True
+```
+
+::: details উত্তর দেখুন
+আকৃতি আলাদা, কিন্তু inorder একই।
+:::
+
+## সাধারণ ভুল
+
+**১. শুধু সন্তানের সাথে মিলিয়ে BST যাচাই।** উপরের `wrong` ধরা পড়ে না।
+
+**২. `insert`-এর ফল না রাখা।** `root = insert(root, key)`, নইলে প্রথম বসানোটিই হারায়।
+
+**৩. সবসময় BST ভাবা।** শুধু "আছে কি না" হলে set দ্রুত। **ক্রম** লাগলে BST।
+
+## পাঁচ লাইনে সারাংশ
+
+1. বাঁয়ের সবাই ছোট, ডানের সবাই বড়।
+2. Inorder হাঁটলে সাজানো তালিকা।
+3. দুই সন্তানের node মুছতে successor।
+4. Floor, ceil, range: যেখানে hash table হার মানে।
+5. সাজানো ক্রমে বসালে O(n), তাই balanced tree।
+
+## নিজেকে যাচাই করুন
+
+**১. Python-এ তৈরি BST আছে?**
+
+::: details উত্তর
+Standard library-তে নেই। ছোট ডেটায় `bisect`, বড় হলে `sortedcontainers` লাইব্রেরি। Java-তে `TreeMap`, C++-এ `std::map`।
+:::
+
+**২. Successor-এর বদলে predecessor নেওয়া যায়?**
+
+::: details উত্তর
+হ্যাঁ, বাঁ দিকের সবচেয়ে বড়জনও চলে।
+:::
+
+## হাতে-কলমে
+
+সাজানো লিস্ট থেকে ভারসাম্যপূর্ণ BST বানান, ১ থেকে ৭ দিয়ে height ২ হবে।
+
+::: details সমাধান
+```python
+def from_sorted(items):
+    if not items:
+        return None
+    mid = len(items) // 2
+    node = Node(items[mid])
+    node.left, node.right = from_sorted(items[:mid]), from_sorted(items[mid + 1:])
+    return node
+
+tree = from_sorted(list(range(1, 8)))
+print(tree.key, height(tree), is_bst(tree))
+```
+
+```text [আউটপুট]
+4 2 True
+```
+মাঝেরটি root, দুই পাশে একই কাজ।
+:::
+
+## একই কোড Java-তে
+
+::: details খোঁজা
 ```java
-// Java Search
 Node search(Node root, int key) {
     if (root == null || root.data == key)
         return root;
@@ -42,20 +281,10 @@ Node search(Node root, int key) {
     return search(root.left, key);
 }
 ```
+:::
 
-### ইনসার্ট (Insert)
-
-নতুন নোড যুক্ত করার সময়ও BST প্রপার্টি বজায় রাখতে হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. যদি ট্রি খালি হয়, তবে নতুন নোডটিই হবে রুট।
-2. যদি নতুন ভ্যালু বর্তমান নোডের ভ্যালুর চেয়ে ছোট হয়, তবে বাম সাব-ট্রিতে ইনসার্ট করার চেষ্টা করুন।
-3. যদি নতুন ভ্যালু বর্তমান নোডের ভ্যালুর চেয়ে বড় হয়, তবে ডান সাব-ট্রিতে ইনসার্ট করার চেষ্টা করুন।
-4. রিকার্সন শেষে আপডেট করা রুট রিটার্ন করুন।
-
+::: details বসানো
 ```java
-// Java Insert
 Node insert(Node root, int key) {
     if (root == null) {
         root = new Node(key);
@@ -68,60 +297,9 @@ Node insert(Node root, int key) {
     return root;
 }
 ```
+:::
 
-```python
-# Python Insert
-def insert(root, key):
-    if root is None:
-        return Node(key)
-    if key < root.val:
-        root.left = insert(root.left, key)
-    else:
-        root.right = insert(root.right, key)
-    return root
-```
-
-### ডিলিট (Delete)
-
-BST থেকে নোড ডিলিট করার তিনটি কেস আছে:
-
-1. নোডটি লিফ নোড (No child)।
-2. নোডটির একটি চাইল্ড আছে।
-3. নোডটির দুটি চাইল্ড আছে (এক্ষেত্রে ইন-অর্ডার সাকসেসর বা প্রিডিসেসর দিয়ে রিপ্লেস করতে হয়)।
-
-## ৩. ইন-অর্ডার এবং সর্টেড আউটপুট
-
-বাইনারি সার্চ ট্রিতে যদি আমরা **Inorder Traversal** (Left-Root-Right) করি, তবে সবসময় **সর্টেড (Sorted)** বা ছোট থেকে বড় ক্রমে ডেটা পাবো।
-
-## ৪. সর্বনিম্ন এবং সর্বোচ্চ ভ্যালু (Min/Max)
-
-- **Min:** ট্রির একদম বাম দিকের (Leftmost) নোডটি হলো সর্বনিম্ন।
-- **Max:** ট্রির একদম ডান দিকের (Rightmost) নোডটি হলো সর্বোচ্চ।
-
-## ৫. ফ্লোর এবং সিল (Floor and Ceil)
-
-- **Floor:** $X$-এর সমান বা তার চেয়ে ছোট সবচেয়ে বড় ভ্যালু।
-- **Ceil:** $X$-এর সমান বা তার চেয়ে বড় সবচেয়ে ছোট ভ্যালু।
-
-## ৬. K-তম ক্ষুদ্রতম/বৃহত্তম (Kth Smallest/Largest)
-
-ইন-অর্ডার ট্রাভার্সাল ব্যবহার করে আমরা সহজেই $K$-তম এলিমেন্ট খুঁজে বের করতে পারি।
-
-```python
-# Kth Smallest in Python
-def kthSmallest(root, k):
-    stack = []
-    while True:
-        while root:
-            stack.append(root)
-            root = root.left
-        root = stack.pop()
-        k -= 1
-        if k == 0:
-            return root.val
-        root = root.right
-```
-
+::: details k-তম ছোট
 ```java
 // Kth Smallest in Java
 int count = 0;
@@ -138,14 +316,19 @@ void kthSmallest(Node root, int k) {
     kthSmallest(root.right, k);
 }
 ```
+:::
 
-## ৭. টাইম কমপ্লেক্সিটি (Time Complexity)
+## LeetCode-এ অনুশীলন
 
-| অপারেশন    | এভারেজ কেস  | ওয়ার্স্ট কেস (Skewed Tree) |
-| :--------- | :---------- | :------------------------- |
-| **Search** | $O(\log n)$ | $O(n)$                     |
-| **Insert** | $O(\log n)$ | $O(n)$                     |
-| **Delete** | $O(\log n)$ | $O(n)$                     |
+- [700. Search in a Binary Search Tree](https://leetcode.com/problems/search-in-a-binary-search-tree/) (সহজ)
+- [701. Insert into a Binary Search Tree](https://leetcode.com/problems/insert-into-a-binary-search-tree/) (মাঝারি)
+- [450. Delete Node in a BST](https://leetcode.com/problems/delete-node-in-a-bst/) (মাঝারি)
+- [98. Validate Binary Search Tree](https://leetcode.com/problems/validate-binary-search-tree/) (মাঝারি)
+- [230. Kth Smallest Element in a BST](https://leetcode.com/problems/kth-smallest-element-in-a-bst/) (মাঝারি)
+- [108. Convert Sorted Array to Binary Search Tree](https://leetcode.com/problems/convert-sorted-array-to-binary-search-tree/) (সহজ)
 
-> [!IMPORTANT]
-> যদি ট্রি ব্যালেন্সড না থাকে (যেমন Skewed Tree), তবে সব অপারেশনের কমপ্লেক্সিটি $O(n)$ হয়ে যায়। একারণেই **AVL Tree** বা **Red-Black Tree** এর মত সেলফ-ব্যালেন্সিং ট্রির প্রয়োজন হয়।
+## রিভিশন
+
+- সিঁড়িঘরের ফলকে কী লেখা?
+- দুই সন্তানের node মোছার ধাপ বলুন।
+- কোন ক্রমে বসালে BST নষ্ট হয়?

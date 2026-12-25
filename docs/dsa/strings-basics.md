@@ -1,87 +1,225 @@
-# 12. Strings - Basics
+# ১৩. String-এর ভেতরে
 
-অ্যারের পরেই সবচেয়ে গুরুত্বপূর্ণ ডেটা স্ট্রাকচার হলো **String**। প্রোগ্রামিংয়ে টেক্সট বা অক্ষর (Character) নিয়ে কাজ করার জন্য এটি ব্যবহৃত হয়।
+> **এই অধ্যায় শেষে পারবেন:** string কেন বদলানো যায় না ও তার দাম কত বলতে, আর উল্টানো, palindrome, anagram, অক্ষর গোনা নিজে লিখতে।
+>
+> **আগে জানা দরকার:** [স্ট্রিং](/python/strings), [Array](./arrays-intro)
 
-## 1. স্ট্রিং কি? (What is a String?)
+## গল্প দিয়ে শুরু
 
-সহজ কথায়, স্ট্রিং হলো একগুচ্ছ ক্যারেক্টার বা অক্ষরের সমাহার। যেমন: `"Hello"` একটি স্ট্রিং যা `'H', 'e', 'l', 'l', 'o'` নিয়ে গঠিত।
+পাথরে খোদাই করা নামফলক। "রহিম" মুছে "করিম" করা যায় না, নতুন ফলক বানাতে হয়। Python আর Java-র string ঠিক এমন: একবার তৈরি হলে আর বদলায় না (**immutable**)। একটি অক্ষর যোগ করলেও পুরো নতুন ফলক।
 
-## 2. String vs Character Array
+## সহজ করে ভাবুন: অক্ষরের array, তবে তালা মারা
 
-| Feature        | Character Array         | String                                                        |
-| :------------- | :---------------------- | :------------------------------------------------------------ |
-| **Type**       | Primitive/Array         | Object/Class (Java), Primitive-like (Python)                  |
-| **Mutability** | Mutable (পরিবর্তনযোগ্য) | Immutable (Java/Python এ একবার তৈরি করলে পরিবর্তন করা যায় না) |
-| **Size**       | নির্দিষ্ট সাইজ থাকে।    | ডাইনামিকালি সাইজ বাড়ে।                                        |
+String হলো অক্ষরের সারি: `text[2]` O(1), `len(text)` O(1)। কিন্তু `text[2] = "x"` চলে না। তালার লাভ: নিশ্চিন্তে dict-এর key করা যায়, আর একই string অনেকে ভাগ করে নিতে পারে।
 
-## 3. ডিক্লারেশন এবং লেন্থ (Declaration & Length)
+## কোডে দেখি
 
-#### Java Implementation
-
-```java
-String str = "Antigravity";
-int len = str.length(); // 11
-```
-
-#### Python Implementation
+### ১. তালা, আর তার দাম
 
 ```python
-str = "Antigravity"
-len_str = len(str) # 11
+text = "ঢাকা"
+try:
+    text[0] = "ক"
+except TypeError as error:
+    print("TypeError:", error)
+
+def copies(n):                 # লুপে += করলে মোট কত অক্ষর কপি হতে পারে
+    return sum(range(1, n + 1))
+
+print(copies(10), copies(10_000))
 ```
 
----
+```text [আউটপুট]
+TypeError: 'str' object does not support item assignment
+55 50005000
+```
 
-## 4. স্ট্রিং ট্রাভার্সাল (String Traversal)
+১০,০০০ অক্ষর একটি একটি করে `+=` করলে প্রায় ৫ কোটি কপি, মানে O(n²)। (CPython কখনো কখনো ভেতরে চালাকি করে বাঁচায়, তবে তার ভরসায় লিখবেন না।) ঠিক উপায়: টুকরো জমিয়ে শেষে একবার `join`:
 
-স্ট্রিংয়ের প্রতিটি ক্যারেক্টার এক এক করে ভিজিট করা।
+```python
+parts = []
+for i in range(5):
+    parts.append(str(i * i))
+print("-".join(parts))
+```
 
-#### Java Implementation
+```text [আউটপুট]
+0-1-4-9-16
+```
 
+Java-তে একই কাজে `StringBuilder`।
+
+### ২. তুলনা
+
+```python
+a = "test"
+b = "".join(["te", "st"])
+print(a == b, "Apple" < "apple", "10" < "9")
+```
+
+```text [আউটপুট]
+True True True
+```
+
+`==` লেখা মেলায়। Java-তে কিন্তু `==` দেখে একই **বস্তু** কি না, লেখা মেলাতে `.equals()`! আর তুলনা হয় অক্ষর ধরে, তাই `"10" < "9"`।
+
+### ৩. উল্টানো ও palindrome
+
+```python
+def is_palindrome(word):
+    left, right = 0, len(word) - 1
+    while left < right:
+        if word[left] != word[right]:
+            return False
+        left, right = left + 1, right - 1
+    return True
+
+print("level"[::-1], is_palindrome("level"), is_palindrome("hello"))
+```
+
+```text [আউটপুট]
+level True False
+```
+
+`word == word[::-1]`-ও চলে, তবে নতুন string বানায় (O(n) জায়গা), আর প্রথম অক্ষরেই অমিল হলেও পুরোটা উল্টায়।
+
+### ৪. অক্ষর গোনা ও anagram
+
+```python
+from collections import Counter
+
+def is_anagram(a, b):
+    return Counter(a) == Counter(b)
+
+print(Counter("banana").most_common(2), is_anagram("listen", "silent"))
+
+def first_unique(text):
+    counts = Counter(text)
+    for i, ch in enumerate(text):
+        if counts[ch] == 1:
+            return i
+    return -1
+
+print(first_unique("leetcode"), first_unique("aabb"))
+```
+
+```text [আউটপুট]
+[('a', 3), ('n', 2)] True
+0 -1
+```
+
+`sorted(a) == sorted(b)`-ও ঠিক, তবে O(n log n)। গোনা O(n)। **String প্রশ্নের অর্ধেকই "অক্ষর গোনো" দিয়ে শুরু**।
+
+### ৫. অক্ষর আর সংখ্যা
+
+```python
+print(ord("a"), chr(ord("a") + 3), ord("c") - ord("a"))
+
+def caesar(text, shift):
+    return "".join(chr((ord(c) - 97 + shift) % 26 + 97) if "a" <= c <= "z" else c for c in text)
+
+print(caesar("xyz abc", 3), caesar(caesar("hello", 5), -5))
+```
+
+```text [আউটপুট]
+97 d 2
+abc def hello
+```
+
+`ord(c) - ord("a")` দেয় ০ থেকে ২৫, তাই ২৬ ঘরের একটি array-ই ছোট হাতের অক্ষরের গণনার খাতা।
+
+::: tip বাংলা লেখায় সাবধান
+`len("কি")` হয় ২, কারণ "ক" আর "ি" আলাদা code point। তাই `"কি"[::-1]` উল্টালে কার চিহ্ন ভুল জায়গায় বসে। বিস্তারিত [স্ট্রিং](/python/strings) অধ্যায়ে।
+:::
+
+## বলুন তো, আউটপুট কী?
+
+```python
+s = "hello"
+s.upper()
+print(s, s.replace("l", "L", 1), "ab" * 2 in "xababy")
+```
+
+```text [আউটপুট]
+hello heLlo True
+```
+
+::: details উত্তর দেখুন
+`s.upper()` নতুন string দেয়, `s` একই থাকে। ফল রাখতে হলে `s = s.upper()`।
+:::
+
+## সাধারণ ভুল
+
+**১. লুপে `+=`।** বড় লেখায় O(n²)। `join`।
+
+**২. `.replace()`-এর ফল না রাখা।** string-এর কোনো method আসলটি বদলায় না।
+
+**৩. ছোট-বড় হাত ভুলে যাওয়া।** প্রশ্নে "case-insensitive" আছে কি না দেখুন, থাকলে আগে `.lower()`।
+
+## পাঁচ লাইনে সারাংশ
+
+1. String অক্ষরের array, কিন্তু বদলানো যায় না।
+2. বারবার জোড়া নয়, জমিয়ে `join`।
+3. Palindrome-এ দুই প্রান্তে দুই আঙুল।
+4. Anagram মানে অক্ষরের গণনা সমান।
+5. `ord(c) - ord("a")` অক্ষরকে index বানায়।
+
+## নিজেকে যাচাই করুন
+
+**১. String-এর slice কি O(1)?**
+
+::: details উত্তর
+না, নতুন string হয়, O(টুকরোর মাপ)।
+:::
+
+**২. `Counter`-এর জায়গা কত?**
+
+::: details উত্তর
+O(আলাদা অক্ষরের সংখ্যা)। শুধু ছোট হাতের ইংরেজি হলে সর্বোচ্চ ২৬, অর্থাৎ O(1)।
+:::
+
+## হাতে-কলমে
+
+শব্দের **ক্রম** উল্টান, বাড়তি space বাদে: `"  আমি  ভাত খাই "` → `"খাই ভাত আমি"`।
+
+::: details সমাধান
+```python
+def reverse_words(text):
+    return " ".join(reversed(text.split()))
+
+print(repr(reverse_words("  আমি  ভাত খাই ")))
+```
+
+```text [আউটপুট]
+'খাই ভাত আমি'
+```
+`split()` খালি রাখলে বাড়তি space নিজেই বাদ যায়।
+:::
+
+## একই কোড Java-তে
+
+::: details উল্টানো
 ```java
-for (int i = 0; i < str.length(); i++) {
-    char ch = str.charAt(i);
-    System.out.println(ch);
+public String reverse(String s) {
+    return new StringBuilder(s).reverse().toString();
 }
 ```
+:::
 
-#### Python Implementation
-
-```python
-for char in str:
-    print(char)
-```
-
----
-
-## 5. কনক্যাটিনেশন (Concatenation)
-
-দুটি বা ততোধিক স্ট্রিংকে জোড়া দেওয়া।
-
-#### Java Implementation
-
+::: details anagram
 ```java
-String s1 = "Hello";
-String s2 = "World";
-String result = s1 + " " + s2; // "Hello World"
+public boolean isAnagram(String s1, String s2) {
+    if (s1.length() != s2.length()) return false;
+    char[] c1 = s1.toCharArray();
+    char[] c2 = s2.toCharArray();
+    java.util.Arrays.sort(c1);
+    java.util.Arrays.sort(c2);
+    return java.util.Arrays.equals(c1, c2);
+}
 ```
+:::
 
-#### Python Implementation
-
-```python
-s1 = "Hello"
-s2 = "World"
-result = s1 + " " + s2 # "Hello World"
-```
-
----
-
-## 6. স্ট্রিং কম্পারিজন (String Comparison)
-
-দুটি স্ট্রিং একই কিনা তা চেক করা।
-
-#### Java Implementation
-
+::: details তুলনা
 ```java
 String a = "test";
 String b = "test";
@@ -89,31 +227,17 @@ if (a.equals(b)) {
     System.out.println("Equal");
 }
 ```
+:::
 
-#### Python Implementation
+## LeetCode-এ অনুশীলন
 
-```python
-a = "test"
-b = "test"
-if a == b:
-    print("Equal")
-```
+- [242. Valid Anagram](https://leetcode.com/problems/valid-anagram/) (সহজ)
+- [387. First Unique Character in a String](https://leetcode.com/problems/first-unique-character-in-a-string/) (সহজ)
+- [151. Reverse Words in a String](https://leetcode.com/problems/reverse-words-in-a-string/) (মাঝারি)
+- [383. Ransom Note](https://leetcode.com/problems/ransom-note/) (সহজ)
 
----
+## রিভিশন
 
-## 7. ইমিউটেবিলিটি (Immutability)
-
-স্ট্রিং **Immutable** মানে হলো, একবার স্ট্রিং তৈরি করার পর এর ভিতরের কোনো ক্যারেক্টার সরাসরি পরিবর্তন করা যায় না। যদি পরিবর্তন করতে চান, তবে একটি নতুন স্ট্রিং তৈরি হবে।
-
-- **Java:** `StringBuilder` বা `StringBuffer` ব্যবহার করে পরিবর্তনযোগ্য (Mutable) স্ট্রিং পাওয়া যায়।
-- **Python:** স্ট্রিংকে লিস্টে কনভার্ট করে কাজ করা হয় অথবা স্লাইসিং ব্যবহার করা হয়।
-
----
-
-> [!IMPORTANT]
-> জাভাতে রিফারেন্স চেক করতে `==` এবং কন্টেন্ট চেক করতে `.equals()` ব্যবহার করা জরুরি।
-
----
-
-> [!TIP]
-> যখন স্ট্রিং এ অনেক বেশি কনক্যাটিনেশন করতে হয়, তখন পারফরম্যান্সের জন্য জাভাতে `StringBuilder` ব্যবহার করা বুদ্ধিমানের কাজ।
+- পাথরের ফলকের তুলনায় `+=` কেন দামি?
+- Java-তে `==` আর `.equals()`-এর পার্থক্য?
+- ২৬ ঘরের array কোথায় লাগে?

@@ -1,34 +1,231 @@
-# Binary Tree - Traversals
+# ৩৩. Tree-তে হাঁটার চার পথ
 
-ট্রি ট্রাভার্সাল (Tree Traversal) হলো এমন একটি প্রক্রিয়া যার মাধ্যমে ট্রির প্রতিটি নোডকে ঠিক একবার করে ভিজিট করা হয়। ট্রাভার্সালকে প্রধানত দুইভাগে ভাগ করা যায়:
+> **এই অধ্যায় শেষে পারবেন:** চারভাবে পুরো tree ঘুরতে, recursion আর লুপ দুভাবেই, আর কোন কাজে কোনটি লাগে বলতে।
+>
+> **আগে জানা দরকার:** [Tree](./tree-basics), [Queue](./queue-basics)
 
-1. **Depth First Search (DFS)**
-2. **Breadth First Search (BFS)**
+## গল্প দিয়ে শুরু
 
-## ১. ডেপথ ফার্স্ট সার্চ (DFS)
+জাদুঘরে একই ঘরগুলো চারজন চারভাবে দেখে। একজন ঘরে ঢুকেই ছবি তোলে, তারপর ভেতরের ঘরে যায়। একজন ভেতরের সব ঘর দেখে ফেরার পথে তোলে। একজন বাঁয়ের ঘর দেখে, ছবি তোলে, তারপর ডানে। আর একজন পুরো এক তলা শেষ না করে নিচে নামে না। ঘর একই, **ক্রম** আলাদা।
 
-DFS তিনভাবে করা যায়। এদের নাম মূলত রুট (Root) নোডটি কখন ভিজিট করা হচ্ছে তার ওপর ভিত্তি করে রাখা হয়েছে।
+## সহজ করে ভাবুন: "আমি" কখন?
 
-### ইন-অর্ডার ট্রাভার্সাল (Inorder Traversal)
+| নাম | ক্রম | কাজে লাগে |
+| --- | --- | --- |
+| Preorder | **আমি**, বাঁ, ডান | কপি করা, সূচিপত্র |
+| Inorder | বাঁ, **আমি**, ডান | [BST](./binary-search-tree) থেকে সাজানো ডেটা |
+| Postorder | বাঁ, ডান, **আমি** | folder-এর মাপ, মোছা |
+| Level order | এক স্তর করে | সবচেয়ে কাছেরটি আগে |
 
-- **নিয়ম:** Left -> Root -> Right
-- বাইনারি সার্চ ট্রিতে এটি সর্টেড অর্ডার দেয়।
+প্রথম তিনটি **DFS** (গভীরে আগে), শেষেরটি **BFS** (চওড়ায় আগে)।
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+## কোডে দেখি
 
-1. প্রথমে বাম সাব-ট্রি ভিজিট করুন।
-2. এরপর রুট নোডটি ভিজিট বা প্রিন্ট করুন।
-3. সবশেষে ডান সাব-ট্রি ভিজিট করুন।
+### ১. তিনটি DFS, এক লাইনের জায়গা বদল
 
 ```python
-# Recursive Python
-def inorder(root):
-    if root:
-        inorder(root.left)
-        print(root.val, end=" ")
-        inorder(root.right)
+class Node:
+    def __init__(self, value, left=None, right=None):
+        self.value, self.left, self.right = value, left, right
+
+root = Node("A", Node("B", Node("D"), Node("E")), Node("C", None, Node("F")))
+
+def preorder(n):
+    return [n.value] + preorder(n.left) + preorder(n.right) if n else []
+
+def inorder(n):
+    return inorder(n.left) + [n.value] + inorder(n.right) if n else []
+
+def postorder(n):
+    return postorder(n.left) + postorder(n.right) + [n.value] if n else []
+
+for walk in (preorder, inorder, postorder):
+    print(walk.__name__, "".join(walk(root)))
 ```
 
+```text [আউটপুট]
+preorder ABDECF
+inorder DBEACF
+postorder DEBFCA
+```
+
+```mermaid
+graph TD
+    A --> B
+    A --> C
+    B --> D
+    B --> E
+    C --> F
+```
+
+(পড়তে সহজ বলে এভাবে লেখা; লিস্ট জোড়া দেওয়ায় বাড়তি কপি হয়। বড় tree-তে একটি লিস্টে `append` করুন, বা `yield from`।)
+
+### ২. Level order
+
+```python
+from collections import deque
+
+def levels(root):
+    result, line = [], deque([root] if root else [])
+    while line:
+        level = []
+        for _ in range(len(line)):
+            node = line.popleft()
+            level.append(node.value)
+            line.extend(child for child in (node.left, node.right) if child)
+        result.append(level)
+    return result
+
+print(levels(root))
+print("ডান দিক থেকে দেখলে:", [level[-1] for level in levels(root)])
+```
+
+```text [আউটপুট]
+[['A'], ['B', 'C'], ['D', 'E', 'F']]
+ডান দিক থেকে দেখলে: ['A', 'C', 'F']
+```
+
+ভেতরের `for`-এর রহস্য: লুপ শুরুর সময় queue-তে **ঠিক এক স্তর** আছে, তাই `len(line)` বার।
+
+### ৩. Recursion ছাড়া inorder
+
+বাঁয়ে যতদূর যায় stack-এ রাখো, একটি বের করো, তার ডানে যাও:
+
+```python
+def inorder_loop(root):
+    stack, node = [], root
+    while stack or node:
+        while node:
+            stack.append(node)
+            node = node.left
+        node = stack.pop()
+        yield node.value
+        node = node.right
+
+print("".join(inorder_loop(root)))
+```
+
+```text [আউটপুট]
+DBEACF
+```
+
+`yield` থাকায় মাঝপথে থামা যায়, যেমন শুধু প্রথম ৩টি চাইলে।
+
+### ৪. Morris: O(1) জায়গায়
+
+Stack-ও না রেখে? বাঁ subtree-র একেবারে ডানের node-এর খালি তীরে ফেরার পথ **সাময়িকভাবে** বেঁধে রাখা:
+
+```python
+def morris(root):
+    node = root
+    while node:
+        if node.left is None:
+            yield node.value
+            node = node.right
+            continue
+        back = node.left
+        while back.right and back.right is not node:
+            back = back.right
+        if back.right is None:
+            back.right = node          # ফেরার দড়ি
+            node = node.left
+        else:
+            back.right = None          # দড়ি খোলো
+            yield node.value
+            node = node.right
+
+print("".join(morris(root)), "".join(inorder(root)))
+```
+
+```text [আউটপুট]
+DBEACF DBEACF
+```
+
+কম দরকার পড়ে, তবে "O(1) জায়গায় tree হাঁটো" প্রশ্নের উত্তর এটিই। হাঁটা মাঝপথে থামালে দড়ি বাঁধা থেকে যায়, তাই পুরোটা হাঁটুন।
+
+### ৫. দুটি হাঁটা থেকে tree ফেরানো
+
+Preorder-এর প্রথমটি root। Inorder-এ তার বাঁয়ে যা আছে সব বাঁ subtree:
+
+```python
+def rebuild(pre, ino):
+    where = {value: i for i, value in enumerate(ino)}
+    values = iter(pre)
+
+    def make(low, high):
+        if low > high:
+            return None
+        value = next(values)
+        left = make(low, where[value] - 1)
+        return Node(value, left, make(where[value] + 1, high))
+
+    return make(0, len(ino) - 1)
+
+print("".join(postorder(rebuild("ABDECF", "DBEACF"))))
+```
+
+```text [আউটপুট]
+DEBFCA
+```
+
+## বলুন তো, শুধু preorder `AB` জানা থাকলে tree-টি নিশ্চিত বলা যায়?
+
+
+
+::: details উত্তর দেখুন
+না। B বাঁ সন্তানও হতে পারে, ডানও। Inorder (`BA` বা `AB`) জানলে নিশ্চিত হওয়া যায়।
+:::
+
+## সাধারণ ভুল
+
+**১. Level order-এ `list.pop(0)`।** O(n)। `deque.popleft()`।
+
+**২. ভেতরের `for` ছাড়া স্তর আলাদা করতে চাওয়া।** সব এক লাইনে মিশে যায়।
+
+**৩. BFS-এর জায়গা ভুলে যাওয়া।** চওড়া tree-র শেষ স্তরে প্রায় অর্ধেক node, তাই O(n)। DFS-এ O(height)।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Pre, in, post মানে "আমি" আগে, মাঝে, পরে।
+2. BST-র inorder মানে সাজানো।
+3. সন্তানের উত্তর আগে লাগলে postorder।
+4. স্তর ধরে চাইলে queue, `len(line)` বার করে।
+5. Preorder + inorder থেকে পুরো tree ফেরে।
+
+## নিজেকে যাচাই করুন
+
+**১. Folder মুছতে কোন ক্রম?**
+
+::: details উত্তর
+Postorder: ভেতরের সব মুছে তারপর নিজেকে।
+:::
+
+**২. "Root থেকে সবচেয়ে কাছের leaf" কোনটি দিয়ে?**
+
+::: details উত্তর
+Level order: প্রথম যে leaf পাবেন সেটিই।
+:::
+
+## হাতে-কলমে
+
+স্তরগুলো আঁকাবাঁকা (zigzag) করে দিন: প্রথমটি বাঁ থেকে, পরেরটি ডান থেকে।
+
+::: details সমাধান
+```python
+def zigzag(root):
+    return [level[::-1] if i % 2 else level for i, level in enumerate(levels(root))]
+
+print(zigzag(root))
+```
+
+```text [আউটপুট]
+[['A'], ['C', 'B'], ['D', 'E', 'F']]
+```
+:::
+
+## একই কোড Java-তে
+
+::: details inorder
 ```java
 // Recursive Java
 void inorder(Node root) {
@@ -38,27 +235,9 @@ void inorder(Node root) {
     inorder(root.right);
 }
 ```
+:::
 
-### প্রি-অর্ডার ট্রাভার্সাল (Preorder Traversal)
-
-- **নিয়ম:** Root -> Left -> Right
-- এটি ট্রি কনিক্যাল রিপ্রেজেন্টেশন বা ট্রির কপি তৈরি করতে ব্যবহৃত হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. প্রথমে রুট নোডটি ভিজিট বা প্রিন্ট করুন।
-2. এরপর বাম সাব-ট্রি ভিজিট করুন।
-3. সবশেষে ডান সাব-ট্রি ভিজিট করুন।
-
-```python
-# Recursive Python
-def preorder(root):
-    if root:
-        print(root.val, end=" ")
-        preorder(root.left)
-        preorder(root.right)
-```
-
+::: details preorder
 ```java
 // Recursive Java
 void preorder(Node root) {
@@ -68,27 +247,9 @@ void preorder(Node root) {
     preorder(root.right);
 }
 ```
+:::
 
-### পোস্ট-অর্ডার ট্রাভার্সাল (Postorder Traversal)
-
-- **নিয়ম:** Left -> Right -> Root
-- এটি ট্রি ডিলিট করা বা গাণিতিক এক্সপ্রেশন ট্রির ইভ্যালুয়েশনে ব্যবহৃত হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. প্রথমে বাম সাব-ট্রি ভিজিট করুন।
-2. এরপর ডান সাব-ট্রি ভিজিট করুন।
-3. সবশেষে রুট নোডটি ভিজিট বা প্রিন্ট করুন।
-
-```python
-# Recursive Python
-def postorder(root):
-    if root:
-        postorder(root.left)
-        postorder(root.right)
-        print(root.val, end=" ")
-```
-
+::: details postorder
 ```java
 // Recursive Java
 void postorder(Node root) {
@@ -98,21 +259,10 @@ void postorder(Node root) {
     System.out.print(root.data + " ");
 }
 ```
+:::
 
-## ২. লেভেল অর্ডার ট্রাভার্সাল (Level Order/BFS)
-
-এই পদ্ধতিতে ট্রির প্রতিটি লেভেলের নোডগুলোকে বাম থেকে ডানে ক্রমান্বয়ে ভিজিট করা হয়। এর জন্য **Queue** ডেটা স্ট্রাকচার ব্যবহৃত হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি কিউ (Queue) তৈরি করুন এবং তাতে রুট নোডটি যুক্ত করুন।
-2. যতক্ষণ কিউ খালি না হয়, ততক্ষণ নিচের কাজগুলো করুন:
-   - কিউ থেকে প্রথম নোডটি বের করে আনুন এবং সেটি প্রিন্ট করুন।
-   - যদি ওই নোডের বাম চাইল্ড থাকে, তবে সেটি কিউতে যোগ করুন।
-   - যদি ওই নোডের ডান চাইল্ড থাকে, তবে সেটি কিউতে যোগ করুন।
-
+::: details level order
 ```java
-// Java Implementation
 void levelOrder(Node root) {
     if (root == null) return;
     Queue<Node> queue = new LinkedList<>();
@@ -125,34 +275,18 @@ void levelOrder(Node root) {
     }
 }
 ```
+:::
 
-```python
-# Python Implementation
-from collections import deque
+## LeetCode-এ অনুশীলন
 
-def level_order(root):
-    if not root: return
-    queue = deque([root])
-    while queue:
-        node = queue.popleft()
-        print(node.val, end=" ")
-        if node.left: queue.append(node.left)
-        if node.right: queue.append(node.right)
-```
+- [94. Binary Tree Inorder Traversal](https://leetcode.com/problems/binary-tree-inorder-traversal/) (সহজ)
+- [102. Binary Tree Level Order Traversal](https://leetcode.com/problems/binary-tree-level-order-traversal/) (মাঝারি)
+- [199. Binary Tree Right Side View](https://leetcode.com/problems/binary-tree-right-side-view/) (মাঝারি)
+- [103. Binary Tree Zigzag Level Order Traversal](https://leetcode.com/problems/binary-tree-zigzag-level-order-traversal/) (মাঝারি)
+- [105. Construct Binary Tree from Preorder and Inorder Traversal](https://leetcode.com/problems/construct-binary-tree-from-preorder-and-inorder-traversal/) (মাঝারি)
 
-## ৩. রিকার্সিভ বনাম ইটারেটিভ (Recursive vs Iterative)
+## রিভিশন
 
-রিকার্সিভ ট্রাভার্সাল কোড করতে সহজ কিন্তু এতে স্ট্যাক মেমোরি বেশি লাগে (রিকার্সন কল স্ট্যাক)। ইটারেটিভ পদ্ধতিতে আমরা ইউজার-ডিফাইন্ড স্ট্যাক ব্যবহার করে একই কাজ করতে পারি যা বড় ট্রির ক্ষেত্রে স্ট্যাক ওভারফ্লো এড়াতে সাহায্য করে।
-
-## ৪. মরিস ট্রাভার্সাল (Morris Traversal - Advanced)
-
-সবগুলো ট্রাভার্সালে $O(H)$ স্পেস প্রয়োজন হয় (স্ট্যাক বা রিকার্সনের জন্য)। মরিস ট্রাভার্সাল এমন একটি উন্নত পদ্ধতি যেখানে **$O(1)$ এক্সট্রা স্পেসে** ট্রি ট্রাভার্স করা যায়। এটি ট্রির নাল পয়েন্টারগুলোকে টেম্পোরারি লিঙ্ক (Threaded Binary Tree) হিসেবে ব্যবহার করে।
-
-## সারাংশ (Summary Table)
-
-| ট্রাভার্সাল     | ক্রম (Sequence)   | ব্যবহার (Use Case)              |
-| :-------------- | :---------------- | :------------------------------ |
-| **Inorder**     | Left, Root, Right | Sorted values in BST            |
-| **Preorder**    | Root, Left, Right | Tree cloning, Polish notation   |
-| **Postorder**   | Left, Right, Root | Tree deletion, Evaluation       |
-| **Level Order** | Level by Level    | Shortest path, Breadth coverage |
+- জাদুঘরের চারজনের নাম দিন।
+- Level order-এ `for _ in range(len(line))` কেন?
+- Postorder কোথায় লাগে?

@@ -114,7 +114,7 @@ onMounted(loadProgress)
       <div class="wrap block">
         <h2 id="inside-title"><span class="matra">একটি অধ্যায়ের ভেতরে</span></h2>
         <p class="sub">
-          Python বইয়ের {{ bn(chaptersOf('/python/').length) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
+          Python ও DSA বইয়ের {{ bn(chaptersOf('/python/').length + chaptersOf('/dsa/').length) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
           <a :href="withBase(sample)">{{ titleOf(sample) }}</a> থেকে।
         </p>
         <dl>

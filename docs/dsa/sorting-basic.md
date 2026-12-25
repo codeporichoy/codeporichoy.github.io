@@ -1,29 +1,181 @@
-# 14. Basic Sorting
+# ২৩. সহজ তিন Sort: Bubble, Selection, Insertion
 
-ডাটা সাজানো বা শর্টিং (Sorting) হলো এলিমেন্টগুলোকে একটি নির্দিষ্ট ক্রমে (যেমন: ছোট থেকে বড় বা বড় থেকে ছোট) সাজানোর পদ্ধতি। প্রোগ্রামিংয়ে এটি অন্যতম মৌলিক এবং গুরুত্বপূর্ণ কনসেপ্ট।
+> **এই অধ্যায় শেষে পারবেন:** তিনটি সহজ sort নিজে লিখতে, আর বলতে কোনটি কখন কাজে লাগে (হ্যাঁ, একটি সত্যিই লাগে)।
+>
+> **আগে জানা দরকার:** [Array](./arrays-intro), [Big O](./big-o-notation)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. বাবল সর্ট (Bubble Sort)
+হাতে তাস নিয়ে সাজাচ্ছেন। প্রায় সবাই একইভাবে করেন: একটি করে তাস তুলে হাতের সাজানো তাসের মধ্যে **ঠিক জায়গায় ঢুকিয়ে** দেন। কেউ শেখায়নি, তবু আপনি insertion sort জানেন! আজ তার নাম আর দুই ভাইকে চিনবেন।
 
-এটি সবচেয়ে সহজ সর্টিং অ্যালগরিদম। এতে পাশাপাশি দুটি এলিমেন্ট তুলনা করা হয় এবং ভুল ক্রমে থাকলে তাদের জায়গা অদলবদল (Swap) করা হয়। এভাবে সবচেয়ে বড় এলিমেন্টটি "বুদবুদ" এর মতো অ্যারের শেষে পৌঁছে যায়।
+## সহজ করে ভাবুন: তিন স্বভাব
 
-### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+| নাম | স্বভাব |
+| --- | --- |
+| Bubble | পাশের জনের সাথে জায়গা বদলাতে বদলাতে বড়টি শেষে ভেসে ওঠে |
+| Selection | প্রতিবার সবচেয়ে ছোটটিকে **বেছে** সামনে আনে |
+| Insertion | প্রতিটিকে সাজানো অংশে **ঢুকিয়ে** দেয়, তাসের মতো |
 
-1. অ্যারের প্রথম থেকে শুরু করে পাশাপাশি দুটি এলিমেন্ট তুলনা করুন।
-2. যদি বাম পাশের এলিমেন্টটি ডান পাশেরটির চেয়ে বড় হয়, তবে তাদের জায়গা বদলান (Swap)।
-3. শেষ এলিমেন্ট পর্যন্ত এটি চালিয়ে যান। প্রথম পাস শেষে সবচেয়ে বড় সংখ্যাটি শেষে পৌঁছে যাবে।
-4. বাকি এলিমেন্টগুলোর জন্য একই প্রসেস পুনরায় ফলো করুন।
+## কোডে দেখি
 
-### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
+### ১. Bubble sort
 
-- **Best Case: O(n)** - যদি অ্যারে আগে থেকেই সর্টেড থাকে (অপ্টিমাইজড ভার্সনে)।
-- **Worst Case: O(n²)** - যদি অ্যারেটি উল্টো ক্রমে সাজানো থাকে।
-- **Average Case: O(n²)**
-- **Space Complexity: O(1)** - অতিরিক্ত মেমরি লাগে না।
+```python
+def bubble_sort(items):
+    items = items[:]
+    for end in range(len(items) - 1, 0, -1):
+        swapped = False
+        for i in range(end):
+            if items[i] > items[i + 1]:
+                items[i], items[i + 1] = items[i + 1], items[i]
+                swapped = True
+        print(items)
+        if not swapped:
+            break
+    return items
 
-#### Java Implementation
+bubble_sort([5, 1, 4, 2, 3])
+```
 
+```text [আউটপুট]
+[1, 4, 2, 3, 5]
+[1, 2, 3, 4, 5]
+[1, 2, 3, 4, 5]
+```
+
+প্রতি ঘোরায় সবচেয়ে বড়টি ডানে পৌঁছায়। কোনো বদল না হলে সাজানো হয়ে গেছে, তাই `break`।
+
+### ২. Selection sort
+
+```python
+def selection_sort(items):
+    items = items[:]
+    for i in range(len(items)):
+        smallest = min(range(i, len(items)), key=items.__getitem__)
+        items[i], items[smallest] = items[smallest], items[i]
+    return items
+
+print(selection_sort([5, 1, 4, 2, 3]))
+```
+
+```text [আউটপুট]
+[1, 2, 3, 4, 5]
+```
+
+তুলনা সবসময় O(n²), কিন্তু জায়গা বদল সর্বোচ্চ n বার। লেখা খুব দামি হলে (যেমন কিছু মেমরি চিপে) এটুকুই লাভ।
+
+### ৩. Insertion sort
+
+```python
+def insertion_sort(items):
+    items, moves = items[:], 0
+    for i in range(1, len(items)):
+        card, j = items[i], i - 1
+        while j >= 0 and items[j] > card:
+            items[j + 1] = items[j]
+            j, moves = j - 1, moves + 1
+        items[j + 1] = card
+    return items, moves
+
+print(insertion_sort([5, 1, 4, 2, 3]))
+print(insertion_sort([1, 2, 4, 3, 5]), insertion_sort([5, 4, 3, 2, 1]))
+```
+
+```text [আউটপুট]
+([1, 2, 3, 4, 5], 6)
+([1, 2, 3, 4, 5], 1) ([1, 2, 3, 4, 5], 10)
+```
+
+**প্রায় সাজানো** ডেটায় এটি প্রায় O(n)। তাই Python-এর `sort()` (Timsort) ছোট টুকরোগুলোয় insertion sort-ই ব্যবহার করে।
+
+### ৪. Stable মানে কী
+
+একই নম্বরের দুজনের আগের ক্রম ঠিক থাকলে sort-টি **stable**:
+
+```python
+students = [("রিনা", 80), ("করিম", 90), ("মিতা", 80)]
+print(sorted(students, key=lambda s: s[1]))
+```
+
+```text [আউটপুট]
+[('রিনা', 80), ('মিতা', 80), ('করিম', 90)]
+```
+
+রিনা মিতার আগেই ছিল, আগেই রইল। আগে নাম দিয়ে, পরে নম্বর দিয়ে সাজালে একই নম্বরে নামের ক্রম ঠিক থাকে, এই সুবিধা stable বলেই।
+
+| | সবচেয়ে ভালো | গড় ও খারাপ | জায়গা | Stable |
+| --- | --- | --- | --- | --- |
+| Bubble | O(n) | O(n²) | O(1) | হ্যাঁ |
+| Selection | O(n²) | O(n²) | O(1) | না |
+| Insertion | O(n) | O(n²) | O(1) | হ্যাঁ |
+
+## বলুন তো, Selection sort stable নয় কেন?
+
+`[2ক, 2খ, 1]` সাজালে কী হয়?
+
+::: details উত্তর দেখুন
+প্রথম ঘোরায় ১ আর ২ক জায়গা বদলায়: `[1, 2খ, 2ক]`। দূরের বদলে ২ক লাফিয়ে ২খ-কে পেরিয়ে গেল।
+:::
+
+## সাধারণ ভুল
+
+**১. `items[j] >= card` লেখা।** সমানদেরও সরিয়ে দেয়, stable আর থাকে না।
+
+**২. কাজে নিজের sort লেখা।** `sorted()` ও `.sort()` দ্রুত ও পরীক্ষিত। নিজে লেখা শেখার জন্য।
+
+**৩. `items = items.sort()`।** `sort()` ফেরায় `None`।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Bubble বড়টিকে ভাসায়, Selection ছোটটিকে বাছে, Insertion তাস ঢোকায়।
+2. তিনটিই গড়ে O(n²), জায়গা O(1)।
+3. প্রায় সাজানো বা ছোট ডেটায় insertion সবচেয়ে ভালো।
+4. Stable মানে সমানদের আগের ক্রম অটুট।
+5. কাজে `sorted()`।
+
+## নিজেকে যাচাই করুন
+
+**১. ১০ লাখ উপাদানে O(n²) মানে?**
+
+::: details উত্তর
+১ লাখ কোটি ধাপ, কয়েক ঘণ্টা। পরের অধ্যায়ের merge sort-এ প্রায় ২ কোটি।
+:::
+
+**২. Insertion sort-এর `moves` ০ মানে?**
+
+::: details উত্তর
+লিস্ট আগে থেকেই সাজানো।
+:::
+
+## হাতে-কলমে
+
+শব্দ সাজান: দৈর্ঘ্য অনুযায়ী, দৈর্ঘ্য এক হলে বর্ণক্রমে। একবার `sorted` দিয়ে, একবার নিজের insertion sort-এ `key` যোগ করে।
+
+::: details সমাধান
+```python
+def insertion_sort_by(items, key):
+    items = items[:]
+    for i in range(1, len(items)):
+        card, j = items[i], i - 1
+        while j >= 0 and key(items[j]) > key(card):
+            items[j + 1] = items[j]
+            j -= 1
+        items[j + 1] = card
+    return items
+
+words = ["kiwi", "fig", "apple", "date", "bee"]
+rule = lambda w: (len(w), w)
+print(insertion_sort_by(words, rule), insertion_sort_by(words, rule) == sorted(words, key=rule))
+```
+
+```text [আউটপুট]
+['bee', 'fig', 'date', 'kiwi', 'apple'] True
+```
+:::
+
+## একই কোড Java-তে
+
+::: details bubble
 ```java
 public void bubbleSort(int[] arr) {
     int n = arr.length;
@@ -41,44 +193,9 @@ public void bubbleSort(int[] arr) {
     }
 }
 ```
+:::
 
-#### Python Implementation
-
-```python
-def bubble_sort(arr):
-    n = len(arr)
-    for i in range(n):
-        swapped = False
-        for j in range(0, n - i - 1):
-            if arr[j] > arr[j + 1]:
-                arr[j], arr[j + 1] = arr[j + 1], arr[j]
-                swapped = True
-        if not swapped:
-            break
-```
-
----
-
-## 2. সিলেকশন সর্ট (Selection Sort)
-
-সিলেকশন সর্টে প্রতিবার অ্যারের অবশিষ্টাংশ থেকে ক্ষুদ্রতম এলিমেন্টটি খুঁজে বের করা হয় এবং সেটিকে সঠিক জায়গায় রাখা হয়।
-
-### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. অ্যারের প্রথম ইনডেক্স থেকে শুরু করুন এবং একে "minimum" হিসেবে ধরে নিন।
-2. বাকি এলিমেন্টগুলোর মধ্যে সার্চ করে সবচেয়ে ছোট (minimal) এলিমেন্টটি খুঁজে বের করুন।
-3. এই নতুন ক্ষুদ্রতম এলিমেন্টটিকে বর্তমান পজিশনের এলিমেন্টের সাথে অদলবদল (Swap) করুন।
-4. এভাবে প্রতিটি পজিশনের জন্য প্রসেসটি রিপিট করুন।
-
-### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-- **Best Case: O(n²)** - সব সময়ই সব এলিমেন্টকে চেক করতে হয়।
-- **Worst Case: O(n²)**
-- **Average Case: O(n²)**
-- **Space Complexity: O(1)**
-
-#### Java Implementation
-
+::: details selection
 ```java
 public void selectionSort(int[] arr) {
     int n = arr.length;
@@ -93,43 +210,9 @@ public void selectionSort(int[] arr) {
     }
 }
 ```
+:::
 
-#### Python Implementation
-
-```python
-def selection_sort(arr):
-    n = len(arr)
-    for i in range(n):
-        min_idx = i
-        for j in range(i + 1, n):
-            if arr[j] < arr[min_idx]:
-                min_idx = j
-        arr[i], arr[min_idx] = arr[min_idx], arr[i]
-```
-
----
-
-## 3. ইনসার্শন সর্ট (Insertion Sort)
-
-ইনসার্শন সর্টে একটি নতুন এলিমেন্টকে তার সঠিক জায়গায় ঢুকিয়ে দেওয়া (Insert) হয়। অনেকটা হাতের তাসের মতো একে একে কার্ড গুছিয়ে রাখার মতো।
-
-### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. দ্বিতীয় এলিমেন্ট থেকে শুরু করুন (ধরে নেওয়া হয় প্রথমটি সর্টেড)।
-2. বর্তমান এলিমেন্টটিকে (key) তার আগের এলিমেন্টগুলোর সাথে তুলনা করুন।
-3. যদি আগের এলিমেন্টটি কি-এর চেয়ে বড় হয়, তবে সেটিকে এক ঘর ডানে সরান।
-4. কি-এর জন্য সঠিক জায়গা পাওয়া গেলে সেটিকে বসিয়ে দিন।
-5. শেষ পর্যন্ত এটি চালিয়ে যান।
-
-### 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-- **Best Case: O(n)** - যদি ডাটা আগে থেকেই সর্টেড থাকে।
-- **Worst Case: O(n²)** - যদি ডাটা উল্টো ক্রমে থাকে।
-- **Average Case: O(n²)**
-- **Space Complexity: O(1)**
-
-#### Java Implementation
-
+::: details insertion
 ```java
 public void insertionSort(int[] arr) {
     int n = arr.length;
@@ -144,36 +227,15 @@ public void insertionSort(int[] arr) {
     }
 }
 ```
+:::
 
-#### Python Implementation
+## LeetCode-এ অনুশীলন
 
-```python
-def insertion_sort(arr):
-    for i in range(1, len(arr)):
-        key = arr[i]
-        j = i - 1
-        while j >= 0 and arr[j] > key:
-            arr[j + 1] = arr[j]
-            j -= 1
-        arr[j + 1] = key
-```
+- [1051. Height Checker](https://leetcode.com/problems/height-checker/) (সহজ)
+- [905. Sort Array By Parity](https://leetcode.com/problems/sort-array-by-parity/) (সহজ)
 
----
+## রিভিশন
 
-## 4. কমপ্লেক্সিটি তুলনা (Summary)
-
-| Algorithm          | Best Case | Worst Case | Space | Stability |
-| :----------------- | :-------- | :--------- | :---- | :-------- |
-| **Bubble Sort**    | O(n)      | O(n²)      | O(1)  | Yes       |
-| **Selection Sort** | O(n²)     | O(n²)      | O(1)  | No        |
-| **Insertion Sort** | O(n)      | O(n²)      | O(1)  | Yes       |
-
----
-
-> [!IMPORTANT]
-> সিলেকশন সর্ট ছোট মেমরির জন্য ভালো কারণ এতে সোয়াপিং (Swapping) খুব কম হয় কিন্তু বড় ডাটা সেটে বাবল বা সিলেকশন ব্যবহার এড়িয়ে চলা উচিত।
-
----
-
-> [!TIP]
-> রিয়েল লাইফ সিনারিওতে বা ইন্টারভিউতে বড় ডাটার জন্য **Merge Sort** বা **Quick Sort** বেশি ব্যবহৃত হয়, যা আমরা পরবর্তী লেভেলে শিখব।
+- তাস সাজানো কোন sort?
+- প্রায় সাজানো ডেটায় কোনটি, কেন?
+- Stable-এর একটি উদাহরণ দিন।

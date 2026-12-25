@@ -1127,68 +1127,111 @@ export default withMermaid({
         }
       ],
       '/dsa/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/dsa/' },
         {
-          text: 'Level 1: Foundation',
+          text: 'Part 1: Big O ও ভিত্তি',
           collapsed: false,
           items: [
-            { text: 'Introduction', link: '/dsa/' },
-            { text: '1. DSA Introduction', link: '/dsa/intro' },
-            { text: '2. Algorithm Analysis', link: '/dsa/algorithm-analysis' },
-            { text: '3. Big O Notation', link: '/dsa/big-o-notation' },
-            { text: '4. Space Complexity', link: '/dsa/space-complexity' },
-            { text: '5. Mathematics', link: '/dsa/mathematics' },
-            { text: '6. Bit Manipulation', link: '/dsa/bit-manipulation' },
-            { text: '7. Arrays - Introduction', link: '/dsa/arrays-intro' },
-            { text: '8. Array Operations', link: '/dsa/array-operations' },
-            { text: '9. Basic Array Problems', link: '/dsa/array-problems-basic' },
-            { text: '10. Two Pointer Technique', link: '/dsa/two-pointer' },
-            { text: '11. Sliding Window Basics', link: '/dsa/sliding-window' },
-            { text: '12. Strings - Basics', link: '/dsa/strings-basics' },
-            { text: '13. String Operations', link: '/dsa/string-operations' },
-            { text: '14. Basic Sorting', link: '/dsa/sorting-basic' },
-            { text: '15. Basic Searching', link: '/dsa/searching-basic' }
+            { text: '১. DSA কী, আর সমস্যা ভাঙার পদ্ধতি', link: '/dsa/intro' },
+            { text: '২. Big O: কোড কত দ্রুত বাড়ে', link: '/dsa/big-o-notation' },
+            { text: '৩. Space: মেমরির হিসাব', link: '/dsa/space-complexity' },
+            { text: '৪. দরকারি গণিত: GCD, Prime, Modulo', link: '/dsa/mathematics' },
+            { text: '৫. Bit Manipulation: ০ আর ১-এর কৌশল', link: '/dsa/bit-manipulation' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-1-review' },
           ]
         },
         {
-          text: 'Level 2: Intermediate',
-          collapsed: false,
-          items: [
-            { text: '16. Recursion Fundamentals', link: '/dsa/recursion-fundamentals' },
-            { text: '17. Recursion Problems', link: '/dsa/recursion-problems' },
-            { text: '18. Backtracking Introduction', link: '/dsa/backtracking-intro' },
-            { text: '19. Singly Linked List', link: '/dsa/linked-list-singly' },
-            { text: '20. Linked List Problems', link: '/dsa/linked-list-problems' },
-            { text: '21. Doubly Linked List', link: '/dsa/linked-list-doubly' },
-            { text: '22. Circular Linked List', link: '/dsa/linked-list-circular' },
-            { text: '23. Stack Basics', link: '/dsa/stack-basics' },
-            { text: '24. Stack Problems', link: '/dsa/stack-problems' },
-            { text: '25. Queue Basics', link: '/dsa/queue-basics' },
-            { text: '26. Queue Problems', link: '/dsa/queue-problems' },
-            { text: '27. Deque Basics', link: '/dsa/deque-basics' },
-            { text: '28. Priority Queue', link: '/dsa/priority-queue' },
-            { text: '29. Hashing Introduction', link: '/dsa/hashing-intro' },
-            { text: '30. Hash Map & Table', link: '/dsa/hash-map' },
-            { text: '31. Hash Set', link: '/dsa/hash-set' },
-            { text: '32. Hashing Problems', link: '/dsa/hashing-problems' },
-            { text: '33. Matrix/2D Arrays', link: '/dsa/matrix-2d-arrays' },
-            { text: '35. String Pattern Matching', link: '/dsa/string-pattern-matching' },
-            { text: '36. String Advanced Problems', link: '/dsa/string-advanced-problems' },
-            { text: '37. Prefix Sum Technique', link: '/dsa/prefix-sum-technique' },
-            { text: '38. Kadane\'s Algorithm', link: '/dsa/kadanes-algorithm' }
-          ]
-        },
-        {
-          text: 'Level 3: Advanced',
+          text: 'Part 2: Array ও String',
           collapsed: true,
           items: [
-            { text: '39. Tree Basics', link: '/dsa/tree-basics' },
-            { text: '40. Binary Tree Basics', link: '/dsa/binary-tree-basics' },
-            { text: '41. Binary Tree Traversals', link: '/dsa/binary-tree-traversals' },
-            { text: '42. Binary Tree Problems', link: '/dsa/binary-tree-problems' },
-            { text: '43. Binary Search Tree (BST)', link: '/dsa/binary-search-tree' },
-            { text: '45. AVL Tree', link: '/dsa/avl-tree' },
-            { text: '46. Heap Data Structure', link: '/dsa/heap-data-structure' },
-            { text: '47. Heap Operations & Problems', link: '/dsa/heap-operations-problems' },
+            { text: '৬. Array: পাশাপাশি ঘরের সারি', link: '/dsa/arrays-intro' },
+            { text: '৭. একবার ঘুরেই উত্তর', link: '/dsa/array-problems-basic' },
+            { text: '৮. Two Pointer: দুই দিক থেকে দুই আঙুল', link: '/dsa/two-pointer' },
+            { text: '৯. Sliding Window: চলন্ত জানালা', link: '/dsa/sliding-window' },
+            { text: '১০. Prefix Sum: জমার খাতা', link: '/dsa/prefix-sum-technique' },
+            { text: '১১. Kadane: ধরে রাখব, না নতুন শুরু?', link: '/dsa/kadanes-algorithm' },
+            { text: '১২. Matrix: সারি আর কলাম', link: '/dsa/matrix-2d-arrays' },
+            { text: '১৩. String-এর ভেতরে', link: '/dsa/strings-basics' },
+            { text: '১৪. লেখার ভেতরে লেখা খোঁজা', link: '/dsa/string-pattern-matching' },
+            { text: '১৫. String-এর বিখ্যাত প্রশ্ন', link: '/dsa/string-advanced-problems' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-2-review' },
+          ]
+        },
+        {
+          text: 'Part 3: Hashing ও Recursion',
+          collapsed: true,
+          items: [
+            { text: '১৬. Hash Table: এক লাফে খুঁজে পাওয়া', link: '/dsa/hashing-intro' },
+            { text: '১৭. Hashing-এর কৌশল: "আগে দেখেছি কি?"', link: '/dsa/hashing-problems' },
+            { text: '১৮. Recursion: নিজেকে ডাকা', link: '/dsa/recursion-fundamentals' },
+            { text: '১৯. Recursion-এ হাত পাকানো', link: '/dsa/recursion-problems' },
+            { text: '২০. Backtracking: চেষ্টা, ভুল, ফিরে আসা', link: '/dsa/backtracking-intro' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-3-review' },
+          ]
+        },
+        {
+          text: 'Part 4: Search ও Sort',
+          collapsed: true,
+          items: [
+            { text: '২১. Binary Search: অর্ধেক করে খোঁজা', link: '/dsa/searching-basic' },
+            { text: '২২. উত্তরের উপর Binary Search', link: '/dsa/binary-search-answer' },
+            { text: '২৩. সহজ তিন Sort: Bubble, Selection, Insertion', link: '/dsa/sorting-basic' },
+            { text: '২৪. Merge Sort ও Quick Sort', link: '/dsa/merge-quick-sort' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-4-review' },
+          ]
+        },
+        {
+          text: 'Part 5: Linked List, Stack ও Queue',
+          collapsed: true,
+          items: [
+            { text: '২৫. Linked List: হাতে হাত ধরা সারি', link: '/dsa/linked-list-singly' },
+            { text: '২৬. Linked List-এর বিখ্যাত প্রশ্ন', link: '/dsa/linked-list-problems' },
+            { text: '২৭. Doubly ও Circular, আর LRU Cache', link: '/dsa/linked-list-doubly' },
+            { text: '২৮. Stack: শেষে আসা, আগে যাওয়া', link: '/dsa/stack-basics' },
+            { text: '২৯. Stack-এর কৌশল: ব্র্যাকেট থেকে Histogram', link: '/dsa/stack-problems' },
+            { text: '৩০. Queue ও Deque: লাইনে দাঁড়ানো', link: '/dsa/queue-basics' },
+            { text: '৩১. Queue-এর কৌশল', link: '/dsa/queue-problems' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-5-review' },
+          ]
+        },
+        {
+          text: 'Part 6: Tree ও Heap',
+          collapsed: true,
+          items: [
+            { text: '৩২. Tree: শাখায় শাখায় ডেটা', link: '/dsa/tree-basics' },
+            { text: '৩৩. Tree-তে হাঁটার চার পথ', link: '/dsa/binary-tree-traversals' },
+            { text: '৩৪. Binary Tree-র বিখ্যাত প্রশ্ন', link: '/dsa/binary-tree-problems' },
+            { text: '৩৫. Binary Search Tree', link: '/dsa/binary-search-tree' },
+            { text: '৩৬. AVL Tree: নিজে সোজা হওয়া গাছ', link: '/dsa/avl-tree' },
+            { text: '৩৭. Heap ও Priority Queue', link: '/dsa/heap-data-structure' },
+            { text: '৩৮. Heap-এর কৌশল: সেরা k, চলন্ত মাঝখান', link: '/dsa/heap-operations-problems' },
+            { text: '৩৯. Trie: শব্দের গাছ', link: '/dsa/trie' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-6-review' },
+          ]
+        },
+        {
+          text: 'Part 7: Graph',
+          collapsed: true,
+          items: [
+            { text: '৪০. Graph: সম্পর্কের জাল', link: '/dsa/graph-basics' },
+            { text: '৪১. BFS ও DFS: ঢেউ আর সুড়ঙ্গ', link: '/dsa/graph-traversal' },
+            { text: '৪২. Topological Sort: আগে কোনটি?', link: '/dsa/topological-sort' },
+            { text: '৪৩. সবচেয়ে ছোট পথ: Dijkstra ও বন্ধুরা', link: '/dsa/shortest-path' },
+            { text: '৪৪. Union-Find ও Minimum Spanning Tree', link: '/dsa/union-find-mst' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-7-review' },
+          ]
+        },
+        {
+          text: 'Part 8: DP, Greedy ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৪৫. Greedy: এখন যা সেরা, তা-ই নাও', link: '/dsa/greedy' },
+            { text: '৪৬. Dynamic Programming: একই কাজ দুবার নয়', link: '/dsa/dp-intro' },
+            { text: '৪৭. DP: Knapsack, Coin, LIS', link: '/dsa/dp-problems' },
+            { text: '৪৮. DP: দুই লেখা ও Grid', link: '/dsa/dp-strings' },
+            { text: '৪৯. Segment Tree ও Fenwick Tree', link: '/dsa/segment-tree' },
+            { text: '৫০. কোন প্রশ্নে কোন কৌশল', link: '/dsa/interview-patterns' },
+            { text: '🛠 Project ও Revision', link: '/dsa/part-8-review' },
           ]
         }
       ],

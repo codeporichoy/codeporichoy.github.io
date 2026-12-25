@@ -1,20 +1,209 @@
-# String Pattern Matching
+# ১৪. লেখার ভেতরে লেখা খোঁজা
 
-String Pattern Matching হলো একটি টেক্সটের (Text) মধ্যে নির্দিষ্ট একটি প্যাটার্ন (Pattern) খুঁজে বের করার প্রক্রিয়া। এটি সার্চ ইঞ্জিন, ডেটা মাইনিং এবং নেটওয়ার্ক সিকিউরিটিতে ব্যাপকভাবে ব্যবহৃত হয়।
+> **এই অধ্যায় শেষে পারবেন:** Ctrl+F-এর ভেতরের তিনটি উপায় (সরল, KMP, Rabin–Karp) বুঝতে, আর কোনটি কখন লাগে বলতে।
+>
+> **আগে জানা দরকার:** [String-এর ভেতরে](./strings-basics), [Sliding Window](./sliding-window)
 
-## ১. নেভ প্যাটার্ন ম্যাচিং (Naive Pattern Matching)
+## গল্প দিয়ে শুরু
 
-এটি সবচেয়ে সহজ পদ্ধতি। এখানে প্যাটার্নটিকে টেক্সটের প্রতিটি পজিশনের সাথে মিলিয়ে দেখা হয়।
+শিক্ষক ৫০০ পাতার খাতায় একটি বাক্য হুবহু কপি কি না খুঁজছেন। প্রথমজন প্রতিটি অক্ষর থেকে বাক্যটি মেলাতে শুরু করেন, একটি না মিললে এক ঘর সরে **আবার গোড়া থেকে**। দ্বিতীয়জন যা মিলেছিল তা ভোলেন না, তাই পেছনে ফেরেন না। তৃতীয়জন প্রতিটি টুকরোর একটি "আঙুলের ছাপ" মেলান, ছাপ মিললে তবেই অক্ষর দেখেন।
 
-**Time Complexity:** $O(n \times m)$, যেখানে n টেক্সটের দৈর্ঘ্য এবং m প্যাটার্নের দৈর্ঘ্য।
+## সহজ করে ভাবুন: তিন গোয়েন্দা
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+| গোয়েন্দা | বুদ্ধি | সবচেয়ে খারাপ সময় |
+| --- | --- | --- |
+| সরল | সব জায়গায় গোড়া থেকে | O(n × m) |
+| KMP | যা মিলেছে, তা কাজে লাগাও | O(n + m) |
+| Rabin–Karp | আগে hash মেলাও | গড়ে O(n + m), খারাপে O(n × m) |
 
-1. টেক্সটের প্রথম থেকে প্রতিটি সম্ভবপর পজিশন `i` এর জন্য প্যাটার্নটি মিলিয়ে দেখা শুরু করুন।
-2. সাব-লুপের মাধ্যমে প্যাটার্নের ক্যারেক্টারগুলো `text[i+j]` এর সাথে চেক করুন।
-3. যদি কোনো ক্যারেক্টার না মিলে যায়, তবে সাব-লুপ ব্রেক করে পরের `i` তে যান।
-4. যদি প্যাটার্নের সব ক্যারেক্টার মিলে যায় (`j == m`), তবে সেই ইনডেক্সটি প্রিন্ট করুন।
+n হলো লেখার মাপ, m যা খুঁজছি তার।
 
+## কোডে দেখি
+
+### ১. সরল উপায়
+
+```python
+def naive(text, pattern):
+    found, compared = [], 0
+    for start in range(len(text) - len(pattern) + 1):
+        for j, ch in enumerate(pattern):
+            compared += 1
+            if text[start + j] != ch:
+                break
+        else:
+            found.append(start)
+    return found, compared
+
+print(naive("ababcabab", "abab"))
+print(naive("a" * 1000, "a" * 49 + "b"))
+```
+
+```text [আউটপুট]
+([0, 5], 14)
+([], 47550)
+```
+
+সাধারণ লেখায় প্রথম অক্ষরেই অমিল হয়, তাই ভালোই চলে। কিন্তু দ্বিতীয় উদাহরণে প্রতি জায়গায় ৫০ বার করে তুলনা।
+
+### ২. KMP: পেছনে না ফেরা
+
+`abab` মেলাতে গিয়ে `aba` মিলে চতুর্থটি না মিললে কী জানি? শেষের `a` আবার শুরুর `a`-ও। তাই গোড়ায় না গিয়ে **দ্বিতীয় অক্ষর থেকে** চালু করা যায়। আগেই একটি টেবিল বানাই: প্রতিটি জায়গায় এমন সবচেয়ে লম্বা টুকরো, যা শুরুতেও আছে শেষেও আছে। নাম **LPS** (longest prefix-suffix)।
+
+```python
+def build_lps(pattern):
+    lps, length = [0] * len(pattern), 0
+    for i in range(1, len(pattern)):
+        while length and pattern[i] != pattern[length]:
+            length = lps[length - 1]
+        if pattern[i] == pattern[length]:
+            length += 1
+        lps[i] = length
+    return lps
+
+print(build_lps("abab"), build_lps("aabaaab"))
+
+def kmp(text, pattern):
+    lps, matched, found = build_lps(pattern), 0, []
+    for i, ch in enumerate(text):
+        while matched and ch != pattern[matched]:
+            matched = lps[matched - 1]
+        if ch == pattern[matched]:
+            matched += 1
+        if matched == len(pattern):
+            found.append(i - matched + 1)
+            matched = lps[matched - 1]
+    return found
+
+print(kmp("ababcabab", "abab"), kmp("aaaa", "aa"))
+```
+
+```text [আউটপুট]
+[0, 0, 1, 2] [0, 1, 0, 1, 2, 2, 3]
+[0, 5] [0, 1, 2]
+```
+
+`text`-এর index `i` কখনো পেছায় না, তাই O(n + m)। প্রথমবার পড়ে পুরো না বুঝলে ঘাবড়াবেন না, খাতায় `ababcabab` দিয়ে একবার চালান।
+
+### ৩. Rabin–Karp: আঙুলের ছাপ
+
+টুকরোর অক্ষরগুলোকে একটি সংখ্যার মতো ধরি, `"123"` যেমন ১২৩। জানালা এক ঘর সরলে নতুন সংখ্যা **হিসাব করে** পাই: সামনেরটি বাদ, ১০ দিয়ে গুণ, নতুনটি যোগ। এর নাম **rolling hash**।
+
+```python
+def rabin_karp(text, pattern, base=256, mod=1_000_000_007):
+    n, m = len(text), len(pattern)
+    if m > n:
+        return []
+    top = pow(base, m - 1, mod)
+    want = have = 0
+    for i in range(m):
+        want = (want * base + ord(pattern[i])) % mod
+        have = (have * base + ord(text[i])) % mod
+    found = []
+    for start in range(n - m + 1):
+        if want == have and text[start:start + m] == pattern:
+            found.append(start)
+        if start < n - m:
+            have = ((have - ord(text[start]) * top) * base + ord(text[start + m])) % mod
+    return found
+
+print(rabin_karp("ababcabab", "abab"))
+```
+
+```text [আউটপুট]
+[0, 5]
+```
+
+ছাপ মিললেও আসল লেখা মেলাতে হয়, কারণ দুই লেখার ছাপ এক হতে পারে। আসল সুবিধা: একই মাপের **অনেকগুলো** লেখা একসাথে খোঁজা, যেমন নকল ধরা।
+
+### ৪. Anagram খোঁজা
+
+`"ab"`-র যেকোনো ওলটপালট কোথায় আছে? নির্দিষ্ট মাপের [জানালা](./sliding-window), সাথে গণনা:
+
+```python
+from collections import Counter
+
+def find_anagrams(text, pattern):
+    need, window, found = Counter(pattern), Counter(), []
+    for i, ch in enumerate(text):
+        window[ch] += 1
+        if i >= len(pattern):
+            window[text[i - len(pattern)]] -= 1
+        if window == need:
+            found.append(i - len(pattern) + 1)
+    return found
+
+print(find_anagrams("cbaebabacd", "abc"))
+```
+
+```text [আউটপুট]
+[0, 6]
+```
+
+## বলুন তো, আউটপুট কী?
+
+```python
+print(build_lps("aaaa"), build_lps("abcd"))
+```
+
+```text [আউটপুট]
+[0, 1, 2, 3] [0, 0, 0, 0]
+```
+
+::: details উত্তর দেখুন
+`aaaa`-তে প্রতি ধাপে মিল লম্বা হয়, `abcd`-তে শুরুর কিছুই শেষে ফেরে না। সব ০ হলে KMP প্রায় সরল উপায়ের মতোই চলে।
+:::
+
+## সাধারণ ভুল
+
+**১. রোজকার কাজে নিজে KMP লেখা।** `pattern in text` আর `text.find()` অনেক যত্নে বানানো ও দ্রুত। এগুলো ব্যবহার করুন; KMP শেখা বুঝতে ও ইন্টারভিউতে।
+
+**২. Rabin–Karp-এ শেষ যাচাই বাদ দেওয়া।** hash এক মানেই লেখা এক নয়।
+
+**৩. `while`-এর জায়গায় `if`।** LPS-এ কয়েকবার পেছাতে হতে পারে।
+
+## পাঁচ লাইনে সারাংশ
+
+1. সরল উপায় সাধারণত যথেষ্ট, খারাপ অবস্থায় O(n × m)।
+2. KMP লেখায় পেছায় না, LPS টেবিল বলে কোথা থেকে চালু হবে।
+3. Rabin–Karp জানালার hash হিসাব করে সরায়।
+4. Hash মিললেও লেখা মিলিয়ে নিন।
+5. কাজে `in` ও `find()` নিন।
+
+## নিজেকে যাচাই করুন
+
+**১. `lps[-1]` দিয়ে কীভাবে বুঝব `"abcabc"` ছোট একটি টুকরোর পুনরাবৃত্তি?**
+
+::: details উত্তর
+`n - lps[-1]` = ৩, আর ৬ তা দিয়ে ভাগ যায়, তাই ৩ অক্ষরের টুকরো বারবার।
+:::
+
+**২. ৫০০টি একই মাপের বাক্য একসাথে খুঁজতে কোনটি?**
+
+::: details উত্তর
+Rabin–Karp: ৫০০টি hash একটি set-এ রেখে একবারই ঘোরা।
+:::
+
+## হাতে-কলমে
+
+লেখা একই টুকরোর একাধিক পুনরাবৃত্তি কি না, `build_lps` দিয়ে বের করুন।
+
+::: details সমাধান
+```python
+def repeated_unit(text):
+    size = len(text) - build_lps(text)[-1]
+    return text[:size] if size < len(text) and len(text) % size == 0 else None
+
+print(repeated_unit("abcabcabc"), repeated_unit("abcab"))
+```
+
+```text [আউটপুট]
+abc None
+```
+:::
+
+## একই কোড Java-তে
+
+::: details সরল উপায়
 ```java
 public void search(String text, String pat) {
     int n = text.length();
@@ -28,102 +217,10 @@ public void search(String text, String pat) {
     }
 }
 ```
+:::
 
-```python
-def naive_search(text, pat):
-    n, m = len(text), len(pat)
-    for i in range(n - m + 1):
-        if text[i : i + m] == pat:
-            print(f"Pattern found at index {i}")
-```
-
-## ২. কেএমপি অ্যালগরিদম (KMP Algorithm Basics)
-
-KMP (Knuth-Morris-Pratt) অ্যালগরিদম নেভ পদ্ধতির চেয়ে দক্ষ কারণ এটি ইতিমধ্যে ম্যাচ হওয়া ক্যারেক্টারগুলোকে পুনরায় চেক করে না। এর মূল ভিত্তি হলো **LPS (Longest Proper Prefix which is also Suffix)** অ্যারে।
-
-**Time Complexity:** $O(n + m)$
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. প্রথমে **LPS অ্যারে** তৈরি করুন যা লুপ (Cycles) বা রিপিট হওয়া সাব-স্ট্রিং এর তথ্য ধারণ করে।
-2. টেক্সট `txt` এবং প্যাটার্ন `pat` এর জন্য দুটি পয়েন্টার `i` এবং `j` ব্যবহার করুন।
-3. যদি ক্যারেক্টার মিলে যায়, তবে উভয় পয়েন্টার এক ঘর বাড়িয়ে দিন।
-4. যদি ম্যাচ পূর্ণ হয় (`j == m`), তবে রেজাল্ট স্টোর করুন এবং `j` কে `lps[j-1]` এ ব্যাক-ট্র্যাক করুন।
-5. যদি ক্যারেক্টার না মিলে এবং `j != 0` হয়, তবে প্যাটার্নটিকে অপ্রয়োজনীয় তুলনা না করে `j = lps[j-1]` পজিশনে সরিয়ে আনুন।
-
-```python
-def computeLPSArray(pat, m, lps):
-    length = 0
-    lps[0] = 0
-    i = 1
-    while i < m:
-        if pat[i] == pat[length]:
-            length += 1
-            lps[i] = length
-            i += 1
-        else:
-            if length != 0:
-                length = lps[length-1]
-            else:
-                lps[i] = 0
-                i += 1
-
-def KMPSearch(pat, txt):
-    m, n = len(pat), len(txt)
-    lps = [0]*m
-    computeLPSArray(pat, m, lps)
-    i = j = 0
-    while i < n:
-        if pat[j] == txt[i]:
-            i += 1
-            j += 1
-        if j == m:
-            print(f"Found pattern at index {i-j}")
-            j = lps[j-1]
-        elif i < n and pat[j] != txt[i]:
-            if j != 0:
-                j = lps[j-1]
-            else:
-                i += 1
-```
-
-## ৩. রবিন-কার্প অ্যালগরিদম (Rabin-Karp Algorithm)
-
-রবিন-কার্প অ্যালগরিদম **Hashing** এর মাধ্যমে প্যাটার্ন খুঁজে বের করে। যদি হ্যাশ ভ্যালু মিলে যায়, তবেই কেবল ক্যারেক্টার বাই ক্যারেক্টার চেক করা হয়। এর জন্য **Rolling Hash** ব্যবহৃত হয়।
-
-**Average Time Complexity:** $O(n + m)$
-
-#### Implementation
-
-```python
-# Python Rabin-Karp
-def rabin_karp(text, pattern):
-    n, m = len(text), len(pattern)
-    d = 256
-    q = 101 # Prime number
-    h = 1
-    p = 0
-    t = 0
-
-    for i in range(m-1):
-        h = (h * d) % q
-
-    for i in range(m):
-        p = (d * p + ord(pattern[i])) % q
-        t = (d * t + ord(text[i])) % q
-
-    for i in range(n - m + 1):
-        if p == t:
-            if text[i:i+m] == pattern:
-                print(f"Pattern found at index {i}")
-
-        if i < n - m:
-            t = (d * (t - ord(text[i]) * h) + ord(text[i + m])) % q
-            if t < 0: t += q
-```
-
+::: details Rabin–Karp
 ```java
-// Java Rabin-Karp
 public void search(String pat, String txt) {
     int m = pat.length();
     int n = txt.length();
@@ -156,42 +253,16 @@ public void search(String pat, String txt) {
     }
 }
 ```
+:::
 
-## ৪. অ্যানাগ্রাম সার্চ (Anagram Search)
+## LeetCode-এ অনুশীলন
 
-একটি টেক্সটের মধ্যে কোনো নির্দিষ্ট প্যাটার্নের অ্যানাগ্রাম (Anagram) আছে কিনা তা খুঁজে বের করা। এটি সাধারণত স্লাইডিং উইন্ডো এবং ফ্রিকোয়েন্সি অ্যারে (Frequency Array) দিয়ে করা হয়।
+- [28. Find the Index of the First Occurrence in a String](https://leetcode.com/problems/find-the-index-of-the-first-occurrence-in-a-string/) (সহজ)
+- [438. Find All Anagrams in a String](https://leetcode.com/problems/find-all-anagrams-in-a-string/) (মাঝারি)
+- [459. Repeated Substring Pattern](https://leetcode.com/problems/repeated-substring-pattern/) (সহজ)
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+## রিভিশন
 
-1. প্যাটার্ন এবং টেক্সটের প্রথম উইন্ডোর জন্য দুটি ফ্রিকোয়েন্সি অ্যারে তৈরি করুন।
-2. প্যাটার্নের ক্যারেক্টারগুলোর কাউন্ট এবং টেক্সটের প্রথম `m` টি ক্যারেক্টারের কাউন্ট নিন।
-3. উইন্ডোটি স্ট্রিং-এর শেষ পর্যন্ত স্লাইড করুন।
-4. প্রতিটি ধাপে প্যাটার্নের ফ্রিকোয়েন্সি অ্যারের সাথে উইন্ডোর ফ্রিকোয়েন্সি অ্যারে তুলনা করুন।
-5. উইন্ডো স্লাইড করার সময় নতুন ক্যারেক্টার যুক্ত করুন এবং পুরানো ক্যারেক্টার রিমুভ করুন।
-
-```python
-def anagramSearch(txt, pat):
-    n, m = len(txt), len(pat)
-    if m > n: return
-
-    countP, countT = [0]*256, [0]*256
-    for i in range(m):
-        countP[ord(pat[i])] += 1
-        countT[ord(txt[i])] += 1
-
-    for i in range(m, n):
-        if countP == countT:
-            print(f"Anagram found at index {i-m}")
-        countT[ord(txt[i])] += 1
-        countT[ord(txt[i-m])] -= 1
-
-    if countP == countT:
-        print(f"Anagram found at index {n-m}")
-```
-
-## স্ট্রিং ম্যাচিং এর ব্যবহার (Applications)
-
-- **Search Engines:** টেক্সট সার্চ করার জন্য।
-- **DNA Sequencing:** বায়োইনফরম্যাটিক্সে ডিএনএ প্যাটার্ন খোঁজার জন্য।
-- **Plagiarism Detection:** লেখা নকল করা হয়েছে কিনা তা যাচাই করতে।
-- **Intrusion Detection:** নেটওয়ার্ক প্যাকেট মনিটর করতে।
+- তিন গোয়েন্দার বুদ্ধি এক লাইনে বলুন।
+- LPS টেবিলের প্রতি ঘর কী বলে?
+- Rolling hash-এ জানালা সরলে কোন তিনটি কাজ?

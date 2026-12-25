@@ -1,31 +1,224 @@
-# 19. Linked List - Singly
+# ২৫. Linked List: হাতে হাত ধরা সারি
 
-অ্যারের সীমাবদ্ধতা কাটিয়ে ওঠার জন্য **Linked List** একটি অত্যন্ত গুরুত্বপূর্ণ ডাইনামিক ডেটা স্ট্রাকচার। এটি কন্টিনিয়াস মেমরির বদলে বিক্ষিপ্ত মেমরিতে ডেটা স্টোর করে।
+> **এই অধ্যায় শেষে পারবেন:** node দিয়ে লিস্ট বানাতে, শুরুতে-শেষে-মাঝে বসাতে ও মুছতে, আর বলতে কখন array-র বদলে এটি নেবেন।
+>
+> **আগে জানা দরকার:** [Array](./arrays-intro), [Class ও Object](/python/oop-basics)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. Linked List কি? (What is Linked List?)
+গুপ্তধনের খেলা। প্রথম চিরকুটে লেখা "পরেরটি আমগাছের নিচে", সেখানের চিরকুটে "পরেরটি পুকুরপাড়ে"। চিরকুটগুলো ছড়ানো, পাশাপাশি থাকার দরকার নেই। মাঝে নতুন চিরকুট ঢোকাতে শুধু **একটির লেখা বদলালেই** হয়। কিন্তু সপ্তম চিরকুটটি চাইলে? আগের ছয়টি পেরোতেই হবে।
 
-লিঙ্কড লিস্ট হলো কতগুলো **Node**-এর একটি লিনিয়ার কালেকশন। প্রতিটি নোড একটি ডেটা এলিমেন্ট এবং পরের নোডের অ্যাড্রেস (Reference) ধারণ করে।
+## সহজ করে ভাবুন: Node আর তীর
 
-### কেন লিঙ্কড লিস্ট? (Why Linked List?)
+প্রতিটি **node**-এ দুটি জিনিস: নিজের মান, আর পরেরটি কোথায় (`next`)। শুরুর node-এর নাম **head**। শেষেরটির `next` হলো `None`।
 
-- **Dynamic Size:** ব্যবহারের সময় সাইজ কমানো বা বাড়ানো যায়।
-- **Efficient Insertion/Deletion:** মাঝখানে কোনো ডেটা যোগ বা ডিলিট করার সময় এলিমেন্টগুলোকে সরাতে (Shift) হয় না।
+```mermaid
+graph LR
+    H((head)) --> A["10"] --> B["20"] --> C["30"] --> N((None))
+```
 
----
+Array-তে সবাই এক বেঞ্চে বসা। Linked list-এ সবাই ছড়িয়ে, শুধু পরেরজনের হাত ধরা।
 
-## 2. নোড স্ট্রাকচার (Node Structure)
+## কোডে দেখি
 
-প্রতিটি নোড দুটি অংশ নিয়ে গঠিত:
+### ১. বানানো আর হাঁটা
 
-1. **Data:** যেখানে আসল ডেটা থাকে।
-2. **Next:** যা পরবর্তী নোডের মেমরি অ্যাড্রেস হোল্ড করে।
+```python
+class Node:
+    def __init__(self, value, next=None):
+        self.value = value
+        self.next = next
 
-#### Implementation
+def build(values):
+    head = None
+    for value in reversed(values):
+        head = Node(value, head)
+    return head
 
+def to_text(head):
+    parts = []
+    while head:
+        parts.append(str(head.value))
+        head = head.next
+    return " → ".join(parts + ["None"])
+
+head = build([10, 20, 30])
+print(to_text(head))
+```
+
+```text [আউটপুট]
+10 → 20 → 30 → None
+```
+
+`while head:` হলো linked list-এর `for` লুপ: কাজ করো, পরেরটিতে যাও, `None` এলে থামো।
+
+### ২. বসানো
+
+```python
+def insert_first(head, value):
+    return Node(value, head)
+
+def insert_after(node, value):
+    node.next = Node(value, node.next)
+
+def insert_last(head, value):
+    if head is None:
+        return Node(value)
+    current = head
+    while current.next:
+        current = current.next
+    current.next = Node(value)
+    return head
+
+head = insert_first(head, 5)
+insert_after(head.next, 15)
+head = insert_last(head, 40)
+print(to_text(head))
+```
+
+```text [আউটপুট]
+5 → 10 → 15 → 20 → 30 → 40 → None
+```
+
+`insert_after`-এ ক্রম জরুরি: নতুনটি **আগে** পরেরজনের হাত ধরে, **তারপর** আগেরজন নতুনটির হাত ধরে। উল্টো করলে বাকি সারিটি হারিয়ে যায়, আর ফিরে পাওয়ার উপায় নেই।
+
+### ৩. মোছা, আর dummy node
+
+মুছতে হলে **আগেরজনকে** লাগে। প্রথমটির আগে কেউ নেই, তাই আলাদা `if`। সুন্দর উপায়: সামনে একটি নকল (dummy) node:
+
+```python
+def remove(head, value):
+    dummy = Node(None, head)
+    current = dummy
+    while current.next:
+        if current.next.value == value:
+            current.next = current.next.next
+            break
+        current = current.next
+    return dummy.next
+
+head = remove(head, 5)
+head = remove(head, 20)
+print(to_text(head), "|", to_text(remove(build([7]), 7)))
+```
+
+```text [আউটপুট]
+10 → 15 → 30 → 40 → None | None
+```
+
+প্রথম, মাঝের, শেষ, একমাত্র, সবই এক নিয়মে। **Linked list প্রশ্নে head বদলাতে পারলে dummy নিন।**
+
+### ৪. খোঁজা ও মাপ
+
+```python
+def length(head):
+    count = 0
+    while head:
+        count, head = count + 1, head.next
+    return count
+
+def find(head, value):
+    index = 0
+    while head:
+        if head.value == value:
+            return index
+        index, head = index + 1, head.next
+    return -1
+
+print(length(head), find(head, 30), find(head, 99))
+```
+
+```text [আউটপুট]
+4 2 -1
+```
+
+### ৫. Array, না linked list?
+
+| কাজ | Array | Linked list |
+| --- | --- | --- |
+| i নম্বরটি পড়া | **O(1)** | O(n) |
+| শুরুতে বসানো | O(n) | **O(1)** |
+| জানা node-এর পরে বসানো | O(n) | **O(1)** |
+| শেষে বসানো | O(1) গড়ে | O(n), `tail` রাখলে O(1) |
+| মেমরি | কম, পাশাপাশি | প্রতি node-এ বাড়তি তীর |
+
+বাস্তবে বেশিরভাগ সময় `list`-ই দ্রুত। Linked list শেখার লাভ: তীর বদলানোর হাত তৈরি হয়, আর [LRU cache](./linked-list-doubly), tree, graph সবই node আর তীর।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+a = build([1, 2, 3])
+b = a
+b = b.next
+b.value = 99
+print(to_text(a), "|", to_text(b))
+```
+
+```text [আউটপুট]
+1 → 99 → 3 → None | 99 → 3 → None
+```
+
+::: details উত্তর দেখুন
+`b = b.next` শুধু `b`-কে সরায়, লিস্ট বদলায় না। কিন্তু `b.value = 99` আসল node বদলায়, `a` থেকেও দেখা যায়।
+:::
+
+## সাধারণ ভুল
+
+**১. `head` ধরে হাঁটা, তারপর head হারানো।** হাঁটুন `current` দিয়ে, `head` থাকুক।
+
+**২. `current.next.value` লেখার আগে `current.next` আছে কি না না দেখা।** `AttributeError: 'NoneType'...`, linked list-এর সবচেয়ে চেনা error।
+
+**৩. `insert_first`-এর ফল না রাখা।** নতুন head ফেরত আসে, `head = insert_first(head, 5)` লিখুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Node মানে মান আর পরেরজনের তীর।
+2. শুরুতে বসানো O(1), i নম্বরটি পাওয়া O(n)।
+3. আগে নতুনটির তীর, পরে পুরোনোটির।
+4. Head বদলাতে পারলে dummy node।
+5. কাজে সাধারণত `list`, শেখায় linked list।
+
+## নিজেকে যাচাই করুন
+
+**১. Binary search কি linked list-এ চলে?**
+
+::: details উত্তর
+কাজের নয়, মাঝেরটিতে যেতেই O(n)।
+:::
+
+**২. Garbage collector মোছা node-এর কী করে?**
+
+::: details উত্তর
+কেউ আর তার দিকে তীর দেয় না, তাই মেমরি ফেরত যায়। C-তে নিজে `free` করতে হতো।
+:::
+
+## হাতে-কলমে
+
+শেষের node মুছুন, এক node বা খালি লিস্টেও যেন ঠিক চলে।
+
+::: details সমাধান
+```python
+def remove_last(head):
+    if head is None or head.next is None:
+        return None
+    current = head
+    while current.next.next:
+        current = current.next
+    current.next = None
+    return head
+
+print(to_text(remove_last(build([1, 2, 3]))), "|", to_text(remove_last(build([1]))))
+```
+
+```text [আউটপুট]
+1 → 2 → None | None
+```
+:::
+
+## একই কোড Java-তে
+
+::: details Node
 ```java
-// Java Node Class
 class Node {
     int data;
     Node next;
@@ -35,33 +228,10 @@ class Node {
     }
 }
 ```
+:::
 
-```python
-# Python Node Class
-class Node:
-    def __init__(self, data):
-        self.data = data
-        self.next = None
-```
-
----
-
-## 3. হেড পয়েন্টার (Head Pointer)
-
-লিঙ্কড লিস্টের প্রথম নোডকে **Head** বলা হয়। পুরো লিস্টটি অ্যাক্সেস করার জন্য আমাদের শুধু হেড পয়েন্টারটি জানা থাকলেই চলে। যদি হেড `null` হয়, তবে লিস্টটি খালি।
-
----
-
-## 4. ট্রাভার্সাল (Traversal)
-
-লিস্টের শুরু থেকে শেষ পর্যন্ত প্রতিটি নোড দেখা।
-
-3. প্রতিটি ধাপে `curr.data` প্রিন্ট করুন এবং `curr = curr.next` করে পরের নোডে যান।
-
-#### Implementation
-
+::: details হাঁটা
 ```java
-// Java Traversal
 public void printList(Node head) {
     Node curr = head;
     while (curr != null) {
@@ -71,37 +241,10 @@ public void printList(Node head) {
     System.out.println("null");
 }
 ```
+:::
 
-```python
-# Python Traversal
-def print_list(head):
-    curr = head
-    while curr:
-        print(f"{curr.data} ->", end=" ")
-        curr = curr.next
-    print("None")
-```
-
----
-
-## 5. ইনসার্শন (Insertion)
-
-### শুরুতে (At the Beginning)
-
-1. নতুন একটি নোড তৈরি করুন।
-2. নতুন নোডের `next`-কে বর্তমান `head`-এ পয়েন্ট করান।
-3. `head`-কে নতুন নোডে আপডেট করুন।
-
-### শেষে (At the End)
-
-1. নতুন নোড তৈরি করুন।
-2. যদি লিস্ট খালি থাকে, তবে একেই `head` বানান।
-3. নতুবা, শেষ নোড পর্যন্ত যান এবং শেষ নোডের `next`-এ নতুন নোডটি সেট করুন।
-
-#### Implementation
-
+::: details বসানো
 ```java
-// Java Insertion
 public Node insertAtHead(Node head, int data) {
     Node newNode = new Node(data);
     newNode.next = head;
@@ -117,41 +260,10 @@ public Node insertAtEnd(Node head, int data) {
     return head;
 }
 ```
+:::
 
-```python
-# Python Insertion
-def insert_at_head(head, data):
-    new_node = Node(data)
-    new_node.next = head
-    return new_node
-
-def insert_at_end(head, data):
-    new_node = Node(data)
-    if not head: return new_node
-    curr = head
-    while curr.next:
-        curr = curr.next
-    curr.next = new_node
-    return head
-```
-
----
-
-## 6. ডিলিট অপারেশন (Deletion)
-
-### শুরু থেকে (From Beginning)
-
-1. `head`-কে `head.next`-এ সরিয়ে দিন।
-
-### শেষ থেকে (From End)
-
-1. শেষ নোডের আগের নোড পর্যন্ত যান।
-2. সেই নোডের `next`-কে `null` করে দিন।
-
-#### Implementation
-
+::: details মোছা
 ```java
-// Java Deletion
 public Node deleteFromBeginning(Node head) {
     if (head == null) return null;
     return head.next;
@@ -165,47 +277,16 @@ public Node deleteFromEnd(Node head) {
     return head;
 }
 ```
+:::
 
-```python
-# Python Deletion
-def delete_from_beginning(head):
-    if not head: return None
-    return head.next
+## LeetCode-এ অনুশীলন
 
-def delete_from_end(head):
-    if not head or not head.next: return None
-    curr = head
-    while curr.next.next:
-        curr = curr.next
-    curr.next = None
-    return head
-```
+- [707. Design Linked List](https://leetcode.com/problems/design-linked-list/) (মাঝারি)
+- [203. Remove Linked List Elements](https://leetcode.com/problems/remove-linked-list-elements/) (সহজ)
+- [237. Delete Node in a Linked List](https://leetcode.com/problems/delete-node-in-a-linked-list/) (মাঝারি)
 
----
+## রিভিশন
 
-## 7. সার্চ এবং লেন্থ (Search & Length)
-
-- **Search:** ট্রাভার্স করার সময় চেক করুন ডেটা পাওয়া গেছে কি না।
-- **Length:** ট্রাভার্স করার সময় একটি কাউন্টার ব্যবহার করে মোট নোড সংখ্যা বের করুন।
-
----
-
-## 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-| Operation            | Time Complexity                  |
-| :------------------- | :------------------------------- |
-| **Access/Search**    | O(n)                             |
-| **Insert at head**   | O(1)                             |
-| **Insert at tail**   | O(n) (যদি টেইল পয়েন্টার না থাকে) |
-| **Deletion at head** | O(1)                             |
-| **Deletion at tail** | O(n)                             |
-
----
-
-> [!IMPORTANT]
-> লিঙ্কড লিস্টে র্যান্ডম অ্যাক্সেস (যেমন: `arr[5]`) করা যায় না। যে কোনো এলিমেন্ট পেতে হলে শুরু থেকে ট্রাভার্স করতে হয়।
-
----
-
-> [!TIP]
-> টেইল পয়েন্টার (Tail Pointer) মেইনটেইন করলে শেষে ইনসার্ট করার সময় **O(1)** এ করা সম্ভব।
+- গুপ্তধনের চিরকুটে কোন কাজ সহজ, কোনটি কঠিন?
+- `insert_after`-এ ক্রম উল্টালে কী হারায়?
+- Dummy node কোন ঝামেলা কমায়?

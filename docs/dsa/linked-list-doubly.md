@@ -1,21 +1,254 @@
-# 21. Linked List - Doubly
+# ২৭. Doubly ও Circular, আর LRU Cache
 
-**Doubly Linked List (DLL)** হলো লিঙ্কড লিস্টের একটি উন্নত সংস্করণ যেখানে প্রতিটি নোড পরের নোড ছাড়াও তার আগের নোডের অ্যাড্রেস (Reference) ধারণ করে। এটি উভয় দিকে (Forward & Backward) ট্রাভার্সাল করার সুবিধা দেয়।
+> **এই অধ্যায় শেষে পারবেন:** দুই দিকের তীর দিয়ে O(1)-এ মাঝের node মুছতে, গোল লিস্ট ঘোরাতে, আর বিখ্যাত LRU cache বানাতে।
+>
+> **আগে জানা দরকার:** [Linked List-এর বিখ্যাত প্রশ্ন](./linked-list-problems), [Hash Table](./hashing-intro)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. DLL এর গঠন (DLL Structure)
+ব্রাউজারে "Back" আর "Forward" দুই বোতাম। এক দিকের তীর থাকলে শুধু সামনে যাওয়া যেত। আর গানের playlist-এ শেষ গানের পর আবার প্রথমটি বাজে, মানে শেষেরজন প্রথমজনের হাত ধরে আছে।
 
-প্রতিটি নোড তিনটি অংশ নিয়ে গঠিত:
+## সহজ করে ভাবুন: তিন রকম শিকল
 
-1. **Prev:** আগের নোডের অ্যাড্রেস।
-2. **Data:** আসল ডেটা।
-3. **Next:** পরের নোডের অ্যাড্রেস।
+| ধরন | তীর | উদাহরণ |
+| --- | --- | --- |
+| Singly | শুধু `next` | গুপ্তধনের চিরকুট |
+| Doubly | `next` ও `prev` | ব্রাউজারের Back/Forward |
+| Circular | শেষেরটি থেকে প্রথমে | playlist-এর repeat, পালাবদল |
 
-#### Implementation
+Doubly-র আসল শক্তি: একটি node হাতে থাকলেই তাকে **O(1)-এ মোছা যায়**, কারণ আগেরজনকে সে নিজেই চেনে।
 
+## কোডে দেখি
+
+### ১. Doubly linked list
+
+দুই মাথায় দুটি নকল node (**sentinel**) রাখলে কোথাও `None` পরীক্ষা লাগে না:
+
+```python
+class Node:
+    def __init__(self, key=None, value=None):
+        self.key, self.value = key, value
+        self.prev = self.next = None
+
+class DoublyList:
+    def __init__(self):
+        self.head, self.tail = Node(), Node()
+        self.head.next, self.tail.prev = self.tail, self.head
+
+    def add_first(self, node):
+        after = self.head.next
+        node.prev, node.next = self.head, after
+        self.head.next = after.prev = node
+
+    def remove(self, node):
+        node.prev.next, node.next.prev = node.next, node.prev
+
+    def forward(self):
+        node = self.head.next
+        while node is not self.tail:
+            yield node.key
+            node = node.next
+
+    def backward(self):
+        node = self.tail.prev
+        while node is not self.head:
+            yield node.key
+            node = node.prev
+
+pages = DoublyList()
+nodes = {name: Node(name) for name in ("home", "news", "mail")}
+for node in nodes.values():
+    pages.add_first(node)
+pages.remove(nodes["news"])
+print(list(pages.forward()), list(pages.backward()))
+```
+
+```text [আউটপুট]
+['mail', 'home'] ['home', 'mail']
+```
+
+### ২. LRU cache: ইন্টারভিউয়ের তারকা
+
+টেবিলে মাত্র ২টি বইয়ের জায়গা। নতুন বই এলে সরাবেন সেটি, যেটি **সবচেয়ে বেশি দিন ছোঁয়া হয়নি** (Least Recently Used)। `get` আর `put` দুটোই O(1) চাই।
+
+- দ্রুত **খোঁজা** চাই → dict
+- দ্রুত **সামনে আনা ও শেষেরটি ফেলা** চাই → doubly linked list
+
+দুটো একসাথে:
+
+```python
+class LRUCache:
+    def __init__(self, capacity):
+        self.capacity = capacity
+        self.nodes = {}
+        self.order = DoublyList()          # সামনে = সবচেয়ে নতুন
+
+    def get(self, key):
+        if key not in self.nodes:
+            return None
+        node = self.nodes[key]
+        self.order.remove(node)
+        self.order.add_first(node)
+        return node.value
+
+    def put(self, key, value):
+        if key in self.nodes:
+            self.order.remove(self.nodes[key])
+        elif len(self.nodes) == self.capacity:
+            oldest = self.order.tail.prev
+            self.order.remove(oldest)
+            del self.nodes[oldest.key]
+        self.nodes[key] = Node(key, value)
+        self.order.add_first(self.nodes[key])
+
+cache = LRUCache(2)
+cache.put("ক", 1); cache.put("খ", 2)
+cache.get("ক")
+cache.put("গ", 3)
+print(cache.get("খ"), cache.get("ক"), list(cache.order.forward()))
+```
+
+```text [আউটপুট]
+None 1 ['ক', 'গ']
+```
+
+"খ" বাদ গেল, কারণ "ক"-কে একটু আগেই ছোঁয়া হয়েছিল। Node-এ `key` রাখি কেন? ফেলে দেওয়ার সময় dict থেকেও মুছতে হয়।
+
+কাজে লাগলে Python-এ তৈরি আছে: `collections.OrderedDict`, আর ফাংশনের জন্য `@functools.lru_cache`।
+
+### ৩. গোল লিস্ট, আর Josephus
+
+n জন গোল হয়ে বসে, প্রতি k-তম জন বাদ। শেষে কে থাকে?
+
+```python
+class Seat:
+    def __init__(self, number):
+        self.number = number
+        self.next = self
+
+def last_seat(n, k):
+    last = Seat(1)
+    first = last
+    for number in range(2, n + 1):
+        seat = Seat(number)
+        seat.next, last.next = first, seat
+        last = seat
+    while last.next is not last:
+        for _ in range(k - 1):
+            last = last.next
+        last.next = last.next.next        # k-তম জন বাদ
+    return last.number
+
+print(last_seat(7, 3), last_seat(1, 5))
+```
+
+```text [আউটপুট]
+4 1
+```
+
+O(n × k)। শুধু উত্তর চাইলে একটি সুন্দর সূত্র আছে, O(n) সময়ে, O(1) জায়গায়:
+
+```python
+def josephus(n, k):
+    winner = 0
+    for people in range(2, n + 1):
+        winner = (winner + k) % people
+    return winner + 1
+
+print(josephus(7, 3), all(josephus(n, 3) == last_seat(n, 3) for n in range(1, 40)))
+```
+
+```text [আউটপুট]
+4 True
+```
+
+একজন বাদ গেলে বাকি n−1 জনের একই খেলা, শুধু k ঘর সরে শুরু।
+
+### ৪. দাম
+
+Doubly-তে প্রতি node-এ একটি বাড়তি তীর, আর প্রতি বদলে দুই দিকের তীর ঠিক রাখতে হয়। বিনিময়ে পেছনে হাঁটা ও O(1)-এ মোছা।
+
+## বলুন তো, গোল লিস্টে এই লুপটি কেমন চলবে?
+
+```python [চালাবেন না]
+node = first
+while node:
+    print(node.number)
+    node = node.next
+```
+
+::: details উত্তর দেখুন
+চিরকাল। গোল লিস্টে `None` কখনো আসে না। শর্ত হবে "আবার শুরুতে ফিরেছি কি না"।
+:::
+
+## সাধারণ ভুল
+
+**১. দুটির একটি তীর বদলানো।** সামনে হাঁটলে ঠিক, পেছনে হাঁটলে ভুল। পরীক্ষায় **দুই দিকেই** হাঁটুন।
+
+**২. LRU-তে `get`-এ সামনে না আনা।** তাহলে এটি আর "সবচেয়ে কম ছোঁয়া" নয়, শুধু "সবচেয়ে পুরোনো"।
+
+**৩. LRU-তে লিস্ট আর `list.remove`।** ঠিক চলে, কিন্তু O(n)।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Doubly-তে node হাতে থাকলেই O(1)-এ মোছা।
+2. Sentinel দুই মাথায় রাখলে `if` কমে।
+3. Circular-এ `None` নেই, থামার শর্ত আলাদা।
+4. LRU = dict + doubly linked list।
+5. তৈরি জিনিস: `OrderedDict`, `lru_cache`, `deque`।
+
+## নিজেকে যাচাই করুন
+
+**১. Singly list-এ node হাতে থাকলেও O(1)-এ মোছা যায় না কেন?**
+
+::: details উত্তর
+আগেরজনের তীর বদলাতে হয়, আর তাকে পেতে শুরু থেকে হাঁটতে হয়।
+:::
+
+**২. Operating system কোথায় গোল লিস্ট নেয়?**
+
+::: details উত্তর
+Round-robin-এ: প্রতিটি প্রোগ্রাম একটু করে সময় পায়, শেষে আবার প্রথমটি।
+:::
+
+## হাতে-কলমে
+
+`OrderedDict` দিয়ে LRU cache আবার লিখুন, ১০ লাইনে।
+
+::: details সমাধান
+```python
+from collections import OrderedDict
+
+class ShortLRU:
+    def __init__(self, capacity):
+        self.capacity, self.data = capacity, OrderedDict()
+
+    def get(self, key):
+        if key in self.data:
+            self.data.move_to_end(key)
+        return self.data.get(key)
+
+    def put(self, key, value):
+        self.data[key] = value
+        self.data.move_to_end(key)
+        if len(self.data) > self.capacity:
+            self.data.popitem(last=False)
+
+cache = ShortLRU(2)
+cache.put("ক", 1); cache.put("খ", 2); cache.get("ক"); cache.put("গ", 3)
+print(list(cache.data))
+```
+
+```text [আউটপুট]
+['ক', 'গ']
+```
+এখানে শেষ দিকটি সবচেয়ে নতুন।
+:::
+
+## একই কোড Java-তে
+
+::: details দুই তীরের Node
 ```java
-// Java DLL Node
 class Node {
     int data;
     Node prev, next;
@@ -25,34 +258,10 @@ class Node {
     }
 }
 ```
+:::
 
-```python
-# Python DLL Node
-class Node:
-    def __init__(self, data):
-        self.data = data
-        self.prev = None
-        self.next = None
-```
-
----
-
-## 2. ট্রাভার্সাল (Traversal)
-
-DLL-এ আমরা দুই দিক থেকেই ট্রাভার্স করতে পারি।
-
-### সামনের দিকে (Forward)
-
-শুরু থেকে শেষ পর্যন্ত: `curr = head` থেকে শুরু করে `curr = curr.next` করে আগানো।
-
-### পেছনের দিকে (Backward)
-
-শেষ থেকে শুরু পর্যন্ত: যদি `tail` পয়েন্টার থাকে, তবে `curr = tail` থেকে শুরু করে `curr = curr.prev` করে পেছনের দিকে ফেরা।
-
-#### Implementation
-
+::: details দুই দিকে হাঁটা
 ```java
-// Java DLL Traversal
 public void printForward(Node head) {
     Node curr = head;
     while (curr != null) {
@@ -71,45 +280,10 @@ public void printBackward(Node tail) {
     System.out.println("null");
 }
 ```
+:::
 
-```python
-# Python DLL Traversal
-def print_forward(head):
-    curr = head
-    while curr:
-        print(f"{curr.data} <->", end=" ")
-        curr = curr.next
-    print("None")
-
-def print_backward(tail):
-    curr = tail
-    while curr:
-        print(f"{curr.data} <->", end=" ")
-        curr = curr.prev
-    print("None")
-```
-
----
-
-## 3. ইনসার্শন (Insertion)
-
-### শুরুতে (At the Beginning)
-
-1. নতুন নোড তৈরি করুন।
-2. নতুন নোডের `next` কে বর্তমান `head` এ পয়েন্ট করান।
-3. যদি হেড খালি না হয়, তবে `head.prev` কে নতুন নোডে পয়েন্ট করান।
-4. `head` কে নতুন নোডে আপডেট করুন।
-
-### শেষে (At the End)
-
-1. শেষ নোড পর্যন্ত যান।
-2. শেষ নোডের `next` এ নতুন নোড যুক্ত করুন।
-3. নতুন নোডের `prev` কে আগের শেষ নোডে সেট করুন।
-
-#### Implementation
-
+::: details বসানো
 ```java
-// Java DLL Insertion
 public Node insertAtHead(Node head, int data) {
     Node newNode = new Node(data);
     if (head != null) {
@@ -129,40 +303,10 @@ public Node insertAtEnd(Node head, int data) {
     return head;
 }
 ```
+:::
 
-```python
-# Python DLL Insertion
-def insert_at_head(head, data):
-    new_node = Node(data)
-    if head:
-        new_node.next = head
-        head.prev = new_node
-    return new_node
-
-def insert_at_end(head, data):
-    new_node = Node(data)
-    if not head: return new_node
-    curr = head
-    while curr.next:
-        curr = curr.next
-    curr.next = new_node
-    new_node.prev = curr
-    return head
-```
-
----
-
-## 4. ডিলিট অপারেশন (Deletion)
-
-### নির্দিষ্ট নোড ডিলিট করা
-
-1. নোডটি ডিলিট করার পর তার আগের নোডের `next` কে পরের নোডে এবং পরের নোডের `prev` কে আগের নোডে যুক্ত করতে হয়।
-2. এতে মাঝখানের নোডটি মেমরি থেকে বিচ্ছিন্ন হয়ে যায়।
-
-#### Implementation
-
+::: details মোছা
 ```java
-// Java DLL Deletion
 public Node deleteNode(Node head, Node del) {
     if (head == null || del == null) return head;
     if (head == del) head = del.next;
@@ -171,55 +315,47 @@ public Node deleteNode(Node head, Node del) {
     return head;
 }
 ```
+:::
 
-```python
-# Python DLL Deletion
-def delete_node(head, del_node):
-    if not head or not del_node: return head
-    if head == del_node: head = del_node.next
-    if del_node.next: del_node.next.prev = del_node.prev
-    if del_node.prev: del_node.prev.next = del_node.next
-    return head
+::: details গোল লিস্টে হাঁটা
+```java
+public void printList(Node head) {
+    if (head == null) return;
+    Node curr = head;
+    do {
+        System.out.print(curr.data + " ");
+        curr = curr.next;
+    } while (curr != head);
+}
 ```
+:::
 
----
+::: details গোল লিস্টে বসানো
+```java
+public Node insertAtEnd(Node head, int data) {
+    Node newNode = new Node(data);
+    if (head == null) {
+        newNode.next = newNode;
+        return newNode;
+    }
+    Node curr = head;
+    while (curr.next != head) curr = curr.next;
+    curr.next = newNode;
+    newNode.next = head;
+    return head;
+}
+```
+:::
 
-## 5. সুবিধা ও অসুবিধা (Pros & Cons)
+## LeetCode-এ অনুশীলন
 
-### সুবিধা (Advantages)
+- [146. LRU Cache](https://leetcode.com/problems/lru-cache/) (মাঝারি)
+- [1823. Find the Winner of the Circular Game](https://leetcode.com/problems/find-the-winner-of-the-circular-game/) (মাঝারি)
+- [1472. Design Browser History](https://leetcode.com/problems/design-browser-history/) (মাঝারি)
+- [138. Copy List with Random Pointer](https://leetcode.com/problems/copy-list-with-random-pointer/) (মাঝারি)
 
-- **Bi-directional:** উভয় দিকে ট্রাভার্স করা যায়।
-- **Easier Deletion:** কোনো নোড ডিলিট করার সময় তার আগের নোড খুঁজে পেতে শুরু থেকে ট্রাভার্স করতে হয় না (যেটি Singly-তে করতে হয়)।
+## রিভিশন
 
-### অসুবিধা (Disadvantages)
-
-- **Extra Memory:** প্রতিটি নোডে এক্সট্রা `prev` পয়েন্টারের জন্য অতিরিক্ত মেমরি লাগে।
-- **Complex Updates:** ইনসার্ট বা ডিলিট করার সময় দুটি পয়েন্টার (`next` ও `prev`) মেইনটেইন করতে হয়।
-
----
-
-## 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-| Operation               | Time Complexity                   |
-| :---------------------- | :-------------------------------- |
-| **Search/Access**       | O(n)                              |
-| **Insert at Head/Tail** | O(1)                              |
-| **Insertion in Middle** | O(n)                              |
-| **Deletion of Node**    | O(1) (যদি নোড পয়েন্টার জানা থাকে) |
-
----
-
-## 6. কমন প্রবলেমস (Common Problems)
-
-1. **Reverse DLL:** `prev` এবং `next` পয়েন্টার সোয়াপ করার মাধ্যমে।
-2. **Browser History:** ব্রাউজারে 'Back' এবং 'Forward' বাটন মূলত DLL কনসেপ্ট ব্যবহার করে।
-
----
-
-> [!IMPORTANT]
-> DLL মেমরিতে বেশি জায়গা নিলেও এটি Singly Linked List-এর তুলনায় অনেক বেশি ফ্লেক্সিবল।
-
----
-
-> [!TIP]
-> রিয়েল ওয়ার্ল্ড প্রজেক্টে (যেমন: মিউজিক প্লেয়ারের Next/Previous গান) DLL অত্যন্ত কার্যকর।
+- Playlist কোন ধরনের লিস্ট?
+- LRU-তে dict কী করে, list কী করে?
+- Sentinel কেন আরাম দেয়?

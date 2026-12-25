@@ -1,37 +1,198 @@
-# 23. Stack - Basics
+# ২৮. Stack: শেষে আসা, আগে যাওয়া
 
-**Stack** হলো একটি লিনিয়ার ডেটা স্ট্রাকচার যা একটি নির্দিষ্ট ক্রম মেনে চলে। এটি মূলত **LIFO (Last In First Out)** নীতিতে কাজ করে, অর্থাৎ যে এলিমেন্টটি সবার শেষে যোগ করা হয়, সেটি সবার আগে বের করা হয়।
+> **এই অধ্যায় শেষে পারবেন:** LIFO বুঝে stack ব্যবহার করতে, আর চিনতে কোন প্রশ্নে এটি লাগবে।
+>
+> **আগে জানা দরকার:** [Array](./arrays-intro), [Linked List](./linked-list-singly)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. Stack কি? (LIFO Principle)
+বিয়েবাড়িতে ধোয়া প্লেট একটির উপর একটি রাখা। নতুন প্লেট উপরে রাখেন, নেওয়ার সময়ও উপর থেকেই নেন। মাঝখান থেকে টানলে সব ভাঙবে। লেখায় ভুল করে Ctrl+Z চাপলে যা হয়, সেটিও একই: **শেষ কাজটি আগে** ফেরে।
 
-স্ট্যাককে আপনি একটি প্লেটের স্তূপের সাথে তুলনা করতে পারেন। আপনি যখন নতুন প্লেট রাখেন, সেটি সবার উপরে রাখেন। আবার যখন প্লেট নিতে হয়, তখন সবার উপরের প্লেটটিই আগে নিতে হয়।
+## সহজ করে ভাবুন: একটিই দরজা
 
----
+**LIFO:** Last In, First Out। চারটি কাজ, সবই O(1):
 
-## 2. মূল অপারেশনসমূহ (Core Operations)
+| কাজ | মানে | Python |
+| --- | --- | --- |
+| push | উপরে রাখো | `stack.append(x)` |
+| pop | উপরেরটি নাও | `stack.pop()` |
+| peek | শুধু দেখো | `stack[-1]` |
+| empty | খালি? | `not stack` |
 
-1. **Push:** স্ট্যাকে নতুন একটি এলিমেন্ট যোগ করা।
-2. **Pop:** স্ট্যাকের সবার উপরের (Top) এলিমেন্টটি সরিয়ে ফেলা।
-3. **Peek / Top:** স্ট্যাকের উপরের এলিমেন্টটি দেখা (না সরিয়ে)।
-4. **isEmpty:** স্ট্যাক খালি কি না তা চেক করা।
+## কোডে দেখি
 
----
+### ১. Undo
 
-## 3. অ্যারে দিয়ে ইমপ্লিমেন্টেশন (Array Implementation)
+```python
+text, history = "", []
 
-অ্যারে ব্যবহার করে স্ট্যাক তৈরি করলে একটি ফিক্সড সাইজ এবং `top` নামক একটি ভেরিয়েবল ব্যবহার করা হয়।
+def write(new):
+    global text
+    history.append(text)
+    text += new
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
+def undo():
+    global text
+    if history:
+        text = history.pop()
 
-- **Push:** প্রথমে চেক করুন স্ট্যাক ফুল কি না। যদি না হয়, তবে `top` এক বাড়িয়ে সেই পজিশনে ডেটা রাখুন।
-- **Pop:** চেক করুন স্ট্যাক খালি কি না। যদি না হয়, তবে `top` পজিশনের ডেটা রিটার্ন করে `top` এক কমিয়ে দিন।
+write("আমি "); write("ভাত "); write("কাই")
+undo()
+write("খাই")
+print(text, len(history))
+undo(); undo(); undo(); undo()
+print(repr(text))
+```
 
-#### Implementation
+```text [আউটপুট]
+আমি ভাত খাই 3
+''
+```
 
+`if history` না থাকলে চতুর্থ `undo` থেকে `IndexError` হতো, একে বলে **underflow**। আর নির্দিষ্ট মাপের stack ভরে গেলে **overflow**, যেমন recursion-এর call stack।
+
+### ২. নিজে বানানো: linked list দিয়ে
+
+```python
+class Stack:
+    def __init__(self):
+        self._top = None
+        self._size = 0
+
+    def push(self, value):
+        self._top = (value, self._top)
+        self._size += 1
+
+    def pop(self):
+        if self._top is None:
+            raise IndexError("stack খালি")
+        value, self._top = self._top
+        self._size -= 1
+        return value
+
+    def __len__(self):
+        return self._size
+
+plates = Stack()
+for plate in ("লাল", "নীল", "সবুজ"):
+    plates.push(plate)
+print(plates.pop(), plates.pop(), len(plates))
+```
+
+```text [আউটপুট]
+সবুজ নীল 1
+```
+
+প্রতিটি tuple হলো (মান, নিচেরটি), ছোট্ট একটি linked list। কাজে সোজা `list` নিন।
+
+### ৩. Recursion আসলে stack
+
+```python
+def walk(folder):
+    stack, names = [folder], []
+    while stack:
+        name, children = stack.pop()
+        names.append(name)
+        stack.extend(reversed(children))
+    return names
+
+tree = ("home", [("docs", [("cv", [])]), ("music", [])])
+print(walk(tree))
+```
+
+```text [আউটপুট]
+['home', 'docs', 'cv', 'music']
+```
+
+যেকোনো গভীর recursion এভাবে নিজের stack দিয়ে লেখা যায়, `RecursionError` ছাড়াই। `reversed` রাখে বাঁ থেকে ডানের ক্রম।
+
+### ৪. কোথায় কোথায় আছে
+
+- Undo, ব্রাউজারের Back
+- ফাংশনের ডাক (call stack), traceback
+- ব্র্যাকেট মেলানো, অঙ্কের হিসাব ([পরের অধ্যায়](./stack-problems))
+- [DFS](./graph-traversal), [backtracking](./backtracking-intro)
+
+**চেনার ইঙ্গিত:** "সবচেয়ে কাছের আগেরটি", "ভেতরের জিনিস আগে শেষ", "উল্টো ক্রমে ফেরা"।
+
+## বলুন তো, আউটপুট কী?
+
+```python
+s = []
+for ch in "ABC":
+    s.append(ch)
+print(s.pop(), end="")
+s.append("D")
+while s:
+    print(s.pop(), end="")
+print()
+```
+
+```text [আউটপুট]
+CDBA
+```
+
+::: details উত্তর দেখুন
+C বেরোল, তারপর D উঠল, এবার উপর থেকে: D, B, A।
+:::
+
+## সাধারণ ভুল
+
+**১. `pop(0)` ব্যবহার।** সেটি সামনের দিক, O(n), আর stack-ও নয়।
+
+**২. খালি stack-এ `pop` বা `[-1]`।** আগে `if stack`।
+
+**৩. Python-এ মাঝখানে হাত দেওয়া।** `list` হলে বাধা দেয় না, কিন্তু তখন আর stack থাকে না।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Stack মানে শেষে আসা, আগে যাওয়া।
+2. push, pop, peek সবই O(1)।
+3. Python-এ `list`-ই stack।
+4. Call stack-ও একটি stack।
+5. "সবচেয়ে কাছের আগের" শুনলে stack ভাবুন।
+
+## নিজেকে যাচাই করুন
+
+**১. Redo কীভাবে হবে?**
+
+::: details উত্তর
+দ্বিতীয় একটি stack: undo করলে সেখানে রাখুন। নতুন লেখা হলে সেটি খালি করুন।
+:::
+
+**২. Array না linked list, কোনটি দিয়ে stack ভালো?**
+
+::: details উত্তর
+সাধারণত dynamic array: কম মেমরি, পাশাপাশি। Linked list-এ মাঝে মাঝে বড় হওয়ার থামা নেই।
+:::
+
+## হাতে-কলমে
+
+`"abbaca"` থেকে পাশাপাশি একই দুটি অক্ষর বারবার মুছুন, শেষ ফল `"ca"`।
+
+::: details সমাধান
+```python
+def remove_pairs(text):
+    stack = []
+    for ch in text:
+        if stack and stack[-1] == ch:
+            stack.pop()
+        else:
+            stack.append(ch)
+    return "".join(stack)
+
+print(remove_pairs("abbaca"), repr(remove_pairs("abba")))
+```
+
+```text [আউটপুট]
+ca ''
+```
+:::
+
+## একই কোড Java-তে
+
+::: details array দিয়ে
 ```java
-// Java Stack using Array
 class Stack {
     int MAX = 1000;
     int top;
@@ -48,36 +209,10 @@ class Stack {
     }
 }
 ```
+:::
 
-```python
-# Python Stack using List
-class Stack:
-    def __init__(self):
-        self.stack = []
-    def push(self, x):
-        self.stack.append(x)
-    def pop(self):
-        if self.is_empty(): return None
-        return self.stack.pop()
-    def is_empty(self):
-        return len(self.stack) == 0
-```
-
----
-
-## 4. লিঙ্কড লিস্ট দিয়ে ইমপ্লিমেন্টেশন (Linked List Implementation)
-
-ডাইনামিক মেমরি ব্যবহারের জন্য লিঙ্কড লিস্ট স্ট্যাকের জন্য সেরা। এখানে প্রতিটি নতুন এলিমেন্ট লিঙ্কড লিস্টের **Head** হিসেবে যুক্ত হয়।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-- **Push:** নতুন একটি নোড তৈরি করুন এবং তার `next` বর্তমান `head`-এ সেট করুন। এবার `head`-কে নতুন নোডে আপডেট করুন।
-- **Pop:** বর্তমান `head`-কে সরিয়ে `head.next`-এ নিয়ে যান।
-
-#### Implementation
-
+::: details linked list দিয়ে
 ```java
-// Java Stack using Linked List
 class StackLL {
     Node top;
     class Node {
@@ -98,61 +233,16 @@ class StackLL {
     }
 }
 ```
+:::
 
-```python
-# Python Stack using Linked List
-class Node:
-    def __init__(self, data):
-        self.data = data
-        self.next = None
+## LeetCode-এ অনুশীলন
 
-class Stack:
-    def __init__(self):
-        self.top = None
-    def push(self, data):
-        new_node = Node(data)
-        new_node.next = self.top
-        self.top = new_node
-    def pop(self):
-        if not self.top: return None
-        res = self.top.data
-        self.top = self.top.next
-        return res
-```
+- [1047. Remove All Adjacent Duplicates In String](https://leetcode.com/problems/remove-all-adjacent-duplicates-in-string/) (সহজ)
+- [682. Baseball Game](https://leetcode.com/problems/baseball-game/) (সহজ)
+- [71. Simplify Path](https://leetcode.com/problems/simplify-path/) (মাঝারি)
 
----
+## রিভিশন
 
-## 5. স্ট্যাক ওভারফ্লো এবং আন্ডারফ্লো (Overflow & Underflow)
-
-- **Stack Overflow:** যখন স্ট্যাক ফুল থাকা সত্ত্বেও নতুন ডেটা পুশ (Push) করার চেষ্টা করা হয়।
-- **Stack Underflow:** যখন স্ট্যাক খালি থাকা সত্ত্বেও কোনো ডেটা পপ (Pop) করার চেষ্টা করা হয়।
-
----
-
-## 6. স্ট্যাকের ব্যবহার (Applications of Stack)
-
-- **Undo/Redo:** এডিটর বা সফটওয়্যারে কাজ আগের অবস্থায় ফিরিয়ে নিতে।
-- **Function Calls:** প্রোগ্রামিং ল্যাঙ্গুয়েজে রিকার্সন বা ফাংশন কল ম্যানেজ করতে (Call Stack)।
-- **Expression Parsing:** গাণিতিক সমীকরণ (Infix to Postfix) সমাধান করতে।
-- **Browser History:** ব্যাকে যাওয়ার সময় আগের ইউআরএল পেতে।
-
----
-
-## 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-| Operation  | Time Complexity |
-| :--------- | :-------------- |
-| **Push**   | O(1)            |
-| **Pop**    | O(1)            |
-| **Peek**   | O(1)            |
-| **Search** | O(n)            |
-
----
-
-> [!IMPORTANT]
-> স্ট্যাকের সব মূল অপারেশন (Push/Pop/Peek) সবসময় **O(1)** সময়ে সম্পন্ন হয়, যা একে পারফরম্যান্সের দিক থেকে খুব শক্তিশালী করে তোলে।
-
----
-
-> [!TIP]
-> যখন আপনি জানেন না স্ট্যাকে ঠিক কত ডেটা আসবে, তখন **Linked List Implementation** বেছে নেওয়া বুদ্ধিমানের কাজ।
+- প্লেটের স্তূপে pop কোনটি?
+- Underflow আর overflow কী?
+- তিনটি জায়গা বলুন যেখানে stack লুকিয়ে আছে।

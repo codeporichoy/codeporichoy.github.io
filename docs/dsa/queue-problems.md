@@ -1,23 +1,249 @@
-# 26. Queue - Problems
+# ৩১. Queue-এর কৌশল
 
-কিউ (Queue) ডেটা স্ট্রাকচার ব্যবহার করে অনেক বাস্তবসম্মত সমস্যা সমাধান করা যায়। এখানে ইন্টারভিউতে আসা জনপ্রিয় কিছু প্রবলেম এবং তাদের লজিক আলোচনা করা হলো।
+> **এই অধ্যায় শেষে পারবেন:** জানালার সর্বোচ্চ O(n)-এ বের করতে, আর "ঢেউয়ের মতো ছড়ানো" কাজ queue দিয়ে করতে।
+>
+> **আগে জানা দরকার:** [Queue ও Deque](./queue-basics), [Sliding Window](./sliding-window)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. কিউ দিয়ে স্ট্যাক ইমপ্লিমেন্ট (Implement Stack using Queues)
+ক্রিকেট দলের নির্বাচক প্রতি সপ্তাহে শেষ তিন ম্যাচের সেরা খেলোয়াড় চান। নতুন একজন এসে দারুণ খেললে তার আগের **কম রানের** খেলোয়াড়দের আর কোনো আশা নেই: তারা আগে দল ছাড়বে, আর রানও কম। তাদের খাতা থেকে এখনই কেটে দেওয়া যায়।
 
-কিউ-এর মাধ্যমে LIFO (Last In First Out) মেকানিজম তৈরি করা।
+## সহজ করে ভাবুন: আশাবাদীদের তালিকা
 
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic) - Two Queues Approach
+Deque-এ রাখুন শুধু তাদের, যাদের **এখনো সেরা হওয়ার সুযোগ আছে**। সামনে সবচেয়ে বড়, পেছনে ক্রমে ছোট।
 
-1. দুটি কিউ নিন: `q1` এবং `q2`।
-2. **Push Operation:** নতুন এলিমেন্ট `q2`-তে এঙ্কু (Enqueue) করুন। এবার `q1`-এর সব এলিমেন্ট এক এক করে `q2`-তে নিয়ে আসুন। সবশেষে `q1` এবং `q2` এর নাম অদলবদল (Swap) করুন।
-3. এতে করে `q1`-এর সামনে সবসময় লেটেস্ট এলিমেন্টটি থাকবে।
+## কোডে দেখি
 
-#### Implementation (Push Efficient)
+### ১. জানালার সর্বোচ্চ
 
+```python
+from collections import deque
+
+def window_max(items, k):
+    hopeful, result = deque(), []
+    for i, item in enumerate(items):
+        while hopeful and items[hopeful[-1]] <= item:
+            hopeful.pop()                      # আর আশা নেই
+        hopeful.append(i)
+        if hopeful[0] <= i - k:
+            hopeful.popleft()                  # জানালা ছেড়ে গেছে
+        if i >= k - 1:
+            result.append(items[hopeful[0]])
+    return result
+
+print(window_max([1, 3, -1, -3, 5, 3, 6, 7], 3))
+```
+
+```text [আউটপুট]
+[3, 3, 5, 5, 6, 7]
+```
+
+প্রতি জানালায় `max()` নিলে O(n × k), এভাবে O(n)।
+
+### ২. চলন্ত লেখায় প্রথম একক অক্ষর
+
+অক্ষর একটি একটি করে আসছে। প্রতিবার: এ পর্যন্ত একবারই এসেছে এমন প্রথম অক্ষর?
+
+```python
+def first_unique_stream(text):
+    counts, line, result = {}, deque(), []
+    for ch in text:
+        counts[ch] = counts.get(ch, 0) + 1
+        line.append(ch)
+        while line and counts[line[0]] > 1:
+            line.popleft()
+        result.append(line[0] if line else "-")
+    return "".join(result)
+
+print(first_unique_stream("aabcb"))
+```
+
+```text [আউটপুট]
+a-bbc
+```
+
+মাঝের বাতিল অক্ষর তখনই সরাই, যখন সে সামনে আসে। একে বলে **lazy deletion**, heap-এও লাগবে।
+
+### ৩. ১ থেকে n, binary-তে
+
+প্রতিটি সংখ্যা দুটি সন্তান দেয়: পেছনে ০, পেছনে ১।
+
+```python
+def binary_numbers(n):
+    line, result = deque(["1"]), []
+    for _ in range(n):
+        number = line.popleft()
+        result.append(number)
+        line.append(number + "0")
+        line.append(number + "1")
+    return result
+
+print(binary_numbers(6))
+```
+
+```text [আউটপুট]
+['1', '10', '11', '100', '101', '110']
+```
+
+এই "সামনেরটি নাও, তার সন্তানদের পেছনে দাঁড় করাও" ছাঁচটির নাম **BFS**। [Tree](./binary-tree-traversals) আর [graph](./graph-traversal)-এ একই।
+
+### ৪. পচা কমলা: ঢেউ
+
+প্রতি মিনিটে পচা কমলা (২) পাশের তাজাগুলোকে (১) পচায়। কত মিনিটে সব পচবে?
+
+```python
+def rotting(grid):
+    grid = [row[:] for row in grid]
+    rows, cols = len(grid), len(grid[0])
+    line = deque((r, c, 0) for r in range(rows) for c in range(cols) if grid[r][c] == 2)
+    minute = 0
+    while line:
+        r, c, minute = line.popleft()
+        for nr, nc in ((r - 1, c), (r + 1, c), (r, c - 1), (r, c + 1)):
+            if 0 <= nr < rows and 0 <= nc < cols and grid[nr][nc] == 1:
+                grid[nr][nc] = 2
+                line.append((nr, nc, minute + 1))
+    return -1 if any(1 in row for row in grid) else minute
+
+print(rotting([[2, 1, 1], [1, 1, 0], [0, 1, 1]]), rotting([[2, 0, 1]]))
+```
+
+```text [আউটপুট]
+4 -1
+```
+
+শুরুতেই **সব** পচা কমলা queue-তে। একসাথে কয়েক জায়গা থেকে ঢেউ ছড়ালে এভাবেই, নাম multi-source BFS।
+
+### ৫. পেট্রল পাম্পের গোল রাস্তা
+
+প্রতি পাম্পে পাওয়া তেল আর পরের পাম্প পর্যন্ত লাগা তেল জানা। কোথা থেকে শুরু করলে পুরো ঘোরা যায়?
+
+```python
+def start_pump(gas, cost):
+    if sum(gas) < sum(cost):
+        return -1
+    tank = start = 0
+    for i in range(len(gas)):
+        tank += gas[i] - cost[i]
+        if tank < 0:
+            start, tank = i + 1, 0
+    return start
+
+print(start_pump([1, 2, 3, 4, 5], [3, 4, 5, 1, 2]), start_pump([2, 3], [3, 4]))
+```
+
+```text [আউটপুট]
+3 -1
+```
+
+`start` থেকে `i`-তে এসে তেল ফুরালে মাঝের কোনো পাম্প থেকেও শুরু করে লাভ নেই: সেখানে আমরা অন্তত ০ তেল নিয়ে পৌঁছেছিলাম, খালি শুরু করলে আরও খারাপ। তাই এক লাফে `i + 1`। (Queue দিয়েও হয়, এটি তার সরল রূপ।)
+
+### ৬. একটি queue-তে stack
+
+```python
+class StackFromQueue:
+    def __init__(self):
+        self.line = deque()
+
+    def push(self, item):
+        self.line.append(item)
+        for _ in range(len(self.line) - 1):
+            self.line.append(self.line.popleft())
+
+    def pop(self):
+        return self.line.popleft()
+
+s = StackFromQueue()
+for x in (1, 2, 3):
+    s.push(x)
+print(s.pop(), s.pop(), s.pop())
+```
+
+```text [আউটপুট]
+3 2 1
+```
+
+## বলুন তো, আউটপুট কী?
+
+```python
+print(window_max([9, 8, 7, 6], 2), window_max([1, 2, 3], 1))
+```
+
+```text [আউটপুট]
+[9, 8, 7] [1, 2, 3]
+```
+
+::: details উত্তর দেখুন
+কমতে থাকলে সবাই আশাবাদী, সামনেরজন জানালা ছেড়ে গেলে পরেরজন রাজা।
+:::
+
+## সাধারণ ভুল
+
+**১. Deque-এ মান রাখা।** জানালা ছেড়েছে কি না বুঝতে index লাগে।
+
+**২. ঢোকানোর **পরে** "দেখা হয়েছে" না লেখা।** কমলার মতো ঢোকানোর সময়ই চিহ্ন দিন, নইলে একই ঘর বহুবার ঢুকবে।
+
+**৩. মিনিট গুনতে ভুল।** মিনিট queue-র সাথে রাখুন, বা এক স্তর এক স্তর করে ঘুরুন।
+
+## পাঁচ লাইনে সারাংশ
+
+1. জানালার সর্বোচ্চে আশাহীনদের পেছন থেকে বাদ।
+2. সামনেরজন সবসময় সেরা।
+3. সামনেরটি নাও, সন্তানদের পেছনে দাও: BFS।
+4. কয়েক উৎস থেকে ঢেউ: সবাইকে শুরুতেই queue-তে।
+5. বাতিল জিনিস সামনে এলে তবেই সরানো: lazy deletion।
+
+## নিজেকে যাচাই করুন
+
+**১. জানালার **সর্বনিম্ন** চাইলে?**
+
+::: details উত্তর
+`<=` হবে `>=`।
+:::
+
+**২. BFS-এ queue-র বদলে stack নিলে?**
+
+::: details উত্তর
+হয়ে যায় DFS: ঢেউ নয়, এক পথে গভীরে।
+:::
+
+## হাতে-কলমে
+
+সর্বোচ্চ ও সর্বনিম্নের পার্থক্য `limit`-এর বেশি নয়, এমন সবচেয়ে লম্বা টানা অংশের মাপ বের করুন (দুটি deque)।
+
+::: details সমাধান
+```python
+def longest_calm(items, limit):
+    highs, lows, left, best = deque(), deque(), 0, 0
+    for right, item in enumerate(items):
+        while highs and items[highs[-1]] <= item:
+            highs.pop()
+        while lows and items[lows[-1]] >= item:
+            lows.pop()
+        highs.append(right)
+        lows.append(right)
+        while items[highs[0]] - items[lows[0]] > limit:
+            left += 1
+            if highs[0] < left:
+                highs.popleft()
+            if lows[0] < left:
+                lows.popleft()
+        best = max(best, right - left + 1)
+    return best
+
+print(longest_calm([10, 1, 2, 4, 7, 2], 5))
+```
+
+```text [আউটপুট]
+4
+```
+`[2, 4, 7, 2]`: পার্থক্য ৫, মাপ ৪।
+:::
+
+## একই কোড Java-তে
+
+::: details queue দিয়ে stack
 ```java
-// Java Stack using Queues
 class MyStack {
     Queue<Integer> q1 = new LinkedList<>(), q2 = new LinkedList<>();
     void push(int x) {
@@ -28,49 +254,10 @@ class MyStack {
     int pop() { return q1.remove(); }
 }
 ```
+:::
 
-```python
-# Python Stack using Queues
-from collections import deque
-class MyStack:
-    def __init__(self):
-        self.q1, self.q2 = deque(), deque()
-    def push(self, x):
-        self.q2.append(x)
-        while self.q1: self.q2.append(self.q1.popleft())
-        self.q1, self.q2 = self.q2, self.q1
-    def pop(self):
-        return self.q1.popleft()
-```
-
-## Broadway
-
-## 2. ফার্স্ট নন-রিপিটিং ক্যারেক্টার (First Non-repeating Character)
-
-একটি ক্যারেক্টার স্ট্রিমে (Stream) প্রতিটি ধাপে প্রথম যে ক্যারেক্টারটি মাত্র একবার এসেছে সেটি খুঁজে বের করা।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. একটি কিউ এবং একটি ফ্রিকুয়েন্সি অ্যারে (Hash Map) ব্যবহার করুন।
-2. নতুন ক্যারেক্টার আসলে তার ফ্রিকুয়েন্সি বাড়িয়ে কিউ-তে যোগ করুন।
-3. কিউ-এর সামনের ক্যারেক্টারটি চেক করুন। যদি তার ফ্রিকুয়েন্সি ১-এর বেশি হয়, তবে সেটি পপ (Dequeue) করে দিন।
-4. কিউ-এর সামনের এলিমেন্টটিই হবে ফার্স্ট নন-রিপিটিং ক্যারেক্টার।
-
----
-
-## 3. ১ থেকে N পর্যন্ত বাইনারি নাম্বার জেনারেশন (Generate Binary Numbers)
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. কিউ-তে "1" এঙ্কু করুন।
-2. N সংখ্যক বার লুপ চালান:
-   - কিউ থেকে মেম্বার পপ করুন এবং প্রিন্ট করুন।
-   - পপ করা মেম্বারের সাথে "0" এবং "1" যোগ করে পুনরায় কিউ-তে এঙ্কু করুন।
-
-#### Implementation
-
+::: details binary সংখ্যা
 ```java
-// Java Binary Number Generation
 public void generateBinary(int n) {
     Queue<String> q = new LinkedList<>();
     q.add("1");
@@ -82,36 +269,10 @@ public void generateBinary(int n) {
     }
 }
 ```
+:::
 
-```python
-# Python Binary Number Generation
-from collections import deque
-def generate_binary(n):
-    q = deque(["1"])
-    for _ in range(n):
-        s1 = q.popleft()
-        print(s1)
-        q.append(s1 + "0")
-        q.append(s1 + "1")
-```
-
-## Broadway
-
-## 4. লেভেল অর্ডার ট্রাভার্সাল (Level Order Traversal - Intro)
-
-একটি বাইনারি ট্রির প্রতিটি লেভেল এক এক করে ট্রাভার্স করা।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. কিউ-তে রুট (Root) নোডটি পুশ করুন।
-2. যতক্ষণ কিউ খালি না হয়:
-   - একটি নোড পপ করুন এবং তার ভ্যালু প্রিন্ট করুন।
-   - যদি নোডটির বাম (Left) বা ডান (Right) চাইল্ড থাকে, তবে তাদের কিউ-তে পুশ করুন।
-
-#### Implementation
-
+::: details level order
 ```java
-// Java Level Order Traversal
 public void levelOrder(Node root) {
     if (root == null) return;
     Queue<Node> q = new LinkedList<>();
@@ -124,59 +285,17 @@ public void levelOrder(Node root) {
     }
 }
 ```
+:::
 
-```python
-# Python Level Order Traversal
-from collections import deque
-def level_order(root):
-    if not root: return
-    q = deque([root])
-    while q:
-        curr = q.popleft()
-        print(curr.data, end=" ")
-        if curr.left: q.append(curr.left)
-        if curr.right: q.append(curr.right)
-```
+## LeetCode-এ অনুশীলন
 
-## Broadway
+- [239. Sliding Window Maximum](https://leetcode.com/problems/sliding-window-maximum/) (কঠিন)
+- [994. Rotting Oranges](https://leetcode.com/problems/rotting-oranges/) (মাঝারি)
+- [134. Gas Station](https://leetcode.com/problems/gas-station/) (মাঝারি)
+- [225. Implement Stack using Queues](https://leetcode.com/problems/implement-stack-using-queues/) (সহজ)
 
-## 5. স্লাইডিং উইন্ডো ম্যাক্সিমাম (Sliding Window Maximum)
+## রিভিশন
 
-একটি উইন্ডোর সাইজ K হলে, প্রতিবার উইন্ডো সরানোর সাথে সাথে ম্যাক্সিমাম এলিমেন্টটি বের করা।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-- **Deque (Double Ended Queue)** ব্যবহার করা সবচেয়ে কার্যকর। ডিকের সামনে সবসময় ম্যাক্সিমাম এলিমেন্টের ইনডেক্স থাকে এবং নতুন ছোট এলিমেন্ট আসলে পেছন থেকে রিমুভ করা হয়।
-
----
-
-## 6. সার্কুলার ট্যুর (Circular Tour / Petrol Pump Problem)
-
-এমন একটি পেট্রোল পাম্প খুঁজে বের করা যেখান থেকে শুরু করলে আপনি পুরো সার্কুলার পথটি ভ্রমণ করতে পারবেন।
-
-#### 🛠 কর্মপদ্ধতি (Step-by-Step Logic)
-
-1. প্রতিটি পাম্পে পেট্রোল এবং দূরত্বের হিসাব রাখুন।
-2. একটি পাম্প থেকে যাত্রা শুরু করে যদি পেট্রোল শেষ হয়ে যায়, তবে পরের পাম্প থেকে পুনরায় নতুন করে হিসাব শুরু করুন।
-3. টোটাল পেট্রোল যদি টোটাল ডিস্টেন্সের সমান বা বেশি হয়, তবেই যাত্রা সম্ভব।
-
----
-
-## 📊 কমপ্লেক্সিটি অ্যানালাইসিস (Complexity Analysis)
-
-| Problem                     | Time Complexity | Space Complexity |
-| :-------------------------- | :-------------- | :--------------- |
-| **Generate Binary Numbers** | O(n)            | O(n)             |
-| **Level Order Traversal**   | O(n)            | O(w) [w=width]   |
-| **Sliding Window Max**      | O(n)            | O(k)             |
-| **Circular Tour**           | O(n)            | O(1)             |
-
----
-
-> [!IMPORTANT]
-> কিউ-এর সমস্যাগুলো মূলত সিকোয়েন্স ম্যানেজমেন্ট এবং লেভেল-বাই-লেভেল প্রসেসিং এর ওপর ভিত্তি করে তৈরি।
-
----
-
-> [!TIP]
-> **Deque** ব্যবহার করলে স্লাইডিং উইন্ডো সংক্রান্ত জটিল সমস্যাগুলো অনেক সহজে সমাধান করা যায়।
+- নির্বাচকের খাতা থেকে কাদের কাটা যায়, কেন?
+- Multi-source BFS-এ শুরুটা কেমন?
+- পেট্রল পাম্পে এক লাফে `i + 1` কেন?

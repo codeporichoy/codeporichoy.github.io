@@ -1,6 +1,6 @@
 # কোড পরিচয় (CodePorichoy) 🚀
 
-**কোড পরিচয়** ("getting to know code", after the classic Bengali primer *বর্ণপরিচয়*) is a free, book-style guide to software engineering in Bengali, from the basics to expert level. It covers Python, Networking, Design Patterns, Solution Architecture and more, and is built with **VitePress**.
+**কোড পরিচয়** ("getting to know code", after the classic Bengali primer *বর্ণপরিচয়*) is a free, book-style guide to software engineering in Bengali, from the basics to expert level. It covers Python, DSA, Networking, Design Patterns, Solution Architecture and more, and is built with **VitePress**.
 
 The content is specifically designed for Bengali-speaking developers, providing deep-dive explanations, real-world code examples, and best practices.
 
@@ -9,6 +9,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 ## 🔥 Features
 
 - 🐍 **Python Book**: 58 chapters in 8 parts, with stories, quizzes, projects and checked code output.
+- 🧩 **DSA Book**: 50 chapters in 8 parts, from Big O to graphs and dynamic programming, in Python with Java versions.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
@@ -62,7 +63,8 @@ To run this project on your local machine, follow these steps:
 
 - `docs/`: Main documentation content.
   - `.vitepress/`: VitePress configuration, theme, and styling.
-  - `python/`: Python roadmap contents.
+  - `python/`: Python book.
+  - `dsa/`: Data structures and algorithms book.
   - `networking/`: Networking roadmap contents.
   - `design-patterns/`: Design patterns contents.
   - `solution-architecture/`: Architecture contents.
@@ -78,7 +80,7 @@ These were listed in the sidebar before they were written. Add the sidebar entry
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python chapter's code against its printed output.
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output.
 
 ---
 
