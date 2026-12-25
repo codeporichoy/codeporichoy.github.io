@@ -99,3 +99,9 @@ print(report)
 ::: details উত্তর
 UTC। ([তারিখ ও সময়](./datetime))
 :::
+
+**৬. `data == "ok"` সবসময় `False`, অথচ ছাপালে `b'ok'` দেখায়। কেন?**
+
+::: details উত্তর
+`data` হলো `bytes`, `str` নয়। আগে `data.decode("utf-8")`। ([bytes](./binary-data))
+:::

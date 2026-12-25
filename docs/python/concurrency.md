@@ -1,4 +1,4 @@
-# ৪৬. Thread ও Process
+# ৫১. Thread ও Process
 
 > **এই অধ্যায় শেষে পারবেন:** অপেক্ষার কাজ আর হিসাবের কাজ আলাদা করে চিনতে, আর প্রতিটির জন্য ঠিক টুল বেছে প্রোগ্রাম দ্রুত করতে।
 >
@@ -98,6 +98,43 @@ if __name__ == "__main__":
 `if __name__ == "__main__":` এখানে **বাধ্যতামূলক**: নতুন process আপনার ফাইলটি আবার import করে। এটি না থাকলে সে আবার নতুন process বানাতে যেত।
 
 খরচ আছে: process চালু হতে সময় লাগে, আর ডেটা কপি হয়ে যায়। ছোট কাজে উল্টো ধীর।
+
+**নিচের স্তর: multiprocessing।** `ProcessPoolExecutor` এর উপরেই দাঁড়িয়ে। সারাক্ষণ চলা একজন সহকারী চাইলে সরাসরি ব্যবহার করুন:
+
+```python [চালাবেন না]
+from multiprocessing import Process, Queue, Value
+
+def worker(jobs, results, finished):
+    while (n := jobs.get()) is not None:
+        results.put((n, n * n))
+        with finished.get_lock():
+            finished.value += 1
+
+if __name__ == "__main__":
+    jobs, results, finished = Queue(), Queue(), Value("i", 0)
+    workers = [Process(target=worker, args=(jobs, results, finished)) for _ in range(2)]
+    for w in workers:
+        w.start()
+    for n in [3, 4, 5]:
+        jobs.put(n)
+    for _ in workers:
+        jobs.put(None)
+    print(sorted(results.get() for _ in range(3)))
+    for w in workers:
+        w.join()
+    print(finished.value)
+```
+
+```text
+[(3, 9), (4, 16), (5, 25)]
+3
+```
+
+- প্রতিটি process-এর **নিজের মেমরি**। সাধারণ ভ্যারিয়েবল বদলালে অন্যজন টের পায় না, তাই `Queue`, অথবা একটি ছোট সংখ্যার জন্য `Value`।
+- যা পাঠাবেন তা `pickle` হতে পারতে হবে। `lambda`, খোলা ফাইল বা ডেটাবেস সংযোগ যায় না।
+- `join()`-এর **আগে** `results` খালি করুন, নাহলে বড় ডেটায় দুজন দুজনের জন্য বসে থাকতে পারে।
+- বড় NumPy array কপি না করে ভাগ করতে `multiprocessing.shared_memory`।
+- Linux-এ 3.14 থেকে নতুন process শুরু হয় `forkserver` পদ্ধতিতে, আগে ছিল `fork`। তাই পুরোনো কোডে global ভ্যারিয়েবলের উপর ভরসা থাকলে ভাঙতে পারে; যা দরকার argument হিসেবে দিন।
 
 ### ৪. ভাগাভাগির বিপদ: race condition
 

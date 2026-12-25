@@ -1,4 +1,4 @@
-# ৩২. Functional Programming
+# ৩৩. Functional Programming
 
 > **এই অধ্যায় শেষে পারবেন:** এমন ফাংশন লিখতে যা পরীক্ষা করা সহজ, আর ছোট ফাংশন জুড়ে বড় কাজ করাতে।
 >
@@ -58,11 +58,39 @@ print(sms("0171", "হ্যালো"))
 
 from_binary = partial(int, base=2)
 print(from_binary("1010"))
+print(sms.func.__name__, sms.args)
 ```
 
 ```text [আউটপুট]
 [SMS] 0171: হ্যালো
 10
+send ('SMS',)
+```
+
+`lambda to, text: send("SMS", to, text)`-ও একই কাজ করে। তবে `partial` মান ধরে রাখে **বানানোর সময়**, তাই লুপের ভেতরে `lambda`-র বিখ্যাত ফাঁদটি (সবাই শেষ মান পায়) এতে নেই:
+
+```python
+jobs = [partial(print, "কাজ", n) for n in (1, 2)]
+for job in jobs:
+    job()
+```
+
+```text [আউটপুট]
+কাজ 1
+কাজ 2
+```
+
+মাঝের ঘর ফাঁকা রাখতে 3.14 থেকে আছে `functools.Placeholder`:
+
+```python
+from functools import Placeholder
+
+to_rina = partial(send, Placeholder, "রিনা")
+print(to_rina("Email", "হ্যালো"))
+```
+
+```text [আউটপুট]
+[Email] রিনা: হ্যালো
 ```
 
 ### ৩. ধাপ জুড়ে পাইপলাইন
@@ -108,6 +136,39 @@ print({letter: len(list(group)) for letter, group in groupby(words, key=lambda w
 ```
 
 `groupby` শুধু **পাশাপাশি** থাকা জিনিস দলে ভাগ করে, তাই আগে `sorted`।
+
+### ৫. টাইপ দেখে আলাদা কাজ: singledispatch
+
+`if isinstance(x, list): ... elif isinstance(x, dict): ...` লম্বা হতে থাকলে:
+
+```python
+from datetime import date
+from functools import singledispatch
+
+@singledispatch
+def show(value):
+    return str(value)
+
+@show.register
+def _(value: list):
+    return ", ".join(show(v) for v in value)
+
+@show.register
+def _(value: date):
+    return f"{value:%d/%m/%Y}"
+
+@show.register
+def _(value: bool):
+    return "হ্যাঁ" if value else "না"
+
+print(show([date(2026, 2, 21), True, 5]))
+```
+
+```text [আউটপুট]
+21/02/2026, হ্যাঁ, 5
+```
+
+প্রথমটি সবার জন্য ডিফল্ট, বাকিগুলো hint দেখে নির্দিষ্ট টাইপের। লাভ: অন্য ফাইল থেকেও নতুন টাইপ যোগ করা যায়, মূল ফাংশনে হাত না দিয়ে। দেখে শুধু **প্রথম** argument-এর টাইপ। Class-এর ভেতরে `singledispatchmethod`।
 
 ## বলুন তো, আউটপুট কী?
 

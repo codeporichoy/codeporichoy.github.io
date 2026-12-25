@@ -174,6 +174,28 @@ print(fib(80))
 23416728348467685
 ```
 
+**৪. `nonlocal` ভোলা।**
+
+```python
+def make_counter():
+    count = 0
+    def step():
+        count += 1
+        return count
+    return step
+
+try:
+    make_counter()()
+except UnboundLocalError as error:
+    print(type(error).__name__)
+```
+
+```text [আউটপুট]
+UnboundLocalError
+```
+
+ফাংশনের ভেতরে কোথাও `count = ...` থাকলে Python পুরো ফাংশনে `count`-কে **ভেতরের** নাম ধরে, আর তার তো এখনো মান নেই। শুধু পড়তে, বা `list.append` করতে `nonlocal` লাগে না; লাগে নামে নতুন মান বসাতে। নাম খোঁজার ক্রম: ভেতর → ঘিরে থাকা ফাংশন → ফাইল (`global`) → Python-এর নিজের নাম। মনে রাখুন **LEGB**: Local, Enclosing, Global, Built-in।
+
 ## পাঁচ লাইনে সারাংশ
 
 1. ফাংশনও একটি মান, পাঠানো ও রাখা যায়।

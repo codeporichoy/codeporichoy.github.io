@@ -1,4 +1,4 @@
-# ৪৫. OS ও Command Line Tool
+# ৪৮. OS ও Command Line Tool
 
 > **এই অধ্যায় শেষে পারবেন:** Python দিয়ে ফাইল গোছাতে, অন্য প্রোগ্রাম চালাতে, আর নিজের কমান্ড লাইন টুল বানাতে।
 >
@@ -114,6 +114,49 @@ downloads 7 False
 ```
 
 বাস্তবে `parse_args()` খালি রাখুন, সে নিজেই `sys.argv` পড়ে। `--help`, টাইপ যাচাই, ভুলের বার্তা, সব বিনামূল্যে। খেয়াল করুন: মোছার মতো কাজ **ডিফল্টে বন্ধ**, চাইতে হয় `--delete` দিয়ে।
+
+### ৫. ভদ্রভাবে থামা: signal
+
+আপনি `Ctrl+C` চাপলে, কিংবা server বা Docker প্রোগ্রাম বন্ধ করতে চাইলে OS একটি **signal** পাঠায়। কাজের মাঝখানে মারা না গিয়ে হাতের কাজটুকু সেরে থামা যায়:
+
+```python
+import signal
+
+stopping = False
+
+def ask_to_stop(number, frame):
+    global stopping
+    stopping = True
+    print("থামতে বলা হয়েছে:", signal.Signals(number).name)
+
+previous = signal.signal(signal.SIGTERM, ask_to_stop)
+
+for job in range(1, 100):
+    if job == 3:
+        signal.raise_signal(signal.SIGTERM)   # পরীক্ষার জন্য নিজেকেই পাঠাচ্ছি
+    print("কাজ", job, "শেষ")
+    if stopping:
+        break
+
+signal.signal(signal.SIGTERM, previous)
+```
+
+```text [আউটপুট]
+কাজ 1 শেষ
+কাজ 2 শেষ
+থামতে বলা হয়েছে: SIGTERM
+কাজ 3 শেষ
+```
+
+৩ নম্বর কাজ অর্ধেকে থামেনি। Handler-এ শুধু একটি পতাকা তুলুন, ভারী কাজ নয়।
+
+| Signal | কে পাঠায় | Python-এ না ধরলে |
+| --- | --- | --- |
+| `SIGINT` | `Ctrl+C` | `KeyboardInterrupt` |
+| `SIGTERM` | `kill`, Docker, systemd | সাথে সাথে বন্ধ, `finally`-ও চলে না |
+| `SIGKILL` | `kill -9` | ধরা যায় না |
+
+`docker stop` আগে `SIGTERM` পাঠায়, ডিফল্টে ১০ সেকেন্ড পর `SIGKILL`। Windows-এ signal খুব সীমিত, সেখানে মূলত `Ctrl+C`। শুধু সেটুকু লাগলে `except KeyboardInterrupt:`-ই যথেষ্ট।
 
 ## বলুন তো, সমস্যা কোথায়?
 
