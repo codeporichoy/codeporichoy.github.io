@@ -1,631 +1,229 @@
-# Functions (ফাংশন)
+# ৭. Function-এর Type
 
-TypeScript-এ ফাংশন হলো কোডের পুনঃব্যবহারযোগ্য ব্লক। JavaScript-এর ফাংশনের উপর TypeScript **টাইপ সিস্টেম** যোগ করে, যার ফলে ফাংশনের **প্যারামিটার** এবং **রিটার্ন ভ্যালু** — উভয়ের টাইপ নির্ধারণ করা যায়। এতে কোড আরও **নিরাপদ**, **পঠনযোগ্য** এবং **বাগ-মুক্ত** হয়।
+> **এই অধ্যায় শেষে পারবেন:** Function কী নেয় আর কী দেয় তা লিখে, ভুলভাবে ডাকা অসম্ভব করতে।
+>
+> **আগে জানা দরকার:** [Object](./objects-and-interfaces)
 
----
+## গল্প দিয়ে শুরু
 
-## 1. Function Type Annotations (ফাংশন টাইপ এনোটেশন)
+ATM-এর মুখে লেখা: "card এই দিকে, ৫০০-র গুণিতক"। ভেতরে কী হয় আপনি জানেন না, জানার দরকারও নেই। **কী দিতে হবে, কী পাবেন**, এটুকু জানলেই হয়। Function-এর type ঠিক সেই লেখাটুকু।
 
-TypeScript-এ ফাংশন লেখার সময় **প্যারামিটারের টাইপ** এবং **রিটার্ন টাইপ** স্পষ্টভাবে বলে দেওয়া যায়। এটিকে **Function Type Annotation** বলে।
+## সহজ করে ভাবুন: ভেন্ডিং মেশিন
 
-### 1.1 প্যারামিটার টাইপ এনোটেশন
+`(coin: number) => string`
 
-প্রতিটি প্যারামিটারের পরে `:` দিয়ে টাইপ লিখতে হয়:
+- বাঁ দিকে: কোন ফুটোয় কী ঢোকে
+- ডান দিকে: কী বেরোয়
 
-```typescript
-// প্যারামিটারে টাইপ এনোটেশন
-function greet(name: string) {
-  console.log(`হ্যালো, ${name}!`);
+## কোডে দেখি
+
+### ১. নেওয়া ও দেওয়া
+
+```ts
+function bill(price: number, count: number): number {
+  return price * count;
 }
-
-greet("রিপন"); // ✅ কাজ করবে
-// greet(123);   // ❌ Error: Argument of type 'number' is not assignable to parameter of type 'string'
+const tax = (amount: number) => amount * 0.05;
+//    ^? (amount: number) => number
+console.log(bill(15, 3), tax(100));
 ```
 
-### 1.2 একাধিক প্যারামিটার
-
-```typescript
-function addNumbers(a: number, b: number) {
-  return a + b;
-}
-
-let result = addNumbers(10, 20); // ✅ result = 30
-// addNumbers("10", 20);          // ❌ Error: string দেওয়া যাবে না
-// addNumbers(10);                 // ❌ Error: 2টি argument দিতে হবে
+```text [আউটপুট]
+45 5
 ```
 
-### 1.3 ফাংশন টাইপ এক্সপ্রেশন (Function Type Expression)
+ফেরতের type (`: number`) না লিখলেও সে বোঝে। তবু **বাইরে দেওয়া (export করা) function-এ লিখুন**: ভেতরে ভুল করলে সেখানেই ধরা পড়ে, যে ডাকছে তার ঘরে নয়।
 
-ফাংশনের সম্পূর্ণ টাইপ একটি **ভেরিয়েবল বা টাইপ এলিয়াসে** সংরক্ষণ করা যায়:
-
-```typescript
-// ফাংশন টাইপ ডিক্লেয়ারেশন
-type MathOperation = (x: number, y: number) => number;
-
-// এই টাইপ ব্যবহার করে ফাংশন তৈরি
-const add: MathOperation = (x, y) => x + y;
-const subtract: MathOperation = (x, y) => x - y;
-const multiply: MathOperation = (x, y) => x * y;
-
-console.log(add(5, 3)); // 8
-console.log(subtract(10, 4)); // 6
-console.log(multiply(3, 7)); // 21
-
-// ❌ ভুল — টাইপ মিলছে না
-// const wrong: MathOperation = (x, y) => `${x + y}`; // Error: string রিটার্ন হচ্ছে, number লাগবে
+```ts
+function bill(price: number, count: number): number {
+  return `${price * count} taka`;
+}
+bill(15);
+bill(15, 2, 1);
 ```
 
-### 1.4 কলব্যাক ফাংশনে টাইপ
-
-কলব্যাক ফাংশনের টাইপ সরাসরি প্যারামিটারে লেখা যায়:
-
-```typescript
-// callback-এর টাইপ সরাসরি প্যারামিটারে
-function processData(data: string, callback: (result: string) => void) {
-  const processed = data.toUpperCase();
-  callback(processed);
-}
-
-processData("hello typescript", (result) => {
-  console.log(result); // "HELLO TYPESCRIPT"
-});
-
-// ব্যবহারিক উদাহরণ — অ্যারে ফিল্টার
-function filterNumbers(
-  numbers: number[],
-  predicate: (num: number) => boolean,
-): number[] {
-  return numbers.filter(predicate);
-}
-
-const evenNumbers = filterNumbers([1, 2, 3, 4, 5, 6], (n) => n % 2 === 0);
-console.log(evenNumbers); // [2, 4, 6]
+```text [tsc]
+main.ts(2,3): error TS2322: Type 'string' is not assignable to type 'number'.
+main.ts(4,1): error TS2554: Expected 2 arguments, but got 1.
+main.ts(5,13): error TS2554: Expected 2 arguments, but got 3.
 ```
 
-::: tip ফাংশন টাইপ এনোটেশনের সুবিধা
+সংখ্যাও মেলাতে হয়। JavaScript-এ `bill(15)` দিলে চুপচাপ `NaN` আসত।
 
-- কোড লেখার সময় **IDE autocomplete** পাওয়া যায়
-- ভুল টাইপের মান পাস করলে **কম্পাইল টাইমে** এরর দেখায়
-- কোড **ডকুমেন্টেশন** হিসেবেও কাজ করে — ফাংশন কী আশা করে তা পরিষ্কার
-  :::
+### ২. ঐচ্ছিক, default, যত খুশি
 
----
-
-## 2. Return Type Annotations (রিটার্ন টাইপ এনোটেশন)
-
-ফাংশন কী টাইপের মান রিটার্ন করবে তা স্পষ্টভাবে বলে দেওয়া যায়। প্যারামিটার লিস্টের পরে `:` দিয়ে রিটার্ন টাইপ লিখতে হয়।
-
-### 2.1 বেসিক রিটার্ন টাইপ
-
-```typescript
-// রিটার্ন টাইপ স্পষ্টভাবে লেখা
-function getFullName(firstName: string, lastName: string): string {
-  return `${firstName} ${lastName}`;
+```ts
+function greet(name: string, title?: string) {
+  return title ? `Hello ${title} ${name}` : `Hello ${name}`;
 }
-
-let name: string = getFullName("রিপন", "আহমেদ"); // ✅
-console.log(name); // "রিপন আহমেদ"
-
-// number রিটার্ন টাইপ
-function calculateArea(width: number, height: number): number {
-  return width * height;
+function serve(item: string, cups = 1) {
+  return `${cups} x ${item}`;
 }
-
-let area: number = calculateArea(10, 5); // 50
-
-// boolean রিটার্ন টাইপ
-function isAdult(age: number): boolean {
-  return age >= 18;
+function total(...prices: number[]) {
+  return prices.reduce((a, b) => a + b, 0);
 }
-
-console.log(isAdult(25)); // true
-console.log(isAdult(15)); // false
+console.log(greet("Rina"), "|", greet("Rina", "Dr."));
+console.log(serve("tea"), "|", serve("tea", 3));
+console.log(total(15, 10, 40));
 ```
 
-### 2.2 `void` রিটার্ন টাইপ
-
-যখন ফাংশন কিছু রিটার্ন করে না:
-
-```typescript
-function logMessage(message: string): void {
-  console.log(`[LOG]: ${message}`);
-  // return কিছু নেই
-}
-
-logMessage("সার্ভার চালু হয়েছে"); // [LOG]: সার্ভার চালু হয়েছে
-
-// ❌ void ফাংশন থেকে কিছু রিটার্ন করা যাবে না
-// function wrong(): void {
-//   return "something"; // Error: Type 'string' is not assignable to type 'void'
-// }
+```text [আউটপুট]
+Hello Rina | Hello Dr. Rina
+1 x tea | 3 x tea
+65
 ```
 
-### 2.3 `never` রিটার্ন টাইপ
+Default দিলে type লেখা লাগে না। ঐচ্ছিকগুলো **শেষে** থাকে।
 
-যখন ফাংশন কখনো স্বাভাবিকভাবে শেষ হয় না (sempre error throw করে বা infinite loop):
+### ৩. দুটির বেশি হলে object
 
-```typescript
-function throwError(message: string): never {
-  throw new Error(message);
+```ts
+type Options = { sugar?: number; milk?: boolean };
+
+function makeTea(cups: number, { sugar = 1, milk = false }: Options = {}) {
+  return `${cups} cups, sugar ${sugar}, milk ${milk}`;
 }
-
-function infiniteLoop(): never {
-  while (true) {
-    // কখনো বের হবে না
-  }
-}
-
-// ব্যবহারিক উদাহরণ
-function handleError(code: number): never {
-  throw new Error(`Error code: ${code}`);
-}
+console.log(makeTea(2));
+console.log(makeTea(2, { milk: true }));
 ```
 
-### 2.4 রিটার্ন টাইপ ইনফারেন্স (Inference)
-
-TypeScript অনেক সময় **নিজে থেকেই রিটার্ন টাইপ বুঝে নেয়**:
-
-```typescript
-// TypeScript নিজেই বুঝে নেয় রিটার্ন টাইপ number
-function add(a: number, b: number) {
-  return a + b; // inferred return type: number
-}
-
-// TypeScript নিজেই বুঝে নেয় রিটার্ন টাইপ string
-function greet(name: string) {
-  return `হ্যালো, ${name}!`; // inferred return type: string
-}
-
-let sum = add(3, 5); // sum-এর টাইপ: number ✅
-let msg = greet("করিম"); // msg-এর টাইপ: string ✅
+```text [আউটপুট]
+2 cups, sugar 1, milk false
+2 cups, sugar 1, milk true
 ```
 
-::: warning কখন রিটার্ন টাইপ লিখবেন?
-| পরিস্থিতি | করণীয় |
-|---|---|
-| সাধারণ ফাংশন | Inference-এ ছেড়ে দিন |
-| পাবলিক API বা লাইব্রেরি | **অবশ্যই লিখুন** |
-| জটিল ফাংশন (একাধিক return) | **অবশ্যই লিখুন** |
-| void/never ফাংশন | লেখা ভালো চর্চা |
-| টিমে কাজ করলে | **অবশ্যই লিখুন** — ডকুমেন্টেশন হিসেবে কাজ করে |
+`makeTea(2, 1, true)` পড়ে বোঝা যায় না কোনটি কী। নামসহ দিলে বোঝা যায়।
+
+### ৪. Function-কে function দেওয়া
+
+```ts
+type Rule = (price: number) => number;
+
+const halfPrice: Rule = (p) => p / 2;
+const tenOff: Rule = (p) => Math.max(0, p - 10);
+
+function sell(price: number, rule: Rule) {
+  return rule(price);
+}
+console.log(sell(40, halfPrice), sell(40, tenOff), sell(40, (p) => p));
+```
+
+```text [আউটপুট]
+20 30 40
+```
+
+`Rule` লেখা থাকায় ভেতরে `(p)`-র type আর লিখতে হয়নি।
+
+### ৫. কিছুই না দেওয়া: `void`
+
+```ts
+function log(message: string): void {
+  console.log(message);
+}
+const result = log("hi");
+result.length;
+```
+
+```text [tsc]
+main.ts(5,8): error TS2339: Property 'length' does not exist on type 'void'.
+```
+
+`void` মানে "ফেরতের দিকে তাকিও না"।
+
+### ৬. কম নিলে সমস্যা নেই
+
+```ts
+const names = ["Rina", "Mitu"];
+names.forEach((name) => console.log(name));
+names.forEach((name, index) => console.log(index, name));
+```
+
+```text [আউটপুট]
+Rina
+Mitu
+0 Rina
+1 Mitu
+```
+
+`forEach` তিনটি জিনিস দেয়, আপনি একটি নিলেও চলে। TypeScript-ও তাই মানে: কম parameter-এর function বেশি-র জায়গায় বসে।
+
+## বলুন তো, আউটপুট কী?
+
+```ts
+function price(item: string, discount?: number) {
+  return `${item}: ${100 - (discount || 10)}`;
+}
+console.log(price("cake"));
+console.log(price("cake", 0));
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+cake: 90
+cake: 90
+```
+
+`0`-কে `||` "নেই" ভেবেছে, তাই ছাড় না চেয়েও ১০ টাকা ছাড়! Type-এ ভুল নেই, তাই TypeScript চুপ। ঠিক লেখা: `discount ?? 10`, বা সরাসরি `discount = 10`।
 :::
 
----
+## সাধারণ ভুল
 
-## 3. Optional এবং Default Parameters (ঐচ্ছিক ও ডিফল্ট প্যারামিটার)
+**১. `Function` type হিসেবে।** কী নেয় কী দেয় কিছুই বলে না। `(x: number) => string` লিখুন।
 
-### 3.1 Optional Parameters (ঐচ্ছিক প্যারামিটার — `?`)
+**২. `(name?: string, age: number)`।** ঐচ্ছিকের পরে বাধ্যতামূলক চলে না। ক্রম বদলান, বা object নিন।
 
-কোনো প্যারামিটারের পরে `?` লাগালে সেটি **ঐচ্ছিক** হয়ে যায়। অর্থাৎ, ফাংশন কল করার সময় সেই আর্গুমেন্ট না দিলেও চলবে। দেওয়া না হলে মান হবে `undefined`।
+**৩. `async` function-এর ফেরত `: string` লেখা।** সেটি `Promise<string>`। ([Async](./async))
 
-```typescript
-// lastName ঐচ্ছিক
-function greet(firstName: string, lastName?: string): string {
-  if (lastName) {
-    return `হ্যালো, ${firstName} ${lastName}!`;
-  }
-  return `হ্যালো, ${firstName}!`;
-}
+## পাঁচ লাইনে সারাংশ
 
-console.log(greet("রিপন", "আহমেদ")); // "হ্যালো, রিপন আহমেদ!"
-console.log(greet("রিপন")); // "হ্যালো, রিপন!"
+1. Parameter-এ type, সবসময়।
+2. Export-এ ফেরতের type-ও।
+3. `?` ঐচ্ছিক, `=` default।
+4. দুটির বেশি হলে object।
+5. `(a: A) => B`: function-এর type।
 
-// ⚠️ ঐচ্ছিক প্যারামিটার সবসময় বাধ্যতামূলক প্যারামিটারের পরে লিখতে হবে!
-// ❌ ভুল:
-// function wrong(firstName?: string, lastName: string) {} // Error!
-```
+## নিজেকে যাচাই করুন
 
-**একাধিক ঐচ্ছিক প্যারামিটার:**
+**১. Arrow না `function`?**
 
-```typescript
-function createUser(name: string, email?: string, age?: number): string {
-  let info = `নাম: ${name}`;
-  if (email) info += `, ইমেইল: ${email}`;
-  if (age) info += `, বয়স: ${age}`;
-  return info;
-}
-
-console.log(createUser("রিপন")); // "নাম: রিপন"
-console.log(createUser("রিপন", "ripon@example.com")); // "নাম: রিপন, ইমেইল: ripon@example.com"
-console.log(createUser("রিপন", "ripon@example.com", 25)); // "নাম: রিপন, ইমেইল: ripon@example.com, বয়স: 25"
-```
-
-### 3.2 Default Parameters (ডিফল্ট প্যারামিটার — `=`)
-
-প্যারামিটারে ডিফল্ট মান দিলে, আর্গুমেন্ট না দিলে সেই ডিফল্ট মান ব্যবহার হবে। ডিফল্ট প্যারামিটার স্বয়ংক্রিয়ভাবে ঐচ্ছিক হয়ে যায়।
-
-```typescript
-// greeting-এর ডিফল্ট মান "হ্যালো"
-function greet(name: string, greeting: string = "হ্যালো"): string {
-  return `${greeting}, ${name}!`;
-}
-
-console.log(greet("রিপন")); // "হ্যালো, রিপন!" (ডিফল্ট মান ব্যবহার)
-console.log(greet("রিপন", "স্বাগতম")); // "স্বাগতম, রিপন!" (কাস্টম মান)
-
-// ব্যবহারিক উদাহরণ — কনফিগারেশন
-function connectDB(
-  host: string = "localhost",
-  port: number = 5432,
-  database: string = "mydb",
-): string {
-  return `Connecting to ${database} at ${host}:${port}`;
-}
-
-console.log(connectDB()); // "Connecting to mydb at localhost:5432"
-console.log(connectDB("192.168.1.1")); // "Connecting to mydb at 192.168.1.1:5432"
-console.log(connectDB("192.168.1.1", 3306, "shop")); // "Connecting to shop at 192.168.1.1:3306"
-```
-
-### 3.3 Optional vs Default — পার্থক্য
-
-```typescript
-// Optional: মান না দিলে undefined হবে
-function withOptional(name: string, title?: string) {
-  console.log(title); // undefined (যদি না দেওয়া হয়)
-}
-
-// Default: মান না দিলে ডিফল্ট মান ব্যবহার হবে
-function withDefault(name: string, title: string = "Mr.") {
-  console.log(title); // "Mr." (ডিফল্ট মান)
-}
-
-withOptional("রিপন"); // undefined
-withDefault("রিপন"); // "Mr."
-```
-
-::: tip Optional vs Default — কোনটি কখন ব্যবহার করবেন?
-| বৈশিষ্ট্য | Optional (`?`) | Default (`=`) |
-|---|---|---|
-| মান না দিলে | `undefined` | ডিফল্ট মান |
-| টাইপ | `T \| undefined` | `T` |
-| কখন ব্যবহার? | মান থাকতেও পারে, নাও পারে | বেশিরভাগ সময় একটি নির্দিষ্ট মান থাকে |
-| উদাহরণ | `age?: number` | `age: number = 25` |
-
-**নিয়ম:** যদি কোনো যুক্তিসঙ্গত ডিফল্ট মান থাকে, তাহলে **Default Parameter** ব্যবহার করুন। না থাকলে **Optional** ব্যবহার করুন।
+::: details উত্তর
+ছোট ও callback-এ arrow। বড়, নামওয়ালা কাজে `function`। Type-এর দিক থেকে এক।
 :::
 
----
+**২. `void` আর `undefined`-এর পার্থক্য?**
 
-## 4. Rest Parameters (রেস্ট প্যারামিটার — `...`)
-
-Rest parameter দিয়ে একটি ফাংশনে **অসীম সংখ্যক আর্গুমেন্ট** গ্রহণ করা যায়। এটি `...` (spread operator) দিয়ে লেখা হয় এবং একটি **অ্যারে** হিসেবে কাজ করে।
-
-### 4.1 বেসিক Rest Parameter
-
-```typescript
-// ...numbers মানে যতগুলো ইচ্ছা number দেওয়া যাবে
-function sum(...numbers: number[]): number {
-  return numbers.reduce((total, num) => total + num, 0);
-}
-
-console.log(sum(1, 2, 3)); // 6
-console.log(sum(10, 20, 30, 40)); // 100
-console.log(sum(5)); // 5
-console.log(sum()); // 0 (খালি অ্যারে)
-```
-
-### 4.2 সাধারণ প্যারামিটারের সাথে Rest Parameter
-
-Rest parameter সবসময় **শেষে** থাকতে হবে:
-
-```typescript
-// প্রথম প্যারামিটার নির্দিষ্ট, বাকিগুলো rest
-function logMessages(level: string, ...messages: string[]): void {
-  messages.forEach((msg) => {
-    console.log(`[${level}]: ${msg}`);
-  });
-}
-
-logMessages("INFO", "সার্ভার চালু", "পোর্ট 3000");
-// [INFO]: সার্ভার চালু
-// [INFO]: পোর্ট 3000
-
-logMessages("ERROR", "ডেটাবেস সংযোগ ব্যর্থ");
-// [ERROR]: ডেটাবেস সংযোগ ব্যর্থ
-```
-
-### 4.3 Rest Parameter-এ Tuple টাইপ
-
-```typescript
-// নির্দিষ্ট সংখ্যক rest parameter (Tuple)
-function createFullName(...parts: [string, string, string?]): string {
-  const [first, middle, last] = parts;
-  if (last) {
-    return `${first} ${middle} ${last}`;
-  }
-  return `${first} ${middle}`;
-}
-
-console.log(createFullName("মোহাম্মদ", "রিপন", "আহমেদ")); // "মোহাম্মদ রিপন আহমেদ"
-console.log(createFullName("রিপন", "আহমেদ")); // "রিপন আহমেদ"
-```
-
-### 4.4 ব্যবহারিক উদাহরণ
-
-```typescript
-// ইভেন্ট হ্যান্ডলার
-function addEventListeners(
-  element: string,
-  ...events: [string, () => void][]
-): void {
-  events.forEach(([event, handler]) => {
-    console.log(`${element}-এ ${event} ইভেন্ট যোগ হলো`);
-    handler();
-  });
-}
-
-addEventListeners(
-  "button",
-  ["click", () => console.log("ক্লিক হয়েছে!")],
-  ["hover", () => console.log("হোভার হয়েছে!")],
-);
-
-// Math ফাংশন
-function findMax(first: number, ...rest: number[]): number {
-  return rest.reduce((max, num) => (num > max ? num : max), first);
-}
-
-console.log(findMax(3, 7, 2, 9, 4)); // 9
-console.log(findMax(10)); // 10
-```
-
-::: warning গুরুত্বপূর্ণ নিয়ম
-
-- Rest parameter **সবসময় শেষ** প্যারামিটার হতে হবে
-- একটি ফাংশনে **শুধু একটি** rest parameter থাকতে পারে
-- Rest parameter সবসময় একটি **অ্যারে** হিসেবে আসে
-
-```typescript
-// ❌ ভুল — rest শেষে নেই
-// function wrong(...nums: number[], last: string) {} // Error!
-
-// ❌ ভুল — দুইটি rest parameter
-// function wrong2(...a: number[], ...b: string[]) {} // Error!
-```
-
+::: details উত্তর
+`undefined` মানে ঠিক ওই মানটি। `void` মানে যা-ই আসুক, কাজে লাগাব না।
 :::
 
----
+**৩. Callback কিছু ফেরত দিলেও `void`-এর জায়গায় চলে?**
 
-## 5. Function Overloading (ফাংশন ওভারলোডিং)
-
-Function Overloading মানে **একই নামের ফাংশন**, কিন্তু **ভিন্ন ভিন্ন প্যারামিটার টাইপ বা সংখ্যা** অনুযায়ী ভিন্নভাবে কাজ করে। TypeScript-এ ওভারলোডিং করতে আগে **ওভারলোড সিগনেচার** (overload signatures) লিখতে হয়, তারপর **ইমপ্লিমেন্টেশন সিগনেচার** (implementation signature)।
-
-### 5.1 বেসিক ওভারলোডিং
-
-```typescript
-// ওভারলোড সিগনেচার — কোন কোন ইনপুট গ্রহণ করবে তা বলে দেওয়া
-function formatValue(value: string): string;
-function formatValue(value: number): string;
-
-// ইমপ্লিমেন্টেশন সিগনেচার — আসল লজিক
-function formatValue(value: string | number): string {
-  if (typeof value === "string") {
-    return value.toUpperCase();
-  }
-  return value.toFixed(2);
-}
-
-console.log(formatValue("hello")); // "HELLO"
-console.log(formatValue(3.14159)); // "3.14"
-// formatValue(true);                // ❌ Error: No overload matches this call
-```
-
-### 5.2 বিভিন্ন সংখ্যক প্যারামিটার দিয়ে ওভারলোডিং
-
-```typescript
-// ১টি প্যারামিটার দিলে — নিজের সাথে যোগ
-function combine(a: number): number;
-// ২টি প্যারামিটার দিলে — দুইটি যোগ
-function combine(a: number, b: number): number;
-// ৩টি প্যারামিটার দিলে — তিনটি যোগ
-function combine(a: number, b: number, c: number): number;
-
-// ইমপ্লিমেন্টেশন
-function combine(a: number, b?: number, c?: number): number {
-  if (c !== undefined) return a + b! + c;
-  if (b !== undefined) return a + b;
-  return a + a; // নিজের সাথে যোগ
-}
-
-console.log(combine(5)); // 10 (5 + 5)
-console.log(combine(5, 3)); // 8  (5 + 3)
-console.log(combine(5, 3, 2)); // 10 (5 + 3 + 2)
-```
-
-### 5.3 বিভিন্ন রিটার্ন টাইপ দিয়ে ওভারলোডিং
-
-```typescript
-// string দিলে string[] রিটার্ন, number দিলে number রিটার্ন
-function processInput(input: string): string[];
-function processInput(input: number): number;
-
-function processInput(input: string | number): string[] | number {
-  if (typeof input === "string") {
-    return input.split(" "); // স্ট্রিং ভেঙে অ্যারে করে
-  }
-  return input * 2; // সংখ্যা দ্বিগুণ করে
-}
-
-const words = processInput("hello world typescript"); // টাইপ: string[]
-console.log(words); // ["hello", "world", "typescript"]
-
-const doubled = processInput(21); // টাইপ: number
-console.log(doubled); // 42
-```
-
-### 5.4 ব্যবহারিক উদাহরণ — createElement
-
-```typescript
-// HTML element তৈরির ফাংশন — ওভারলোডিং দিয়ে সঠিক টাইপ রিটার্ন
-function createElement(tag: "a"): HTMLAnchorElement;
-function createElement(tag: "canvas"): HTMLCanvasElement;
-function createElement(tag: "div"): HTMLDivElement;
-function createElement(tag: string): HTMLElement;
-
-function createElement(tag: string): HTMLElement {
-  return document.createElement(tag);
-}
-
-const link = createElement("a"); // টাইপ: HTMLAnchorElement — link.href ব্যবহার করা যাবে
-const canvas = createElement("canvas"); // টাইপ: HTMLCanvasElement — canvas.getContext() ব্যবহারযোগ্য
-const div = createElement("div"); // টাইপ: HTMLDivElement
-const span = createElement("span"); // টাইপ: HTMLElement (generic)
-```
-
-::: info ওভারলোডিং vs ইউনিয়ন টাইপ — কোনটি ব্যবহার করবেন?
-
-| পরিস্থিতি                                          | ব্যবহার করুন                     |
-| -------------------------------------------------- | -------------------------------- |
-| ইনপুট টাইপের উপর ভিত্তি করে **ভিন্ন রিটার্ন টাইপ** | ✅ Overloading                   |
-| ভিন্ন সংখ্যক প্যারামিটার                           | ✅ Overloading                   |
-| সব ইনপুটে **একই রিটার্ন টাইপ**                     | ❌ Union Type ব্যবহার করুন       |
-| সিম্পল কেস                                         | ❌ Union Type ব্যবহার করুন (সহজ) |
-
-**নিয়ম:** যদি সম্ভব হয়, ইউনিয়ন টাইপ দিয়ে সমাধান করুন। ওভারলোডিং ব্যবহার করুন শুধু যখন ইনপুট অনুযায়ী রিটার্ন টাইপ আলাদা হয়।
+::: details উত্তর
+চলে। তাই `items.forEach((x) => list.push(x))` লেখা যায়, যদিও `push` সংখ্যা ফেরত দেয়।
 :::
 
----
+## হাতে-কলমে
 
-## 6. Arrow Functions with Types (টাইপসহ অ্যারো ফাংশন)
+`applyAll(price, rules)` লিখুন: একটি দাম আর নিয়মের তালিকা নিয়ে একে একে সব নিয়ম চালায়।
 
-Arrow function (`=>`) হলো ফাংশন লেখার একটি **সংক্ষিপ্ত পদ্ধতি**। TypeScript-এ অ্যারো ফাংশনেও টাইপ দেওয়া যায়।
+::: details সমাধান
+```ts
+type Rule = (price: number) => number;
+const applyAll = (price: number, rules: readonly Rule[]) =>
+  rules.reduce((p, rule) => rule(p), price);
 
-### 6.1 বেসিক অ্যারো ফাংশন
-
-```typescript
-// সাধারণ ফাংশন
-function add(a: number, b: number): number {
-  return a + b;
-}
-
-// একই ফাংশন অ্যারো ফাংশন দিয়ে
-const addArrow = (a: number, b: number): number => {
-  return a + b;
-};
-
-// সংক্ষিপ্ত রূপ — একটি expression হলে {} এবং return বাদ দেওয়া যায়
-const addShort = (a: number, b: number): number => a + b;
-
-console.log(addArrow(3, 5)); // 8
-console.log(addShort(3, 5)); // 8
+console.log(applyAll(100, [(p) => p * 0.9, (p) => p - 15]));
+console.log(applyAll(100, []));
 ```
 
-### 6.2 ভেরিয়েবলে টাইপ এনোটেশন দিয়ে অ্যারো ফাংশন
-
-```typescript
-// ভেরিয়েবলে সম্পূর্ণ ফাংশন টাইপ দেওয়া
-const greet: (name: string) => string = (name) => {
-  return `হ্যালো, ${name}!`;
-};
-
-// type alias ব্যবহার করে (আরও পরিষ্কার)
-type GreetFunction = (name: string) => string;
-
-const greetV2: GreetFunction = (name) => `হ্যালো, ${name}!`;
-
-console.log(greet("রিপন")); // "হ্যালো, রিপন!"
-console.log(greetV2("করিম")); // "হ্যালো, করিম!"
+```text [আউটপুট]
+75
+100
 ```
-
-### 6.3 অ্যারো ফাংশন — void রিটার্ন
-
-```typescript
-const logInfo: (msg: string) => void = (msg) => {
-  console.log(`[INFO]: ${msg}`);
-};
-
-// অথবা type alias দিয়ে
-type Logger = (message: string) => void;
-
-const logWarning: Logger = (message) => {
-  console.log(`[WARNING]: ${message}`);
-};
-
-logInfo("অ্যাপ চালু হয়েছে"); // [INFO]: অ্যাপ চালু হয়েছে
-logWarning("মেমরি কম আছে"); // [WARNING]: মেমরি কম আছে
-```
-
-### 6.4 অ্যারো ফাংশন — অবজেক্ট রিটার্ন
-
-অবজেক্ট রিটার্ন করতে চাইলে `()` দিয়ে ঘিরে দিতে হয়:
-
-```typescript
-interface User {
-  name: string;
-  age: number;
-}
-
-// ❌ ভুল — {} কে ফাংশন বডি মনে করবে!
-// const createUser = (name: string, age: number): User => { name, age };
-
-// ✅ সঠিক — () দিয়ে ঘিরতে হবে
-const createUser = (name: string, age: number): User => ({ name, age });
-
-const user = createUser("রিপন", 25);
-console.log(user); // { name: "রিপন", age: 25 }
-```
-
-### 6.5 অ্যারে মেথডে অ্যারো ফাংশন
-
-```typescript
-const numbers: number[] = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10];
-
-// map — প্রতিটি সংখ্যা দ্বিগুণ
-const doubled: number[] = numbers.map((n: number): number => n * 2);
-console.log(doubled); // [2, 4, 6, 8, 10, 12, 14, 16, 18, 20]
-
-// filter — শুধু জোড় সংখ্যা
-const evens: number[] = numbers.filter((n: number): boolean => n % 2 === 0);
-console.log(evens); // [2, 4, 6, 8, 10]
-
-// reduce — সবগুলোর যোগফল
-const total: number = numbers.reduce(
-  (sum: number, n: number): number => sum + n,
-  0,
-);
-console.log(total); // 55
-
-// find — প্রথম ৫-এর বেশি সংখ্যা
-const firstBig: number | undefined = numbers.find(
-  (n: number): boolean => n > 5,
-);
-console.log(firstBig); // 6
-```
-
-::: tip সাধারণ ফাংশন vs অ্যারো ফাংশন — কোনটি কখন?
-| বৈশিষ্ট্য | সাধারণ ফাংশন (`function`) | অ্যারো ফাংশন (`=>`) |
-|---|---|---|
-| `this` বাইন্ডিং | নিজস্ব `this` তৈরি করে | বাইরের `this` ধরে রাখে |
-| `arguments` অবজেক্ট | ✅ আছে | ❌ নেই |
-| কনস্ট্রাক্টর হিসেবে | ✅ ব্যবহার করা যায় | ❌ করা যায় না |
-| Hoisting | ✅ হয় | ❌ হয় না |
-| সিনট্যাক্স | দীর্ঘ | **সংক্ষিপ্ত** |
-| কলব্যাকে ব্যবহার | কম ব্যবহৃত | **বেশি ব্যবহৃত** |
-
-**নিয়ম:**
-
-- **কলব্যাক, মেথড চেইন, ছোট ফাংশন** → অ্যারো ফাংশন ✅
-- **ক্লাস মেথড, জেনারেটর, `this` দরকার** → সাধারণ ফাংশন ✅
-  :::
-
----
-
-## সারসংক্ষেপ (Summary)
-
-এই সেকশনে আমরা শিখলাম:
-
-| বিষয়               | বিবরণ                       | উদাহরণ                            |
-| ------------------- | --------------------------- | --------------------------------- |
-| **Type Annotation** | প্যারামিটারের টাইপ নির্ধারণ | `function fn(x: number)`          |
-| **Return Type**     | রিটার্ন মানের টাইপ          | `function fn(): string`           |
-| **Optional Param**  | ঐচ্ছিক প্যারামিটার (`?`)    | `function fn(x?: number)`         |
-| **Default Param**   | ডিফল্ট মান (`=`)            | `function fn(x: number = 10)`     |
-| **Rest Param**      | অসীম আর্গুমেন্ট (`...`)     | `function fn(...nums: number[])`  |
-| **Overloading**     | একই নামে ভিন্ন সিগনেচার     | একাধিক overload signature         |
-| **Arrow Function**  | সংক্ষিপ্ত ফাংশন সিনট্যাক্স  | `const fn = (x: number) => x * 2` |
-
-::: tip পরবর্তী ধাপ
-Functions ভালোভাবে বুঝে থাকলে এবার **Interfaces & Type Aliases** সেকশনে যান, যেখানে শিখবেন কীভাবে কাস্টম টাইপ তৈরি করা যায় এবং অবজেক্টের স্ট্রাকচার ডিফাইন করা যায়।
 :::
+
+## রিভিশন
+
+- কখন ফেরতের type লিখবেন?
+- তিনটি boolean parameter-এর বদলে কী?
+- `(price: number) => number` পড়ুন বাংলায়?

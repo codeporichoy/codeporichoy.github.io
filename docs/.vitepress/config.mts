@@ -364,43 +364,110 @@ export default withMermaid({
         },
       ],
       '/typescript/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/typescript/' },
         {
-          text: 'TypeScript Roadmap',
+          text: 'Part 1: TypeScript Basics',
           collapsed: false,
           items: [
-            { text: 'Introduction', link: '/typescript/' },
-            { text: 'Prerequisites', link: '/typescript/beginner' },
-            { text: 'Getting Started', link: '/typescript/getting-started' },
-            { text: 'Basic Types', link: '/typescript/basic-types' },
-            { text: 'Functions', link: '/typescript/functions' },
-            { text: 'Objects & Interfaces', link: '/typescript/objects-and-interfaces' },
+            { text: '১. TypeScript কী, আর কেন', link: '/typescript/getting-started' },
+            { text: '২. যে JavaScript আগে জানা চাই', link: '/typescript/beginner' },
+            { text: '৩. Install, tsconfig ও প্রথম Project', link: '/typescript/setup' },
+            { text: '৪. মূল Type: string, number, boolean', link: '/typescript/basic-types' },
+            { text: '৫. Array ও Tuple', link: '/typescript/arrays-tuples' },
+            { text: '৬. Object-এর গঠন: type ও interface', link: '/typescript/objects-and-interfaces' },
+            { text: '৭. Function-এর Type', link: '/typescript/functions' },
+            { text: '৮. লম্বা Error পড়ার কৌশল', link: '/typescript/reading-errors' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-1-review' },
           ]
         },
         {
-          text: 'Phase 2: Intermediate',
-          collapsed: false,
-          items: [
-            { text: 'Advanced Types', link: '/typescript/advanced-types' },
-            { text: 'Classes', link: '/typescript/classes' },
-            { text: 'Generics', link: '/typescript/generics' },
-            { text: 'Modules & Namespaces', link: '/typescript/modules-and-namespaces' },
-          ]
-        },
-        {
-          text: 'Phase 3: Advanced',
-          collapsed: false,
-          items: [
-            { text: 'Advanced Type Features', link: '/typescript/advanced-type-features' },
-            { text: 'Utility Types', link: '/typescript/utility-types' },
-          ]
-        },
-        {
-          text: 'Expert Level',
+          text: 'Part 2: Type দিয়ে ভাবা',
           collapsed: true,
           items: [
-            { text: 'Coming Soon...', link: '#' },
+            { text: '৯. Union ও Literal: "এটি অথবা ওটি"', link: '/typescript/unions' },
+            { text: '১০. Narrowing: প্রশ্ন করে নিশ্চিত হওয়া', link: '/typescript/narrowing' },
+            { text: '১১. Tag দেওয়া Union: অসম্ভব অবস্থা অসম্ভব', link: '/typescript/discriminated-unions' },
+            { text: '১২. null ও undefined: শত কোটি টাকার ভুল', link: '/typescript/null-safety' },
+            { text: '১৩. any, unknown ও never', link: '/typescript/any-unknown-never' },
+            { text: '১৪. type, interface ও জোড়া লাগানো', link: '/typescript/type-vs-interface' },
+            { text: '১৫. Enum, আর তার ভালো বিকল্প', link: '/typescript/enums' },
+            { text: '১৬. as, satisfies ও !: কখন TypeScript-কে থামাবেন', link: '/typescript/assertions' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-2-review' },
           ]
-        }
+        },
+        {
+          text: 'Part 3: Function, Class ও Module',
+          collapsed: true,
+          items: [
+            { text: '১৭. Function আরও গভীরে: overload, callback, this', link: '/typescript/functions-advanced' },
+            { text: '১৮. Class: নকশা ও তালা', link: '/typescript/classes' },
+            { text: '১৯. Class জোড়া: implements, extends, abstract', link: '/typescript/oop' },
+            { text: '২০. Module: ফাইল ভাগ, import ও export', link: '/typescript/modules-and-namespaces' },
+            { text: '২১. Promise ও async: অপেক্ষার type', link: '/typescript/async' },
+            { text: '২২. ভুল সামলানো: throw, না ফেরত?', link: '/typescript/error-handling' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-3-review' },
+          ]
+        },
+        {
+          text: 'Part 4: Generics',
+          collapsed: true,
+          items: [
+            { text: '২৩. Generics: খালি ঘরওয়ালা নকশা', link: '/typescript/generics' },
+            { text: '২৪. Generic-এ শর্ত: extends ও keyof', link: '/typescript/generic-constraints' },
+            { text: '২৫. Map, Set, Iterator ও Generic Class', link: '/typescript/collections' },
+            { text: '২৬. Utility Type: তৈরি হাতিয়ারের বাক্স', link: '/typescript/utility-types' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-4-review' },
+          ]
+        },
+        {
+          text: 'Part 5: Type থেকে Type',
+          collapsed: true,
+          items: [
+            { text: '২৭. keyof, typeof ও Indexed Access: তিন চাবি', link: '/typescript/keyof-typeof' },
+            { text: '২৮. Mapped Type: ঘরে ঘরে বদল', link: '/typescript/mapped-types' },
+            { text: '২৯. Conditional Type ও infer: type-এর if', link: '/typescript/conditional-types' },
+            { text: '৩০. Template Literal Type: লেখারও ছাঁচ', link: '/typescript/template-literal-types' },
+            { text: '৩১. পেশাদারদের ছাঁদ: Brand, Builder, Event', link: '/typescript/advanced-patterns' },
+            { text: '৩২. কোনটি কোথায় বসে: Compatibility ও Variance', link: '/typescript/compatibility' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-5-review' },
+          ]
+        },
+        {
+          text: 'Part 6: Tooling',
+          collapsed: true,
+          items: [
+            { text: '৩৩. tsconfig: কোন Setting কী করে', link: '/typescript/tsconfig' },
+            { text: '৩৪. JavaScript থেকে TypeScript: চলন্ত গাড়ির চাকা বদল', link: '/typescript/js-to-ts' },
+            { text: '৩৫. .d.ts ফাইল: কোড ছাড়া শুধু পরিচয়', link: '/typescript/declaration-files' },
+            { text: '৩৬. Test: কোড আর Type দুটিরই', link: '/typescript/testing' },
+            { text: '৩৭. Lint, Format, Build ও CI', link: '/typescript/tooling' },
+            { text: '৩৮. Decorator: মাথার ওপর @', link: '/typescript/decorators' },
+            { text: '৩৯. বড় Project: Compiler-কে দ্রুত রাখা', link: '/typescript/performance' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-6-review' },
+          ]
+        },
+        {
+          text: 'Part 7: বাস্তব দুনিয়ায়',
+          collapsed: true,
+          items: [
+            { text: '৪০. চলার সময়ের পাহারা: Zod', link: '/typescript/runtime-validation' },
+            { text: '৪১. Browser ও DOM: পর্দার জিনিসের type', link: '/typescript/dom' },
+            { text: '৪২. React-এ TypeScript: Props, State ও Hook', link: '/typescript/react' },
+            { text: '৪৩. Node ও Express: Server-এ TypeScript', link: '/typescript/node-backend' },
+            { text: '৪৪. এক Type, দুই প্রান্ত: Frontend ও Backend', link: '/typescript/fullstack-types' },
+            { text: '🛠 Project ও Revision', link: '/typescript/part-7-review' },
+          ]
+        },
+        {
+          text: 'Part 8: Project ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৪৫. Project ১: Terminal-এ কাজের তালিকা', link: '/typescript/project-todo' },
+            { text: '৪৬. Project ২: দোকানের Order API', link: '/typescript/project-api' },
+            { text: '৪৭. Project ৩: নিজের ছোট Type-নিরাপদ ORM', link: '/typescript/project-query-builder' },
+            { text: '৪৮. Interview: যা সত্যিই জিজ্ঞেস করে', link: '/typescript/interview' },
+          ]
+        },
       ],
       '/networking/': [
         {

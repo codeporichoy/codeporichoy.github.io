@@ -1,287 +1,184 @@
-# Getting Started (শুরু করা)
+# ১. TypeScript কী, আর কেন
 
-## ১. TypeScript কী এবং কেন ব্যবহার করবেন?
+> **এই অধ্যায় শেষে পারবেন:** TypeScript কোন সমস্যার সমাধান তা এক মিনিটে বোঝাতে, আর প্রথম ভুলটি program চালানোর **আগেই** ধরতে।
+>
+> **আগে জানা দরকার:** একটু JavaScript ([পরের অধ্যায়ে](./beginner) ঝালিয়ে নেব)
 
-TypeScript হলো Microsoft কর্তৃক তৈরি জাভাস্ক্রিপ্টের একটি **Superset**। অর্থাৎ এটি জাভাস্ক্রিপ্টের সব ফিচার সাপোর্ট করে এবং সংসদে অতিরিক্ত কিছু শক্তিশালী ফিচার (যেমন: **Static Typing**, **Interfaces**, **Generics**) যোগ করে।
+## গল্প দিয়ে শুরু
 
-**কেন TypeScript ব্যবহার করবেন?**
+রিনার চায়ের দোকানের app। একজন customer নিল চা (১৫ টাকা) আর বিস্কুট (১০ টাকা)। Bill এলো **১৫১০** টাকা! চায়ের দামটি এসেছিল সংখ্যা নয়, লেখা (`"15"`) হয়ে। JavaScript একটি কথাও বলেনি। ভুলটি ধরল customer, দুপুরের ভিড়ের মধ্যে।
 
-| সুবিধা                          | ব্যাখ্যা                                         |
-| ------------------------------- | ------------------------------------------------ |
-| **কম্পাইল-টাইম এরর ধরা**        | কোড রান করার আগেই ভুল ধরা পড়ে                   |
-| **IntelliSense / Autocomplete** | এডিটরে স্মার্ট সাজেশন পাওয়া যায়                |
-| **কোড মেইনটেনেবিলিটি**          | বড় প্রোজেক্টে কোড বোঝা ও মেইনটেইন করা সহজ       |
-| **টিম কোলাবরেশন**               | টাইপ থাকায় অন্যদের কোড সহজে বোঝা যায়           |
-| **রিফ্যাক্টরিং**                | কোড পরিবর্তন করলে সম্পর্কিত এরর সাথে সাথে দেখায় |
+TypeScript থাকলে ভুলটি ধরা পড়ত **লেখার সময়ই**, লাল দাগে।
 
-```javascript
-// JavaScript - এই ভুল রান করার আগে ধরা পড়বে না
-function add(a, b) {
-  return a + b;
-}
-console.log(add("5", 3)); // "53" 😱 (string concatenation হয়ে গেছে!)
+## সহজ করে ভাবুন: চেকলিস্ট হাতে বন্ধু
+
+বিমান ওড়ার আগে একজন চেকলিস্ট মেলায়: তেল আছে? দরজা বন্ধ? সে বিমান চালায় না, উড়লে সাথেও যায় না। শুধু আগে বলে দেয়, "এভাবে উড়লে বিপদ।"
+
+- **JavaScript** হলো বিমান, যা সত্যিই চলে।
+- **TypeScript** হলো JavaScript + চেকলিস্ট (type)।
+- চলার আগে type-গুলো মুছে যায়, থাকে সাধারণ JavaScript।
+
+```mermaid
+graph LR
+    A["main.ts"] --> B{"tsc: type মেলে?"}
+    B -- "না" --> C["লাল দাগ, কোন লাইনে"]
+    B -- "হ্যাঁ" --> D["type মুছে JavaScript"]
+    D --> E["Node.js বা browser"]
 ```
 
-```typescript
-// TypeScript - এই ভুল এডিটরেই দেখাবে ✅
-function add(a: number, b: number): number {
-  return a + b;
+## কোডে দেখি
+
+### ১. সমস্যাটি, JavaScript-এ
+
+```js
+function bill(tea, biscuit) {
+  return tea + biscuit;
 }
-console.log(add("5", 3)); // ❌ Error: Argument of type 'string' is not assignable to parameter of type 'number'
+console.log(bill(15, 10));
+console.log(bill("15", 10));
 ```
 
-::: info TypeScript কোথায় ব্যবহার হয়?
-বিশ্বের বড় বড় কোম্পানি TypeScript ব্যবহার করে: **Google** (Angular), **Meta** (React types), **Microsoft** (VS Code), **Slack**, **Airbnb**, **Shopify** এবং আরও অনেকে।
+```text [আউটপুট]
+25
+1510
+```
+
+দ্বিতীয়টি ভুল, অথচ কোনো error নেই। `"15"` লেখা, তাই `+` যোগ করেনি, **জোড়া লাগিয়েছে**।
+
+### ২. একই কোড, TypeScript-এ
+
+```ts
+function bill(tea: number, biscuit: number) {
+  return tea + biscuit;
+}
+bill(15, 10);
+bill("15", 10);
+```
+
+```text [tsc]
+main.ts(5,6): error TS2345: Argument of type 'string' is not assignable to parameter of type 'number'.
+```
+
+`: number` মানে "এখানে শুধু সংখ্যা"। দ্বিতীয় ডাকটি চালানোর আগেই ধরা পড়ল। লেখাটি পড়ুন:
+
+| অংশ | মানে |
+| --- | --- |
+| `main.ts(5,6)` | কোন ফাইল, লাইন ৫, ঘর ৬ |
+| `error TS2345` | ভুলের নম্বর, খোঁজা যায় |
+| বাকিটা | `string` দিয়েছেন, লাগবে `number` |
+
+### ৩. সবখানে type লিখতে হয় না
+
+TypeScript নিজেই অনেক কিছু বুঝে নেয়। এই বইয়ে `^?` চিহ্নটি দেখায় উপরের নামটির type কী:
+
+```ts
+const shop = "Rina Tea";
+//    ^? "Rina Tea"
+const cups = [2, 3, 1];
+//    ^? number[]
+const total = cups.reduce((sum, n) => sum + n, 0);
+//    ^? number
+console.log(`${shop}: ${total} cups`);
+```
+
+```text [আউটপুট]
+Rina Tea: 6 cups
+```
+
+আপনার editor-এ নামের উপর mouse রাখলে একই জিনিস দেখবেন।
+
+### ৪. TypeScript যা করে না
+
+চলার সময় সে আর নেই। বাইরে থেকে আসা ডেটা সে পরীক্ষা করে না:
+
+```ts
+const answer: { price: number } = JSON.parse('{"price": "fifteen"}');
+console.log(answer.price);
+console.log(typeof answer.price);
+```
+
+```text [আউটপুট]
+fifteen
+string
+```
+
+`JSON.parse`-এর ফলকে TypeScript বিশ্বাস করে নেয়। এর সমাধান [অধ্যায় ৪০-এ](./runtime-validation)।
+
+## বলুন তো, আউটপুট কী?
+
+```ts
+const age: number = "30";
+console.log(age + 1);
+```
+
+::: details উত্তর দেখুন
+```text [tsc]
+main.ts(1,7): error TS2322: Type 'string' is not assignable to type 'number'.
+```
+
+```text [আউটপুট]
+301
+```
+
+`tsc` লাল দাগ দিল, তবু program **চলল**! Type-এর ভুল কোড থামায় না, শুধু জানায়। Node type মুছে চালিয়ে দেয়। তাই team-এ নিয়ম: `tsc`-তে ভুল থাকলে code জমা নয়।
 :::
 
----
+## সাধারণ ভুল
 
-## ২. TypeScript vs JavaScript
+**১. "TypeScript নতুন একটি ভাষা, JavaScript লাগবে না।"** উল্টো: সব JavaScript-ই TypeScript-এ চলে। JavaScript না জানলে এগোনো যায় না।
 
-TypeScript এবং JavaScript এর মধ্যে মূল পার্থক্যগুলো নিচে দেখানো হলো:
+**২. সবকিছুতে type লেখা।** `const shop: string = "Rina Tea"`-তে `: string` বাড়তি, TypeScript জানে। Function-এর parameter-এ লিখুন, বাকিটা দরকারে।
 
-| বৈশিষ্ট্য          | JavaScript           | TypeScript                      |
-| ------------------ | -------------------- | ------------------------------- |
-| **টাইপিং**         | ডাইনামিক (Dynamic)   | স্ট্যাটিক (Static)              |
-| **এরর ধরা**        | রানটাইমে (ব্রাউজারে) | কম্পাইল টাইমে (এডিটরে)          |
-| **কম্পাইলেশন**     | সরাসরি ব্রাউজারে চলে | প্রথমে JS-এ কম্পাইল হয়         |
-| **ফাইল এক্সটেনশন** | `.js`                | `.ts`                           |
-| **লার্নিং কার্ভ**  | সহজ                  | কিছুটা বেশি (JS জানা থাকলে সহজ) |
-| **ইন্টারফেস**      | নেই                  | আছে                             |
-| **Generics**       | নেই                  | আছে                             |
+**৩. "TypeScript থাকলে test লাগে না।"** Type বলে "সংখ্যা এসেছে", "সঠিক সংখ্যা এসেছে" বলে না।
 
-```javascript
-// ---- JavaScript ----
-// কোনো টাইপ বলে দিতে হয় না, কিন্তু ভুলও ধরা পড়ে না
-let userName = "Ripon";
-userName = 42; // ✅ কোনো এরর নেই (কিন্তু এটি বাগ হতে পারে!)
-let items = [1, "two", 3]; // ✅ মিক্সড টাইপ, কোনো এরর নেই
-```
+## পাঁচ লাইনে সারাংশ
 
-```typescript
-// ---- TypeScript ----
-// টাইপ বলে দিতে হয়, তাই ভুল সাথে সাথে ধরা পড়ে
-let userName: string = "Ripon";
-userName = 42; // ❌ Error: Type 'number' is not assignable to type 'string'
-let items: number[] = [1, 2, 3]; // ✅ শুধু নম্বর অ্যারে
-items.push("four"); // ❌ Error: Argument of type 'string' is not assignable
-```
+1. TypeScript = JavaScript + type।
+2. ভুল ধরে চালানোর আগে।
+3. চলার সময় type থাকে না।
+4. অনেক type সে নিজে বোঝে।
+5. বাইরের ডেটা আলাদা করে যাচাই।
 
-::: tip মনে রাখবেন
-TypeScript কোড সরাসরি ব্রাউজারে চলে না। এটি প্রথমে **JavaScript-এ compile** হয়, তারপর সেই JavaScript চলে। তাই TypeScript কে বলা হয় **"JavaScript with types"**।
+## নিজেকে যাচাই করুন
+
+**১. Browser কি TypeScript বোঝে?**
+
+::: details উত্তর
+না। আগে JavaScript-এ বদলাতে হয়। Node.js অবশ্য এখন `.ts` ফাইল সরাসরি চালায়, type মুছে।
 :::
 
----
+**২. TypeScript 7 শুনেছি আলাদা কিছু?**
 
-## ৩. Setting up TypeScript (এনভায়রনমেন্ট সেটআপ)
-
-### Step 1: Node.js ইনস্টল করা
-
-প্রথমে [Node.js](https://nodejs.org/) ইনস্টল করুন (LTS ভার্সন)। ইনস্টল হয়েছে কি না চেক করুন:
-
-```bash
-node --version    # যেমন: v20.11.0
-npm --version     # যেমন: 10.2.4
-```
-
-### Step 2: TypeScript ইনস্টল করা
-
-```bash
-# গ্লোবালি ইনস্টল (সব প্রোজেক্টে ব্যবহার করা যাবে)
-npm install -g typescript
-
-# ভার্সন চেক করা
-tsc --version     # যেমন: Version 5.3.3
-```
-
-### Step 3: `ts-node` ইনস্টল করা
-
-`ts-node` ব্যবহার করলে TypeScript ফাইল সরাসরি চালানো যায় (আলাদা করে compile করতে হয় না):
-
-```bash
-npm install -g ts-node
-
-# এখন সরাসরি TypeScript ফাইল চালানো যাবে
-ts-node app.ts
-```
-
-### Step 4: `tsconfig.json` তৈরি করা
-
-`tsconfig.json` হলো TypeScript প্রোজেক্টের **কনফিগারেশন ফাইল**। এটি TypeScript compiler-কে বলে দেয় কীভাবে কোড compile করতে হবে।
-
-```bash
-# tsconfig.json অটোমেটিক তৈরি করা
-tsc --init
-```
-
-এটি একটি `tsconfig.json` ফাইল তৈরি করবে। গুরুত্বপূর্ণ অপশনগুলো:
-
-```json
-{
-  "compilerOptions": {
-    "target": "ES2020", // কোন JavaScript ভার্সনে compile হবে
-    "module": "commonjs", // মডিউল সিস্টেম
-    "strict": true, // সবচেয়ে কঠোর টাইপ চেকিং
-    "outDir": "./dist", // compile হওয়া JS ফাইল কোথায় যাবে
-    "rootDir": "./src", // TypeScript ফাইল কোথায় আছে
-    "esModuleInterop": true, // ES Module import সাপোর্ট
-    "skipLibCheck": true, // লাইব্রেরির টাইপ চেক স্কিপ (দ্রুত compile)
-    "forceConsistentCasingInFileNames": true // ফাইল নামের কেস সংবেদনশীলতা
-  },
-  "include": ["src/**/*"], // কোন ফাইলগুলো compile করবে
-  "exclude": ["node_modules"] // কোনগুলো বাদ দেবে
-}
-```
-
-::: warning `strict: true` কেন রাখবেন?
-`strict: true` চালু রাখলে TypeScript সবচেয়ে কঠোরভাবে টাইপ চেক করবে। এটি শুরুতে কিছুটা কঠিন লাগতে পারে, কিন্তু এটি আপনাকে অনেক বাগ থেকে রক্ষা করবে। প্রফেশনাল প্রোজেক্টে সবসময় এটি `true` রাখা উচিত।
+::: details উত্তর
+ভাষা একই, compiler-টি নতুন করে Go-তে লেখা, তাই প্রায় ১০ গুণ দ্রুত। এই বই 7.1 দিয়ে মেলানো।
 :::
 
----
+**৩. ছোট script-এও লাগবে?**
 
-## ৪. Your First TypeScript Program (প্রথম TypeScript প্রোগ্রাম)
-
-চলুন একটি সম্পূর্ণ TypeScript প্রোজেক্ট তৈরি করি:
-
-### প্রোজেক্ট স্ট্রাকচার তৈরি করা:
-
-```bash
-mkdir my-first-ts-app
-cd my-first-ts-app
-npm init -y
-npm install typescript --save-dev
-npx tsc --init
-mkdir src
-```
-
-### `src/index.ts` ফাইল তৈরি করা:
-
-```typescript
-// ---- আপনার প্রথম TypeScript ফাইল! ----
-
-// ১. ভেরিয়েবল ডিক্লেয়ারেশন (টাইপ সহ)
-const appName: string = "আমার প্রথম TypeScript অ্যাপ";
-const version: number = 1.0;
-const isActive: boolean = true;
-
-console.log(`${appName} - v${version}`);
-console.log(`অ্যাক্টিভ: ${isActive}`);
-
-// ২. ইন্টারফেস দিয়ে অবজেক্টের গঠন তৈরি করা
-interface Student {
-  name: string;
-  age: number;
-  department: string;
-  cgpa?: number; // অপশনাল (থাকতেও পারে, নাও পারে)
-}
-
-// ৩. ফাংশন (প্যারামিটার এবং রিটার্ন টাইপ সহ)
-function greetStudent(student: Student): string {
-  let message = `স্বাগতম ${student.name}! তুমি ${student.department} ডিপার্টমেন্টের ছাত্র।`;
-  if (student.cgpa) {
-    message += ` তোমার CGPA: ${student.cgpa}`;
-  }
-  return message;
-}
-
-// ৪. ব্যবহার করা
-const myStudent: Student = {
-  name: "করিম",
-  age: 22,
-  department: "CSE",
-  cgpa: 3.75,
-};
-
-console.log(greetStudent(myStudent));
-// Output: স্বাগতম করিম! তুমি CSE ডিপার্টমেন্টের ছাত্র। তোমার CGPA: 3.75
-
-// ৫. অ্যারে (টাইপ সহ)
-const students: Student[] = [
-  { name: "রহিম", age: 21, department: "EEE" },
-  { name: "কমল", age: 23, department: "BBA", cgpa: 3.5 },
-];
-
-students.forEach((s) => {
-  console.log(greetStudent(s));
-});
-```
-
-### কম্পাইল এবং রান করা:
-
-```bash
-# TypeScript কে JavaScript-এ compile করা
-npx tsc
-
-# compile হওয়া JavaScript ফাইল চালানো
-node dist/index.js
-
-# --- অথবা ts-node দিয়ে সরাসরি চালানো ---
-npx ts-node src/index.ts
-```
-
-::: tip `npx tsc` কী করে?
-এটি `src/` ফোল্ডারের সব `.ts` ফাইলকে `.js`-এ compile করে `dist/` ফোল্ডারে রাখে (যদি `tsconfig.json`-এ `outDir` সেট করা থাকে)।
+::: details উত্তর
+বাধ্য নয়, তবে editor-এর সাজেশন আর ভুল ধরাটুকু ছোট কাজেও আরাম দেয়।
 :::
 
----
+## হাতে-কলমে
 
-## ৫. TypeScript Playground (টাইপস্ক্রিপ্ট প্লেগ্রাউন্ড)
+[TypeScript Playground](https://www.typescriptlang.org/play) খুলুন (কিছু install লাগে না)। `greet` নামে একটি function লিখুন যা নাম (`string`) নেয় ও `"Hello, Rina"` ফেরত দেয়। তারপর ইচ্ছা করে `greet(5)` লিখে লাল দাগ দেখুন।
 
-TypeScript Playground হলো একটি **অনলাইন এডিটর** যেখানে কোনো কিছু ইনস্টল না করেই সরাসরি ব্রাউজারে TypeScript কোড লিখে পরীক্ষা করা যায়।
-
-**লিংক:** [https://www.typescriptlang.org/play](https://www.typescriptlang.org/play)
-
-**Playground এ কী কী পাবেন?**
-
-| ফিচার                  | কাজ                                                         |
-| ---------------------- | ----------------------------------------------------------- |
-| **Live Editor**        | বাম পাশে TypeScript লিখুন, ডান পাশে JavaScript আউটপুট দেখুন |
-| **Errors Panel**       | নিচে এরর এবং ওয়ার্নিং দেখায়                               |
-| **TypeScript Version** | বিভিন্ন TS ভার্সনে পরীক্ষা করা যায়                         |
-| **Share Button**       | কোড শেয়ার করার লিংক তৈরি করা যায়                          |
-| **Examples**           | বিল্ট-ইন উদাহরণ দেখে শেখা যায়                              |
-
-**Playground এ এই কোড ট্রাই করুন:**
-
-```typescript
-// Playground এ পেস্ট করুন এবং দেখুন কী হয়!
-
-// ✅ সঠিক কোড
-let greeting: string = "হ্যালো, TypeScript! 🎉";
-console.log(greeting);
-
-// ❌ ভুল কোড - এডিটরে লাল রেখা দেখাবে
-// greeting = 123; // Error: Type 'number' is not assignable to type 'string'
-
-// ইন্টারফেস ট্রাই করুন
-interface Product {
-  name: string;
-  price: number;
-  inStock: boolean;
+::: details সমাধান
+```ts
+function greet(name: string) {
+  return `Hello, ${name}`;
 }
-
-const laptop: Product = {
-  name: "Dell XPS 15",
-  price: 150000,
-  inStock: true,
-};
-
-// টাইপ ভুল করলে Playground সাথে সাথে দেখাবে!
-// const phone: Product = { name: "iPhone", price: "expensive" }; // ❌ Error!
-
-console.log(`${laptop.name} - মূল্য: ${laptop.price} টাকা`);
+greet("Rina");
+greet(5);
 ```
 
-::: tip Playground ব্যবহারের সেরা পদ্ধতি
-
-1. নতুন কোনো TypeScript ফিচার শিখলে প্রথমে Playground-এ ট্রাই করুন।
-2. ডান পাশের **"JS" ট্যাবে** দেখুন TypeScript কীভাবে JavaScript-এ রূপান্তরিত হচ্ছে।
-3. **"Errors" ট্যাবে** দেখুন কোনো এরর আছে কি না।
-4. **Share** বাটন দিয়ে আপনার কোড অন্যদের সাথে শেয়ার করুন।
-   :::
-
----
-
-::: tip পরবর্তী ধাপ
-সেটআপ সম্পন্ন! এবার আমরা শিখবো **[Basic Types](./basic-types)** সম্পর্কে।
+```text [tsc]
+main.ts(5,7): error TS2345: Argument of type 'number' is not assignable to parameter of type 'string'.
+```
 :::
+
+## রিভিশন
+
+- TypeScript কখন ভুল ধরে?
+- চলার সময় type-এর কী হয়?
+- কোন ভুল সে ধরতে পারে না?
