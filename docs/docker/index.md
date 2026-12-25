@@ -1,75 +1,53 @@
-# Docker Complete Learning Guide:
+# Docker: গল্পে গল্পে শেখা 🐳
 
-### Beginner Projects:
-
-1. **Beginner:** [Static Website (Nginx)](./project-static-website.md)
-2. **Beginner:** [Node.js App](./project-nodejs-app.md)
-3. **Beginner:** [Python Flask App](./project-flask-app.md)
-4. **Beginner:** [WordPress (Compose)](./project-wordpress.md)
-5. **Beginner:** [Database Container](./project-database.md): PostgreSQL/MongoDB setup
-
-### Intermediate Projects:
-
-6. **[MERN Stack](./project-mern.md)**: MongoDB + Express + React + Node
-7. **[Microservices Demo](./project-microservices.md)**: Multiple interconnected services
-8. **[CI/CD Pipeline](./project-cicd.md)**: Automated build and deployment
-9. **[Reverse Proxy Setup](./project-reverse-proxy.md)**: Nginx + multiple backends
-10. **[Monitoring Stack](./project-monitoring-stack.md)**: Prometheus + Grafana + Alertmanager
-11. **[ELK Stack](./project-elk-stack.md)**: Elasticsearch + Logstash + Kibana
-12. **[Redis Cache](./project-redis.md)**: Application with Redis caching
-
-স্বাগতম! এটি একটি প্রফেশনাল এবং স্টেপ-বাই-স্টেপ **Docker & Containerization** লার্নিং গাইড। আধুনিক সফটওয়্যার ইঞ্জিনিয়ারিং এবং DevOps এর জগতে Docker শেখা এখন কোনো অপশন নয়, বরং একটি অপরিহার্য দক্ষতা।
+"আমার computer-এ তো চলে!" এই কথাটি আর কখনো বলতে হবে না। Docker আপনার app-কে তার সব দরকারি জিনিসসহ একটি বাক্সে ভরে, আর সেই বাক্স সবখানে একইভাবে চলে। এই বইয়ে শিখবেন গল্প, উপমা আর নিজের টার্মিনালে চালানো কমান্ড দিয়ে, প্রথম container থেকে production পর্যন্ত।
 
 ---
 
-## 🎯 কেন এই গাইডটি অনুসরণ করবেন?
+## 📖 আপনার অগ্রগতি
 
-- **Zero to Hero:** একদম বেসিক থেকে শুরু করে এডভান্সড অর্কেস্ট্রেশন পর্যন্ত।
-- **Deep Dive:** প্রতিটি টপিকের ভেতরের মেকানিজম নিয়ে বিস্তারিত আলোচনা।
-- **Practical Examples:** বাস্তব জীবনের প্রজেক্ট এবং সিনারিও ভিত্তিক লার্নিং।
-- **Bangla Explanations:** সহজ এবং সাবলীল বাংলা ভাষায় জটিল বিষয়ের ব্যাখ্যা।
+<BookProgress section="/docker/" />
+
+প্রতিটি অধ্যায়ের শেষে "অধ্যায়টি পড়া শেষ" বোতামে চাপ দিন। ১, ৭ ও ৩০ দিন পরে এখানেই রিভিশনের কথা মনে করিয়ে দেওয়া হবে। হিসাবটি শুধু আপনার এই ব্রাউজারে জমা থাকে।
+
+## 🗺️ সূচিপত্র
+
+৪৯টি অধ্যায়, ৯টি Part। প্রথম আটটি Part-এর শেষে একটি প্রজেক্ট ও মিশ্র প্রশ্ন, শেষ Part পুরোটাই প্রজেক্ট ও ইন্টারভিউ।
+
+| Part | কী শিখবেন | অধ্যায় |
+| --- | --- | --- |
+| [Part 1: Docker Basics](./intro) | প্রথম container, port, env, image, Docker Hub | ১–৯ |
+| [Part 2: Dockerfile ও Image](./dockerfile-basics) | নিজের image, cache, multi-stage, ছোট করা | ১০–১৬ |
+| [Part 3: Data ও Network](./volumes) | ডেটা বাঁচানো, container-দের কথা বলা | ১৭–২০ |
+| [Part 4: Docker Compose](./docker-compose-intro) | এক ফাইলে পুরো app, health check | ২১–২৫ |
+| [Part 5: Registry ও CI/CD](./tagging-strategy) | version, নিজের registry, নিজে নিজে deploy | ২৬–২৯ |
+| [Part 6: Security](./security-basics) | root নয়, secret, scan, rootless | ৩০–৩৩ |
+| [Part 7: Production](./resource-management) | সীমা, log, monitoring, backup, সমস্যা খোঁজা | ৩৪–৩৯ |
+| [Part 8: ভেতরের কথা ও Orchestration](./architecture) | হাতে container বানানো, Podman, Swarm, Kubernetes | ৪০–৪৪ |
+| [Part 9: Project ও Interview](./project-static-website) | চারটি প্রজেক্ট, ২২টি প্রশ্ন, cheat sheet | ৪৫–৪৯ |
+
+**কোথা থেকে শুরু করবেন?**
+
+- **একদম নতুন:** [অধ্যায় ১](./intro) থেকে ক্রমে, দিনে একটি করে। Part 1 থেকে 4 শেষ হলেই রোজকার কাজ চলে যায়।
+- **`docker run` পারেন, নিজের image পারেন না:** [Dockerfile](./dockerfile-basics) থেকে।
+- **Server-এ তুলবেন:** [Security](./security-basics), তারপর [Production](./production)।
+- **এখনই বিপদে:** [সমস্যা খোঁজা](./troubleshooting)।
+- **সামনে ইন্টারভিউ:** [প্রশ্ন ও উত্তর](./interview), আটকালে সেই অধ্যায়ে।
+
+## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
+
+গল্প → সহজ উপমা → টার্মিনালে দেখি → "বলুন তো" → সাধারণ ভুল → পাঁচ লাইনে সারাংশ → যাচাই → হাতে-কলমে → রিভিশন।
+
+**শুধু পড়বেন না, টাইপ করুন।** Container ভাঙলে ক্ষতি নেই, মুছে আবার শুরু।
+
+## 💻 কমান্ডগুলো চালানোর আগে
+
+- Docker না থাকলে আগে [Install](./installation)। Windows-এ **WSL-এর টার্মিনালে** চালান। macOS-এ `sed -i '...'`-এর জায়গায় `sed -i '' '...'`।
+- একটি অধ্যায়ের ব্লকগুলো **উপর থেকে ক্রমে** চালান, পরেরটি প্রায়ই আগেরটির container বা folder ব্যবহার করে। অধ্যায় শেষে সেই অধ্যায়ের container-গুলো মুছে ফেলুন, নইলে পরেরটিতে নাম বা port মিলে যেতে পারে।
+- আপনার ID, IP, সময় ও সাইজ আলাদা হবে। Image নামানো ও build-এর লম্বা progress এখানে বাদ দেওয়া।
+- `[চালাবেন না]` লেখা ব্লক শুধু দেখার জন্য: সেগুলোতে server, account বা নিজের তথ্য লাগে।
+- `prune` বা `down -v` দেওয়ার আগে দেখুন: আপনার **অন্য project-এর** জিনিসও মুছতে পারে।
 
 ---
 
-## 🗺️ Docker Roadmap Overview
-
-<div class="custom-block tip">
-  <p class="custom-block-title">কিভাবে শুরু করবেন?</p>
-  <p>বাম দিকের <b>Sidebar</b> ব্যবহার করে প্রতিটি লেভেল ক্রমানুসারে শেষ করুন। প্রতিটি লেভেল শেষ করার পর প্র্যাকটিস করা জরুরি।</p>
-</div>
-
-### 🟢 Level 1: Foundation (Beginner)
-
-এখানে আমরা কন্টেইনারাইজেশনের মূল ভিত্তি নিয়ে কাজ করবো।
-
-- **Highlights:** [Container Fundamentals](/docker/basics), [Docker Introduction](/docker/intro), [Docker Architecture](/docker/architecture), [Installation](/docker/installation), [CLI Basics](/docker/cli-basics), [Docker Images](/docker/images), [Image Commands](/docker/image-commands), [Running Containers](/docker/containers), [Container Lifecycle](/docker/lifecycle), [Container Management](/docker/container-management), [Container Interaction](/docker/interaction), [Port Mapping](/docker/ports), [Environment Variables](/docker/env-vars), [Docker Hub](/docker/hub).
-
-### 🟡 Level 2: Intermediate
-
-এই লেভেলে আমরা কাস্টম ইমেজ তৈরি এবং মাল্টি-কন্টেইনার অ্যাপ নিয়ে কাজ করবো।
-
-- **Highlights:** [Dockerfile Basics](/docker/dockerfile-basics), [Dockerfile Instructions - Part 1](/docker/dockerfile-instructions-p1), [Dockerfile Instructions - Part 2](/docker/dockerfile-instructions-p2), [Building Docker Images](/docker/build-images), [Multi-stage Builds](/docker/multi-stage-builds), [Docker Volumes](/docker/volumes), [Volume Commands](/docker/volume-commands), [Bind Mounts](/docker/bind-mounts), [Docker Networks](/docker/networking), [Network Commands](/docker/network-commands), [Container Networking](/docker/container-networking), [Docker Compose Intro](/docker/docker-compose-intro), [Compose File Structure](/docker/docker-compose-structure), [Compose Commands](/docker/docker-compose-commands), [Compose Services](/docker/docker-compose-services), [Compose Networks & Volumes](/docker/docker-compose-networks-volumes), [Compose Advanced](/docker/docker-compose-advanced).
-
-### 🔴 Level 3: Advanced
-
-প্রোডাকশন লেভেল অপ্টিমাইজেশন এবং সিকিউরিটি নিয়ে গভীর আলোচনা।
-
-- **Highlights:** [Container Logs](/docker/container-logs), [Resource Management](/docker/resource-management), [Dockerfile Best Practices](/docker/dockerfile-best-practices), [.dockerignore File](/docker/dockerignore), [Image Optimization](/docker/image-optimization), [Alpine Linux Images](/docker/alpine), [Distroless Images](/docker/distroless), [Security Basics](/docker/security-basics), [USER Instruction](/docker/user-instruction), [Security Scanning](/docker/security-scanning), [Docker Secrets](/docker/secrets), [Health Checks](/docker/healthchecks), [Docker Registry](/docker/registry), [Harbor Registry](/docker/harbor), [Image Tagging Strategy](/docker/tagging-strategy), [Docker Context](/docker/context), [Docker BuildKit](/docker/buildkit), [Cache Optimization](/docker/cache-optimization), [Docker Plugins](/docker/plugins), [Docker APIs](/docker/apis), [Container Monitoring](/docker/project-monitoring-stack).
-
-### 🟣 Level 4: Expert (Orchestration & Beyond)
-
-স্কেল্যাবল আর্কিটেকচার এবং ক্লাস্টার ম্যানেজমেন্ট।
-
-- **Highlights:** [Orchestration Intro](/docker/orchestration-intro), [Swarm Basics](/docker/swarm-basics), [Swarm Setup](/docker/swarm-setup), [Swarm Services](/docker/swarm-services), [Service Deployment](/docker/swarm-deployment), [Swarm Networks](/docker/swarm-networks), [Swarm Volumes](/docker/swarm-volumes), [Stack Deployment](/docker/swarm-stack), [Updates & Rollbacks](/docker/swarm-updates), [Secrets](/docker/swarm-secrets), [Configs](/docker/swarm-configs), [Constraints](/docker/swarm-constraints), [Docker vs K8s](/docker/docker-vs-k8s), [Desktop K8s](/docker/docker-desktop-k8s), [Compose to K8s](/docker/compose-to-k8s), [CI/CD Integration](/docker/cicd), [Production Best Practices](/docker/production), [Performance Tuning](/docker/performance), [Troubleshooting](/docker/troubleshooting), [Debugging Tools](/docker/debugging-tools), [Multi-Arch Images](/docker/multi-arch), [Content Trust](/docker/content-trust), [Rootless Docker](/docker/rootless), [Docker on Windows](/docker/windows), [Docker on macOS](/docker/macos), [Docker Alternatives](/docker/alternatives), [Container Standards](/docker/container-standards), [Advanced Networking](/docker/advanced-networking).
-
----
-
-## 🚀 আপনার যাত্রা শুরু হোক এখান থেকে
-
-আপনি যদি একদম নতুন হয়ে থাকেন, তবে সরাসরি **Level 1** থেকে শুরু করার পরামর্শ থাকবে।
-
-::: info মনে রাখবেন
-Docker একদিনে শেখার বিষয় নয়। এটি একটি প্র্যাকটিক্যাল টুল। যত বেশি কমান্ড চালাবেন, তত বেশি শিখবেন।
-:::
-
-> [!IMPORTANT] > **প্রথম ধাপ:** শুরু করুন [Containerization Fundamentals](/docker/basics) দিয়ে।
+**প্রস্তুত?** [অধ্যায় ১](./intro) দিয়ে শুরু করুন।

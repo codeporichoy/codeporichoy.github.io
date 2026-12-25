@@ -9,7 +9,8 @@
     "docs:preview": "vitepress preview docs",
     "docs:check": "node scripts/check-links.mjs",
     "docs:check-python": "python3 scripts/check_python.py",
-    "docs:check-git": "python3 scripts/check_git.py"
+    "docs:check-git": "python3 scripts/check_git.py",
+    "docs:check-docker": "python3 scripts/check_docker.py"
   },
   "keywords": [],
   "author": "",

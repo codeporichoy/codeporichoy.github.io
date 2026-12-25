@@ -1,94 +1,220 @@
-# Docker Volumes & Persistence: ডেটা স্থায়ী করার উপায় 💾
+# ১৭. Volume: ডেটা যেন না হারায়
 
-ডকার কন্টেইনার ডিফল্টভাবে "Ephemeral" বা অস্থায়ী। অর্থাৎ, কোনো কন্টেইনার ডিলিট করে দিলে তার ভেতরের সব ডেটাও মুছে যায়। কিন্তু ডাটাবেস বা ইউজার ফাইলের মতো গুরুত্বপূর্ণ ডেটা আমাদের স্থায়ীভাবে সেভ রাখা প্রয়োজন। এর জন্যই ডকার **Volumes** এবং **Bind Mounts** ব্যবহার করা হয়।
+> **এই অধ্যায় শেষে পারবেন:** Container মুছলেও ডেটা টিকিয়ে রাখতে, backup নিতে ও ফেরাতে।
+>
+> **আগে জানা দরকার:** [জীবনচক্র](./lifecycle), [Env](./env-vars)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Volume কি এবং কেন প্রয়োজন?
+রিনা `docker rm -f db` দিয়ে database-এর container মুছে নতুন version চালাল। App খুলে দেখে ৬ মাসের order-এর তালিকা **খালি**। Container ছিল হোটেলের ঘর, আর সে সেখানেই গয়না রেখে চাবি জমা দিয়ে এসেছে।
 
-**Volume** হলো ডকার কন্টেইনারের বাইরের একটি স্টোরেজ যা হোস্ট মেশিনের ডকার ম্যানেজড ডিরেক্টরিতে থাকে।
+## সহজ করে ভাবুন: হোটেলের ঘর আর ব্যাংকের লকার
 
-- **কেন প্রয়োজন:** কন্টেইনার স্টপ বা ডিলিট হয়ে গেলেও ডেটা হারায় না। একাধিক কন্টেইনারের মধ্যে ডেটা শেয়ার করা যায়।
+Container হোটেলের ঘর: ছেড়ে দিলে ঝেড়ে-মুছে পরের অতিথির জন্য তৈরি। **Volume** হলো আপনার নামে রাখা লকার। ঘর বদলান, হোটেল বদলান, লকার থাকে। চাবি একটি নাম: `shop-data`।
 
----
+| | কোথায় থাকে | কার হাতে | কখন |
+| --- | --- | --- | --- |
+| **Volume** | Docker-এর নিজের জায়গায় | Docker | database, upload |
+| [Bind mount](./bind-mounts) | আপনার বাছা folder | আপনি | কোড লেখার সময় |
+| tmpfs | শুধু memory | কেউ না, থামলেই শেষ | সাময়িক গোপন কিছু |
 
-## ২. ভলিউমের প্রকারভেদ (Volume Types)
+## টার্মিনালে দেখি
 
-ডকারে প্রধানত তিন ধরনের ভলিউম রয়েছে:
-
-### ক) Named Volumes (সবচেয়ে জনপ্রিয়)
-
-ডকার নিজেই এই ভলিউম ম্যানেজ করে। আপনি শুধু একটি নাম দেন (যেমন: `db_data`)। এটি প্রোডাকশন এনভায়রনমেন্টের জন্য সেরা।
-
-- **লোকেশন:** `/var/lib/docker/volumes/` (Linux-এ)।
-
-### খ) Anonymous Volumes
-
-এগুলোর কোনো নির্দিষ্ট নাম থাকে না। কন্টেইনার ডিলিট হলে এগুলো সাধারণত হারিয়ে যায় (যদি না যত্ন করে রাখা হয়)। টেম্পোরারি স্টোরেজের জন্য ব্যবহৃত হয়।
-
-### গ) Bind Mounts
-
-হোস্ট মেশিনের যেকোনো ফোল্ডার বা ফাইল কন্টেইনারের সাথে সরাসরি কানেক্ট করা হয়। ডেভেলপমেন্টের সময় এটি সবচেয়ে বেশি ব্যবহৃত হয় (হট রিলোডিং-এর জন্য)।
-
-- **লোকেশন:** হোস্ট মেশিনের যেকোনো জায়গা (যেমন: `C:\my-project` বা `/home/user/app`).
-
-### ঘ) tmpfs Mounts (শুধুমাত্র Linux-এ)
-
-এটি ডেটা হোস্ট বা কন্টেইনারের ডিস্কে সেভ না করে সরাসরি হোস্ট মেশিনের **RAM** বা মেমোরিতে সেভ করে। কন্টেইনার স্টপ হলে এই ডেটা হারায়। এটি পাসওয়ার্ড বা সেনসিটিভ ডেটা সাময়িকভাবে রাখার জন্য খুব দ্রুত কাজ করে।
-
----
-
-## ৩. Volume Drivers
-
-ডিফল্টভাবে ডকার `local` ড্রাইভার ব্যবহার করে। তবে বড় প্রজেক্টে ডেটা ক্লাউড বা রিমোট স্টোরেজে রাখার জন্য বিভিন্ন ড্রাইভার ব্যবহার করা যায়:
-
-- **Cloud Drivers:** AWS EBS, Azure File Storage, GCE Persistent Disk.
-- **Network Drivers:** NFS, Samba/CIFS.
-- **SSHFS:** SSH-এর মাধ্যমে অন্য সার্ভারের স্টোরেজ ব্যবহার করা।
-
----
-
-## ৪. গুরুত্বপূর্ণ ভলিউম কমান্ড (CLI)
-
-| কাজ            | কমান্ড                         |
-| :------------- | :----------------------------- |
-| Create Volume  | `docker volume create my_vol`  |
-| List Volumes   | `docker volume ls`             |
-| Inspect Volume | `docker volume inspect my_vol` |
-| Remove Volume  | `docker volume rm my_vol`      |
-| Remove Unused  | `docker volume prune`          |
-
----
-
-## ৪. প্র্যাকটিক্যাল ব্যবহার উদাহরণ
-
-### Named Volume ব্যবহার করে কন্টেইনার চালানো:
+### ১. লকার খোলা
 
 ```bash
-docker run -d --name mydb -v my_data:/var/lib/mysql mysql:latest
+docker volume create notes
+docker run --rm -v notes:/data alpine:3.24 sh -c 'echo "remember the milk" > /data/todo.txt'
+docker run --rm -v notes:/data alpine:3.24 cat /data/todo.txt
+docker volume ls
 ```
 
-এখানে `my_data` হলো একটি Named Volume।
+```text [আউটপুট]
+notes
+remember the milk
+DRIVER    VOLUME NAME
+local     notes
+```
 
-### Bind Mount ব্যবহার করে ডেভেলপমেন্ট চালু করা:
+দুটি **আলাদা** container, লকার এক। `-v নাম:ভেতরের-folder`। আগে `create` না করলেও চলে, `-v` নিজেই বানায়।
+
+### ২. Database, এবার নিরাপদে
 
 ```bash
-docker run -d --name myapp -v $(pwd):/app node:alpine
+start_db() {
+  docker run -d --name db -e POSTGRES_PASSWORD=demo -v shop-data:/var/lib/postgresql postgres:18-alpine > /dev/null
+  until docker exec db pg_isready -q -h localhost -U postgres; do sleep 1; done
+}
+start_db
+docker exec db psql -U postgres -qc "create table orders (item text); insert into orders values ('tea'), ('samosa')"
+docker rm -f db > /dev/null
+start_db
+docker exec db psql -U postgres -Atc "select * from orders"
 ```
 
-এখানে বর্তমান ফোল্ডার (`$(pwd)`) সরাসরি কন্টেইনারের `/app` ফোল্ডারে মাউন্ট করা হয়েছে।
+```text [আউটপুট]
+tea
+samosa
+```
 
----
+::: warning Postgres 18 থেকে folder বদলেছে
+এখন `/var/lib/postgresql`। আগের version-এ (১৭ পর্যন্ত) `/var/lib/postgresql/data`। ভুল জায়গায় দিলে নতুন version চালুই হয় না, বা ডেটা লকারের বাইরে পড়ে। প্রতিটি image-এর Docker Hub পাতায় ঠিক folder-টি লেখা থাকে।
+:::
 
-## ৫. Bind Mount vs Named Volume
+### ৩. নামহীন volume
 
-| ফিচার            | Named Volume      | Bind Mount                     |
-| :--------------- | :---------------- | :----------------------------- |
-| **ম্যানেজমেন্ট** | ডকার ম্যানেজ করে  | ইউজার নিজে ম্যানেজ করে         |
-| **পোর্টেবিলিটি** | অনেক বেশি         | হোস্টের পাথ-এর ওপর ডিপেন্ডেন্ট |
-| **ব্যবহার**      | প্রোডাকশন/ডাটাবেস | লোকাল ডেভেলপমেন্ট              |
+অনেক image নিজে একটি volume বানায়, নাম না দিলে লম্বা hash হয় নাম:
 
----
+```bash
+docker run -d --name forgotten -e POSTGRES_PASSWORD=demo postgres:18-alpine > /dev/null
+docker inspect -f '{{range .Mounts}}{{.Type}} {{len .Name}} letters -> {{.Destination}}{{end}}' forgotten
+docker rm -f forgotten > /dev/null
+docker volume ls -qf dangling=true | grep -cE '^[0-9a-f]{64}$'
+```
 
-> [!IMPORTANT]
-> প্রোডাকশন ডাটাবেজের জন্য সবসময় **Named Volumes** ব্যবহার করুন। আর কোড পরিবর্তনের সাথে সাথে কন্টেইনার রিফ্রেশ করার জন্য **Bind Mounts** ব্যবহার করুন।
+```text [আউটপুট]
+volume 64 letters -> /var/lib/postgresql
+1
+```
+
+Container গেছে, volume পড়ে আছে, কেউ জানে না ভেতরে কী। তাই সবসময় **নিজে নাম দিন**, আর মোছার সময় `docker rm -v`।
+
+### ৪. Backup ও ফেরানো
+
+Volume সরাসরি কপি হয় না, একটি সাহায্যকারী container দুটি দিকই ধরে:
+
+```bash
+docker run --rm -v notes:/from:ro -v "$PWD":/to alpine:3.24 tar czf /to/notes.tar.gz -C /from .
+tar tzf notes.tar.gz | sort
+
+docker volume rm notes
+docker run --rm -v notes:/to -v "$PWD":/from:ro alpine:3.24 tar xzf /from/notes.tar.gz -C /to
+docker run --rm -v notes:/data alpine:3.24 cat /data/todo.txt
+```
+
+```text [আউটপুট]
+./
+./todo.txt
+notes
+remember the milk
+```
+
+**চলন্ত database এভাবে নয়**, লেখার মাঝখানে কপি হলে ভাঙা ফাইল পাবেন। তার নিজের হাতিয়ার নিন:
+
+```bash
+docker exec db pg_dump -U postgres postgres > shop.sql
+grep -c "samosa" shop.sql
+docker exec db createdb -U postgres copy
+docker exec -i db psql -U postgres -q copy < shop.sql > /dev/null
+docker exec db psql -U postgres -Atc "select count(*) from orders" copy
+```
+
+```text [আউটপুট]
+1
+2
+```
+
+### ৫. দেখা ও মোছা
+
+```bash
+docker volume inspect -f '{{.Mountpoint}}' notes
+docker volume rm shop-data 2>&1 | grep -o "volume is in use"
+docker rm -f db > /dev/null && docker volume rm shop-data
+docker volume prune -f | tail -1 | cut -d: -f1
+docker volume ls -q
+```
+
+```text [আউটপুট]
+/var/lib/docker/volumes/notes/_data
+volume is in use
+shop-data
+Total reclaimed space
+notes
+```
+
+ব্যবহারে থাকলে মুছতে দেয় না। `volume prune` শুধু **নামহীন** অব্যবহৃতগুলো মোছে, নাম দেওয়া `notes` রয়ে গেল। `-a` দিলে নামওয়ালাও যায়, সাবধান।
+
+### ৬. লম্বা রূপ: `--mount`
+
+```bash
+docker run --rm --mount type=volume,src=notes,dst=/data,readonly alpine:3.24 sh -c 'touch /data/x' 2>&1
+```
+
+```text [আউটপুট]
+touch: /data/x: Read-only file system
+```
+
+`-v notes:/data:ro`-র মতোই, তবে প্রতিটি অংশের নাম আছে, পড়তে সহজ।
+
+## বলুন তো, নতুন volume-এ কী আছে?
+
+```bash
+docker run --rm -v web-files:/usr/share/nginx/html nginx:1.30-alpine true
+docker run --rm -v web-files:/x alpine:3.24 ls /x
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+50x.html
+index.html
+```
+
+খালি নয়! **খালি volume** image-এর এমন folder-এ বসলে, যেখানে আগে থেকে ফাইল আছে, Docker সেগুলো volume-এ কপি করে দেয়। Bind mount-এ কিন্তু উল্টো: folder-এর জিনিস **ঢাকা পড়ে যায়**।
+:::
+
+## সাধারণ ভুল
+
+**১. Database-এ volume না দেওয়া।** পরের `rm`-এ সব শেষ। প্রথম দিনেই `-v নাম:...`।
+
+**২. `docker compose down -v` অভ্যাসে।** `-v` মানে volume-ও মোছো। শুধু `down` দিন।
+
+**৩. এক volume দুই database container-এ একসাথে।** ডেটা নষ্ট হয়। এক volume, এক database।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Container হোটেলের ঘর, volume লকার।
+2. `-v নাম:/folder`, নাম সবসময় দিন।
+3. Backup: সাহায্যকারী container + `tar`।
+4. Database-এ `pg_dump`-এর মতো নিজস্ব হাতিয়ার।
+5. `prune` নামহীন মোছে, `-a` সব।
+
+## নিজেকে যাচাই করুন
+
+**১. Volume কি অন্য computer-এ নেওয়া যায়?**
+
+::: details উত্তর
+সরাসরি নয়। `tar` বা dump নিয়ে সেখানে নতুন volume-এ খুলুন।
+:::
+
+**২. Backup কি একই server-এ রাখা যথেষ্ট?**
+
+::: details উত্তর
+না, server গেলে দুটোই যায়। অন্য জায়গায় কপি রাখুন, আর মাসে একবার **ফেরানোর মহড়া** দিন।
+:::
+
+## হাতে-কলমে
+
+Redis-এ একটি মান রাখুন, container মুছুন, নতুন container-এ মানটি ফিরে পান।
+
+::: details সমাধান
+```bash
+docker run -d --name r1 -v cache:/data redis:8.4-alpine redis-server --appendonly yes > /dev/null
+until docker exec r1 redis-cli ping > /dev/null 2>&1; do sleep 0.5; done
+docker exec r1 redis-cli set tea hot
+docker stop r1 > /dev/null && docker rm r1 > /dev/null
+docker run -d --name r2 -v cache:/data redis:8.4-alpine redis-server --appendonly yes > /dev/null
+until docker exec r2 redis-cli ping 2> /dev/null | grep -q PONG; do sleep 0.5; done
+docker exec r2 redis-cli get tea
+```
+
+```text [আউটপুট]
+OK
+hot
+```
+:::
+
+## রিভিশন
+
+- হোটেল ও লকারের উপমাটি বলুন।
+- চলন্ত database-এর folder `tar` করবেন না কেন?
+- `docker rm -v` কী মোছে?

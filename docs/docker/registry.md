@@ -1,91 +1,190 @@
-# Docker Registry 📦
+# ২৭. নিজের Registry: GHCR, Harbor, নিজের server
 
-আপনার নিজের তৈরি করা ডকার ইমেজগুলো নিরাপদে স্টোর করার এবং ম্যানেজ করার জায়গাই হলো **Docker Registry**। ডকার হাব (Docker Hub) হলো একটি পাবলিক রেজিস্ট্রি, কিন্তু অনেক সময় সিকিউরিটি বা প্রাইভেসি কারণে আমাদের নিজেদের একটি রেজিস্ট্রি প্রয়োজন হয়।
+> **এই অধ্যায় শেষে পারবেন:** Team-এর জন্য registry বাছতে, আর প্রয়োজনে নিজেরটি password ও HTTPS-সহ বসাতে।
+>
+> **আগে জানা দরকার:** [Docker Hub](./hub), [Tag-এর কৌশল](./tagging-strategy)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. ডকার রেজিস্ট্রি কি?
+পাড়ার সবাই একটি বড় গুদাম থেকে মাল আনে। একদিন গুদাম বলল, "ঘণ্টায় এতজনের বেশি নয়।" আরেকদিন রাস্তা বন্ধ। যার নিজের ছোট গুদাম আছে, তার দোকান চলে। Company-র গোপন image-ও তো বাইরের গুদামে রাখা যায় না।
 
-ডকার রেজিস্ট্রি হলো একটি স্টোরেজ এবং ডিস্ট্রিবিউশন সিস্টেম যা ডকার ইমেজগুলোকে হোস্ট করে। আপনি এখান থেকে ইমেজ `push` বা `pull` করতে পারেন।
+## সহজ করে ভাবুন: কোন গুদাম
 
-- **Public Registry:** ডকার হাব (Docker Hub), কোয়াই (Quay.io)।
-- **Private Registry:** নিজের সার্ভারে হোস্ট করা রেজিস্ট্রি বা ক্লাউড প্রভাইডারদের সার্ভিস (AWS ECR, Google Artifact Registry)।
+| Registry | কখন |
+| --- | --- |
+| **GHCR** (`ghcr.io`) | কোড GitHub-এ, সবচেয়ে সহজ শুরু |
+| GitLab Registry | কোড GitLab-এ |
+| AWS ECR, Google Artifact Registry, Azure ACR | server সেই cloud-এ |
+| Docker Hub | সবার জন্য খোলা image |
+| **Harbor** | নিজের server-এ, অনেক দল, scan, অনুমতি |
+| `registry:3` | শেখা, ছোট অফিস, cache |
 
----
+## টার্মিনালে দেখি
 
-## ২. প্রাইভেট রেজিস্ট্রি সেটআপ (Setup)
+### ১. GHCR, পাঁচ মিনিটে
 
-ডকার নিজেই একটি অফিসিয়াল ইমেজ প্রদান করে যার নাম `registry:2`। এটি ব্যবহার করে খুব সহজেই একটি প্রাইভেট রেজিস্ট্রি বানানো যায়।
-
-```bash
-# লোকাল রেজিস্ট্রি রান করা (Port 5000 এ)
-docker run -d -p 5000:5000 --name my-registry registry:2
+```bash [চালাবেন না]
+echo $GITHUB_TOKEN | docker login ghcr.io -u apnar-nam --password-stdin
+docker tag shop:1.0 ghcr.io/apnar-nam/shop:1.0
+docker push ghcr.io/apnar-nam/shop:1.0
 ```
 
-এখন আপনি আপনার ইমেজটিকে ট্যাগ করে এই ল্যোকাল রেজিস্ট্রিতে পুশ করতে পারবেন:
+Token-এ `write:packages` অনুমতি লাগে। `--password-stdin` দিলে token shell-এর history-তে থাকে না। নিজের computer থেকে push করা নতুন package শুরুতে private। CI-তে token-ও লাগে না, দেখুন [CI/CD](./cicd)।
+
+### ২. নিজের registry, password-সহ
 
 ```bash
-docker tag my-image:latest localhost:5000/my-image:latest
-docker push localhost:5000/my-image:latest
+mkdir -p hub/auth && cd hub
+docker run --rm caddy:2.11-alpine caddy hash-password --plaintext demo-pass > hash.txt
+echo "rina:$(cat hash.txt)" > auth/htpasswd
+cat > compose.yaml <<'END'
+services:
+  registry:
+    image: registry:3
+    ports: ["127.0.0.1:5000:5000"]
+    environment:
+      REGISTRY_AUTH: htpasswd
+      REGISTRY_AUTH_HTPASSWD_REALM: Shop Registry
+      REGISTRY_AUTH_HTPASSWD_PATH: /auth/htpasswd
+      REGISTRY_STORAGE_DELETE_ENABLED: "true"
+    volumes:
+      - ./auth:/auth:ro
+      - images:/var/lib/registry
+    restart: unless-stopped
+volumes:
+  images:
+END
+docker compose up -d && sleep 2
+
+docker pull -q alpine:3.24 > /dev/null && docker tag alpine:3.24 localhost:5000/base:3.24
+docker push -q localhost:5000/base:3.24 2>&1 | grep -oE "no basic auth credentials|authentication required|unauthorized" | head -1
+echo demo-pass | docker login localhost:5000 -u rina --password-stdin 2> /dev/null
+docker push -q localhost:5000/base:3.24 | head -1
+curl -s -u rina:demo-pass localhost:5000/v2/_catalog
 ```
 
----
+```text [আউটপুট]
+no basic auth credentials
+Login Succeeded
+localhost:5000/base:3.24
+{"repositories":["base"]}
+```
 
-## ৩. অথেন্টিকেশন (Authentication)
+### ৩. HTTPS ছাড়া বাইরে নয়
 
-ডিফল্টভাবে প্রাইভেট রেজিস্ট্রি কোনো পাসওয়ার্ড ছাড়াই রান করে, যা সিকিউর নয়। আপনি **htpasswd** ব্যবহার করে বেসিক অথেন্টিকেশন যোগ করতে পারেন।
+Docker নিজের computer (`localhost`) ছাড়া অন্য registry-তে **HTTPS চায়**। Domain থাকলে সামনে Caddy বসান, certificate নিজেই আনে ও নবায়ন করে:
+
+```text
+registry.example.com {
+    reverse_proxy registry:5000
+}
+```
+
+Internet-এ `insecure-registries` লিখতে বলা হলে সাবধান: তাতে password খোলা অবস্থায় যায়।
+
+### ৪. গুদামের সামনে ছোট তাক: pull-through cache
+
+অফিসের ৫০ জন একই `python` নামালে একবারই Docker Hub থেকে আসুক:
 
 ```bash
-# ইউজার এবং পাসওয়ার্ড তৈরি করা
-docker run --entrypoint htpasswd httpd:2.4 -Bbn myuser mypassword > auth/htpasswd
+docker run -d --name mirror -p 5001:5000 -e REGISTRY_PROXY_REMOTEURL=https://registry-1.docker.io registry:3 > /dev/null; sleep 2
+docker pull -q localhost:5001/library/hello-world:latest
+curl -s localhost:5001/v2/_catalog
 ```
 
-রেজিস্ট্রি রান করার সময় এই ফাইলটি মাউন্ট করে দিতে হবে।
+```text [আউটপুট]
+localhost:5001/library/hello-world:latest
+{"repositories":["library/hello-world"]}
+```
 
----
+সবার computer-এ একবার `/etc/docker/daemon.json`-এ `{"registry-mirrors": ["https://mirror.office.example"]}` দিলে `docker pull python` নিজেই এই পথে যায়।
 
-## ৪. TLS/SSL কনফিগারেশন
+### ৫. Harbor
 
-পাবলিক নেটওয়ার্কে বা প্রোডাকশনে রেজিস্ট্রি চালানোর সময় অবশ্যই **HTTPS (SSL/TLS)** ব্যবহার করতে হবে। অন্যথায় ডকার ক্ল্যায়েন্ট ইমেজ পুশ বা পুল করতে বাধা দেবে (Insecure Registry error)।
+নিজের server-এ পুরো ব্যবস্থা: project ধরে অনুমতি, web পাতা, [scan](./security-scanning), সই যাচাই, পুরোনো image মোছার নিয়ম, অন্য registry-র সাথে মেলানো।
 
-আপনাকে আপনার ডোমেইনের জন্য SSL সার্টিফিকেট (যেমন: Let's Encrypt) সংগ্রহ করতে হবে এবং রেজিস্ট্রি কন্টেইনারে মাউন্ট করতে হবে।
+```bash [চালাবেন না]
+curl -LO https://github.com/goharbor/harbor/releases/download/v2.16.0/harbor-online-installer-v2.16.0.tgz
+tar xzf harbor-online-installer-v2.16.0.tgz && cd harbor
+cp harbor.yml.tmpl harbor.yml      # hostname, https, password বদলান
+sudo ./install.sh --with-trivy
+```
 
----
+তারপর: `docker push harbor.example.com/shop/web:1.0`, যেখানে `shop` হলো project। দল ছোট হলে GHCR-ই যথেষ্ট, Harbor নিজে দেখাশোনা করতে হয়।
 
-## ৫. স্টোরেজ ব্যাকএন্ড (Storage Backends)
-
-রেজিস্ট্রি ডাটা কোথায় সেইভ করবে তা আপনি নির্ধারণ করতে পারেন:
-
-- **Filesystem:** লোকাল ডিস্কে সেইভ হবে।
-- **S3:** AWS S3 ব্রাকেটে সেইভ হবে (স্কেল্যাবল এবং নিরাপদ)।
-- **Azure Blob / GCS:** অন্যান্য ক্লাউড স্টোরেজেও সেইভ করা যায়।
-
----
-
-## ৬. গারবেজ কালেকশন (Garbage Collection)
-
-যখন আপনি অনেক ইমেজ ডিলিট করেন, ডকার রেজিস্ট্রি ডিস্ক থেকে ফাইলগুলো সরাসরি মুছে ফেলে না। ডিস্কের জায়গা খালি করার জন্য আপনাকে গারবেজ কালেকশন কমান্ডটি রান করতে হয়।
+### ৬. মোছা
 
 ```bash
-docker exec registry bin/registry garbage-collect /etc/docker/registry/config.yml
+digest=$(docker image inspect -f '{{index .RepoDigests 0}}' localhost:5000/base:3.24 | cut -d@ -f2)
+curl -s -u rina:demo-pass -X DELETE -o /dev/null -w '%{http_code}\n' localhost:5000/v2/base/manifests/$digest
+docker compose exec registry registry garbage-collect /etc/distribution/config.yml 2>&1 | grep -c "blob eligible for deletion"
 ```
 
----
+```text [আউটপুট]
+404
+0
+```
 
-## ৭. Registry API
+API শুধু নামটি মোছে, জায়গা ফেরত আসে `garbage-collect`-এ। সেটি চলার সময় push বন্ধ রাখুন।
 
-ডকার রেজিস্ট্রি একটি শক্তিশালী **REST API** প্রদান করে। এর মাধ্যমে আপনি প্রোগ্রামেটিকালি ইমেজ কুয়েরি করতে পারেন বা ফাইল ডিলিট করতে পারেন।
+## বলুন তো, Login করা, তবু denied
 
-- `GET /v2/_catalog` - সব ইমেজের লিস্ট দেখতে।
-- `GET /v2/<name>/tags/list` - নির্দিষ্ট ইমেজের ট্যাগ দেখতে।
+`docker login ghcr.io` সফল। `docker push shop:1.0` দিলে `denied`। কেন?
 
----
+::: details উত্তর দেখুন
+নামে registry নেই, তাই Docker Hub-এর `library/shop`-এ যাচ্ছে। **নামটিই ঠিকানা**: `docker tag shop:1.0 ghcr.io/apnar-nam/shop:1.0`।
+:::
 
-## সারসংক্ষেপ (Summary)
+## সাধারণ ভুল
 
-প্রাইভেট ডকার রেজিস্ট্রি ব্যবহার করা বড় টিমের জন্য অত্যন্ত সুবিধাজনক। এটি আপনার কোম্পানির কোড এবং ইমেজকে নিজেদের নিয়ন্ত্রণে রাখে এবং নেটওয়ার্ক কস্ট কমায়।
+**১. Registry-তে password না দিয়ে internet-এ খোলা।** যে কেউ আপনার image বদলে দিতে পারে, আর পরের deploy-এ তার কোড চলবে।
 
----
+**২. `docker login -p password`।** Shell history ও process-এর তালিকায় থেকে যায়। `--password-stdin`।
 
-> [!IMPORTANT]
-> প্রোডাকশনে প্রাইভেট রেজিস্ট্রি ব্যবহারের সময় অবশ্যই রিভার্স প্রক্সি (যেমন: Nginx) এবং SSL নিশ্চিত করুন।
+**৩. Volume ছাড়া registry।** Container মুছলে সব image শেষ।
+
+## পাঁচ লাইনে সারাংশ
+
+1. শুরু GHCR দিয়ে, বড় দলে Harbor বা cloud-এর registry।
+2. Image-এর নামেই registry-র ঠিকানা।
+3. `localhost` ছাড়া HTTPS লাগবে।
+4. Pull-through cache সীমা ও সময় বাঁচায়।
+5. মোছার পরে `garbage-collect`।
+
+## নিজেকে যাচাই করুন
+
+**১. `docker login`-এর তথ্য কোথায় থাকে?**
+
+::: details উত্তর
+`~/.docker/config.json`-এ। Credential helper না থাকলে প্রায় খোলা অবস্থায় (base64), তাই token নিন, password নয়।
+:::
+
+**২. Server private image নামাবে কীভাবে?**
+
+::: details উত্তর
+শুধু-পড়ার (read-only) token দিয়ে server-এ একবার `docker login`।
+:::
+
+## হাতে-কলমে
+
+আপনার registry-তে `base`-এর দুটি tag রাখুন, আর API দিয়ে তালিকা দেখুন।
+
+::: details সমাধান
+```bash
+for t in 3.24 stable; do docker tag alpine:3.24 localhost:5000/base:$t && docker push -q localhost:5000/base:$t | head -1; done
+curl -s -u rina:demo-pass localhost:5000/v2/base/tags/list | jq -c '.tags | sort'
+docker logout localhost:5000 > /dev/null
+```
+
+```text [আউটপুট]
+localhost:5000/base:3.24
+localhost:5000/base:stable
+["3.24","stable"]
+```
+:::
+
+## রিভিশন
+
+- কোন registry কখন?
+- `localhost` ছাড়া কেন HTTPS?
+- নাম আর জায়গা, কোন ধাপে কোনটি মোছে?

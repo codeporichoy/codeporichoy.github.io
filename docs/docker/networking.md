@@ -1,69 +1,184 @@
-# Docker Networks: কন্টেইনারের মধ্যে যোগাযোগ ব্যবস্থা 🌐
+# ১৯. Network: Container-রা কথা বলুক
 
-একাধিক কন্টেইনার যখন একসাথে কাজ করে (যেমন: একটি ওয়েব অ্যাপ এবং একটি ডাটাবেস), তখন তাদের নিজেদের মধ্যে কথা বলার বা ডেটা আদান-প্রদান করার প্রয়োজন হয়। ডকার নেটওয়ার্কিং এই যোগাযোগ ব্যবস্থাটি সহজ এবং নিরাপদ করে।
+> **এই অধ্যায় শেষে পারবেন:** App আর database-কে নাম ধরে জুড়তে, আর বাইরের থেকে লুকিয়ে রাখতে।
+>
+> **আগে জানা দরকার:** [Port](./ports), [Volume](./volumes)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. Network Isolation (নেটওয়ার্ক আইসোলেশন)
+রিনার app-এ লেখা `DB_HOST=localhost`। নিজের computer-এ চলত। দুটিকে আলাদা container-এ দিতেই: "connection refused"। কারণ container-এর কাছে `localhost` মানে **সে নিজে**, পাশের ঘর নয়। পাশের ঘরে ডাকতে হয় নাম ধরে।
 
-ডকার ডিফল্টভাবে প্রতিটি প্রোজেক্ট বা কন্টেইনারকে আলাদা নেটওয়ার্কে রাখে। এর ফলে:
+## সহজ করে ভাবুন: Office-এর intercom
 
-- **Security:** এক নেটওয়ার্কের কন্টেইনার অন্য নেটওয়ার্কের কন্টেইনারকে দেখতে পায় না।
-- **Avoid Conflicts:** একই পোর্ট (যেমন: 80) একাধিক কন্টেইনারে আলাদা নেটওয়ার্কে চলতে পারে।
+একই office-এর (network) সবাই intercom-এ নাম ধরে ডাকে: "হ্যালো, `db`?" রাস্তার লোক সেই লাইন পায় না। রাস্তার জন্য আছে শুধু reception-এর দরজা (`-p`)। দুই office-এর লোক একে অন্যকে পায় না, যদি না কেউ **দুটিতেই** বসে।
 
----
+## টার্মিনালে দেখি
 
-## ২. Container Communication
+### ১. Network বানানো, নাম ধরে ডাকা
 
-কন্টেইনারগুলো একে অপরের সাথে যোগাযোগ করার জন্য সাধারণত তাদের **IP Address** অথবা **Container Name** ব্যবহার করে। ডকারের আধুনিক নেটওয়ার্কিংয়ে নাম ব্যবহার করাই সবচেয়ে ভালো প্র্যাকটিস।
+```bash
+docker network create shop
+docker run -d --name db --network shop -e POSTGRES_PASSWORD=demo postgres:18-alpine > /dev/null
+until docker exec db pg_isready -q -h localhost -U postgres; do sleep 1; done
+docker run --rm --network shop -e PGPASSWORD=demo postgres:18-alpine psql -h db -U postgres -Atc "select 'connected over the network'"
+docker run --rm --network shop alpine:3.24 nslookup db 127.0.0.11 | grep -A1 "Name:" | head -1
+```
 
----
+```text [আউটপুট]
+a2424fb3558673a37692be5b97d09cd8c7f775c8b39767476c2f6ad2601f00b3
+connected over the network
+Name:	db
+```
 
-## ৩. ডকার নেটওয়ার্কের প্রকারভেদ (Network Types)
+`-h db`: container-এর নামই ঠিকানা। Docker প্রতিটি নিজের বানানো network-এ একটি DNS (`127.0.0.11`) রাখে, যে নাম থেকে IP বলে দেয়। **`-p` লাগেনি**, তাই বাইরে থেকে database ছোঁয়াই যায় না।
 
-ডকারে প্রধানত ৫ ধরনের ড্রাইভ বা নেটওয়ার্ক টাইপ থাকে:
+### ২. Default network-এ নাম চলে না
 
-### ক) Bridge (Default)
+```bash
+docker run -d --name friend alpine:3.24 sleep 300 > /dev/null
+docker run --rm alpine:3.24 ping -c1 -W1 friend 2>&1 | head -1
+docker network connect shop friend
+docker run --rm --network shop alpine:3.24 ping -c1 -W1 friend | grep -o "1 packets received"
+```
 
-এটি ডকারের ডিফল্ট নেটওয়ার্ক। যখন আপনি কোনো নেটওয়ার্ক উল্লেখ করেন না, তখন কন্টেইনার এই ব্রিজে যুক্ত হয়। এটি একই হোস্ট মেশিনে থাকা কন্টেইনারগুলোর মধ্যে যোগাযোগের জন্য ব্যবহৃত হয়।
+```text [আউটপুট]
+ping: bad address 'friend'
+1 packets received
+```
 
-### খ) Host
+`--network` না দিলে সবাই পুরোনো `bridge`-এ বসে, যেখানে নাম চেনা হয় না। তাই **সবসময় নিজের network বানান**। Internet-এ `--link` দেখলে বাদ দিন, বাতিল জিনিস।
 
-এই মোডে কন্টেইনারের জন্য আলাদা কোনো নেটওয়ার্ক আইসোলেশন থাকে না। কন্টেইনার সরাসরি হোস্ট মেশিনের নেটওয়ার্ক ব্যবহার করে। এটি খুব ফাস্ট কিন্তু সিকিউরিটির দিক থেকে কিছুটা দুর্বল।
+### ৩. ভেতরের port, বাইরের port
 
-### গ) None
+```bash
+docker run -d --name web --network shop -p 8080:80 nginx:1.30-alpine > /dev/null && sleep 1
+docker run --rm --network shop alpine:3.24 wget -qO- http://web:80 | grep -c "nginx!</title>"
+docker run --rm --network shop alpine:3.24 wget -qO- -T2 http://web:8080 2>&1 | tail -1
+curl -s -o /dev/null -w '%{http_code}\n' localhost:8080
+```
 
-কোনো নেটওয়ার্ক কানেকশন থাকে না। এটি শুধুমাত্র তখনই ব্যবহৃত হয় যখন আপনি চান কন্টেইনারটি বাইরের পৃথিবী বা অন্য কোনো কন্টেইনার থেকে সম্পূর্ণ বিচ্ছিন্ন থাকুক।
+```text [আউটপুট]
+1
+wget: can't connect to remote host (172.19.0.4): Connection refused
+200
+```
 
-### ঘ) Overlay
+Container থেকে container: **ভেতরের** port (80)। আপনার computer থেকে: **বাইরের** port (8080)। এই দুটি গুলিয়েই অর্ধেক "connection refused"।
 
-এটি একাধিক ডকার হোস্টের (Docker Swarm বা Cluster) মধ্যে কন্টেইনারগুলোর যোগাযোগ নিশ্চিত করে। যারা বড় স্কেলে কাজ করেন তাদের জন্য এটি অপরিহার্য।
+### ৪. দুই office, একজন মাঝখানে
 
-### ঙ) Macvlan
+```bash
+docker network create front > /dev/null && docker network create back > /dev/null
+docker run -d --name data --network back redis:8.4-alpine > /dev/null
+docker run -d --name api --network front alpine:3.24 sleep 300 > /dev/null
+docker network connect back api
+docker run -d --name proxy --network front alpine:3.24 sleep 300 > /dev/null; sleep 1
 
-এটি একটি কন্টেইনারকে সরাসরি একটি ফিজিক্যাল নেটওয়ার্ক ইন্টারফেসের MAC address এসাইন করতে দেয়। এর ফলে কন্টেইনারটি নেটওয়ার্কে একটি ফিজিক্যাল ডিভাইসের মতো আচরণ করে।
+reach() { docker exec $1 nc -z -w1 $2 6379 2> /dev/null && echo "$1 -> $2: yes" || echo "$1 -> $2: no"; }
+reach api data
+reach proxy data
+```
 
----
+```text [আউটপুট]
+api -> data: yes
+proxy -> data: no
+```
 
-## ৪. DNS Resolution (অটোমেটিক নাম শনাক্তকরণ)
+কেউ `proxy` ভেঙে ঢুকলেও database-এর নাগাল পায় না। এই ভাগাভাগি আসল project-এ রাখুন।
 
-ডকারের একটি দুর্দান্ত ফিচার হলো এর ইন্টারনাল **DNS Server**।
+### ৫. Container থেকে আপনার computer-এ
 
-- আপনি যদি একটি কাস্টম নেটওয়ার্ক তৈরি করেন, তবে একটি কন্টেইনার অন্যটিকে শুধু নাম দিয়ে (যেমন: `ping database`) খুঁজে পাবে।
-- আপনাকে আইপি অ্যাড্রেস মনে রাখার কোনো প্রয়োজন নেই।
+App container-এ, কিন্তু database আপনার computer-এ সরাসরি চলছে? বিশেষ নাম `host.docker.internal`:
 
----
+```bash
+python3 -m http.server 7000 > /dev/null 2>&1 & sleep 1
+docker run --rm --add-host host.docker.internal:host-gateway alpine:3.24 wget -qO- http://host.docker.internal:7000 > /dev/null && echo "reached the host"
+kill %1
+```
 
-## ৫. সহজ কমান্ড ওভারভিউ
+```text [আউটপুট]
+reached the host
+```
 
-| কাজ               | কমান্ড                                       |
-| :---------------- | :------------------------------------------- |
-| Create Network    | `docker network create my_net`               |
-| List Networks     | `docker network ls`                          |
-| Connect Container | `docker network connect my_net my_container` |
-| Inspect Network   | `docker network inspect my_net`              |
+Docker Desktop-এ নামটি এমনিতেই থাকে, Linux-এ `--add-host` লাগে। Host-এর program-কে `0.0.0.0` বা docker-এর gateway ঠিকানায় শুনতে হবে।
 
----
+### ৬. দেখা ও মোছা
 
-> [!TIP]
-> প্রোডাকশনে সবসময় নিজের একটি কাস্টম **Bridge** নেটওয়ার্ক তৈরি করে অ্যাপ চালানো উচিত। এতে কন্টেইনারগুলোর মধ্যে নাম দিয়ে যোগাযোগ করা (DNS resolution) অনেক সহজ হয়।
+```bash
+docker network ls --format '{{.Name}}: {{.Driver}}' | sort
+docker network inspect -f '{{range .Containers}}{{println .Name}}{{end}}' shop | grep . | sort
+docker network rm shop 2>&1 | grep -o "has active endpoints"
+```
+
+```text [আউটপুট]
+back: bridge
+bridge: bridge
+front: bridge
+host: host
+none: null
+shop: bridge
+db
+friend
+web
+has active endpoints
+```
+
+## বলুন তো, কোন ঠিকানাটি?
+
+Compose বা `docker run` দিয়ে `db` container চলছে `-p 5433:5432` দিয়ে। একই network-এর app থেকে কোন ঠিকানা: `localhost:5433`, `db:5433`, না `db:5432`?
+
+::: details উত্তর দেখুন
+`db:5432`। নাম `db`, আর port ভেতরেরটি। `5433` শুধু আপনার computer থেকে (`localhost:5433`)।
+:::
+
+## সাধারণ ভুল
+
+**১. `localhost` দিয়ে পাশের container।** সেটি নিজেকেই বোঝায়। নাম লিখুন।
+
+**২. IP লিখে রাখা (`172.18.0.3`)।** Restart-এ বদলায়। নাম বদলায় না।
+
+**৩. সব container-এ `-p`।** শুধু যেটি মানুষ খোলে (web, proxy) সেটিতে।
+
+## পাঁচ লাইনে সারাংশ
+
+1. নিজের network বানান, default নয়।
+2. নামই ঠিকানা।
+3. Container-এর মধ্যে ভেতরের port।
+4. `-p` শুধু বাইরের জন্য।
+5. Front ও back আলাদা রাখুন।
+
+## নিজেকে যাচাই করুন
+
+**১. একটি container কি একাধিক নামে ডাকা যায়?**
+
+::: details উত্তর
+যায়: `--network-alias search`। একই alias একাধিক container-এ দিলে DNS সবার IP দেয়, সহজ ভাগাভাগি হয়।
+:::
+
+**২. `docker0` কী?**
+
+::: details উত্তর
+Default `bridge` network-এর জন্য host-এ বানানো virtual switch।
+:::
+
+## হাতে-কলমে
+
+দুটি nginx একই alias `shop-web` দিয়ে চালান, আর দেখান যে নামটি দুটি IP দেয়।
+
+::: details সমাধান
+```bash
+docker network create lb > /dev/null
+for n in 1 2; do docker run -d --network lb --network-alias shop-web nginx:1.30-alpine > /dev/null; done
+docker run --rm --network lb alpine:3.24 sh -c 'nslookup shop-web 127.0.0.11 | grep "^Address: " | sort -u | wc -l'
+```
+
+```text [আউটপুট]
+2
+```
+:::
+
+## রিভিশন
+
+- Container-এর কাছে `localhost` কী?
+- Default network-এ কী চলে না?
+- ভেতরের আর বাইরের port কখন কোনটি?

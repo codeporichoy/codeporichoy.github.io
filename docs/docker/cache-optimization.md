@@ -1,75 +1,229 @@
-# Build Cache Optimization 🚀
+# ১৩. Build দ্রুত করা: Cache ও BuildKit
 
-ডকার ইমেজ বিল্ড করার সময় সময়ের অপচয় কমাতে এবং এফিশিয়েন্সি বাড়াতে **Build Cache Optimization** অত্যন্ত গুরুত্বপূর্ণ। সঠিক উপায়ে ক্যাশ ব্যবহার করলে কয়েক মিনিটের বিল্ড প্রসেস মাত্র কয়েক সেকেন্ডে নামিয়ে আনা সম্ভব।
+> **এই অধ্যায় শেষে পারবেন:** ৫ মিনিটের build-কে ৫ সেকেন্ডে নামাতে, আর build-এ নিরাপদে গোপন তথ্য দিতে।
+>
+> **আগে জানা দরকার:** [Dockerfile](./dockerfile-basics), [.dockerignore](./dockerignore)
 
----
+## গল্প দিয়ে শুরু
 
-## ১. ডকার লেয়ার ক্যাশিং (Layer Caching)
+একটি লেখা বদলালেন, আর `npm install` আবার শুরু থেকে, চার মিনিট। দিনে ২০ বার। মাসে প্রায় ২৭ ঘণ্টা শুধু তাকিয়ে থাকা! অথচ Dockerfile-এর **দুটি লাইনের জায়গা বদলালেই** তা প্রায় শূন্য।
 
-ডকার প্রতিটি ইন্সট্রাকশনকে (`RUN`, `COPY`, `ADD`) একটি আলাদা লেয়ার হিসেবে সেভ করে।
+## সহজ করে ভাবুন: তাসের ঘর
 
-- যখন আপনি পুনরায় বিল্ড করেন, ডকার চেক করে দেখে সেই লেয়ারে কোনো পরিবর্তন হয়েছে কিনা।
-- যদি পরিবর্তন না হয়, তবে ডকার আগের জেনারেট করা ক্যাশ ব্যবহার করে।
-- **মনে রাখবেন:** যদি কোনো লেয়ারের ক্যাশ ইনভ্যালিড (Invalid) হয়, তবে তার পরের সব লেয়ার পুনরায় বিল্ড হবে।
+Layer-গুলো তাসের ঘরের মতো, নিচ থেকে উপরে। মাঝের একটি তাস বদলালে **তার উপরের সব** আবার বসাতে হয়, নিচেরগুলো থাকে। তাই যা কম বদলায় তা নিচে (আগে), যা রোজ বদলায় তা উপরে (শেষে)।
 
----
-
-## ২. ক্যাশ মাউন্টিং (Cache Mounting)
-
-BuildKit-এর একটি পাওয়ারফুল ফিচার হলো `type=cache` মাউন্ট। এটি বিশেষ করে প্যাকেজ ম্যানেজারগুলোর (`pip`, `npm`, `apt`) জন্য খুব কার্যকর।
-
-```dockerfile
-# Pip-এর জন্য ক্যাশ মাউন্ট উদাহরণ
-RUN --mount=type=cache,target=/root/.cache/pip \
-    pip install -r requirements.txt
+```mermaid
+graph BT
+    A["FROM: মাসে একবার"] --> B["dependency: সপ্তাহে একবার"]
+    B --> C["কোড: দিনে ৫০ বার"]
 ```
 
-**সুবিধা:** যদি আপনি `requirements.txt`-এ একটি নতুন প্যাকেজ যোগ করেন, তবে ডকার শুধুমাত্র সেই প্যাকেজটি ডাউনলোড করবে, আগের প্যাকেটগুলো ক্যাশ থেকে নিয়ে নেবে।
+## টার্মিনালে দেখি
 
----
-
-## ৩. মাল্টি-স্টেজ ক্যাশিং (Multi-stage Caching)
-
-মাল্টি-স্টেজ বিল্ডে শুধুমাত্র ফাইনাল স্টেজের ইমেজ জেনারেট হয়। কিন্তু BuildKit ব্যবহার করলে আপনি ইন্টারমিডিয়েট স্টেজগুলোকেও ক্যাশ হিসেবে স্টোর করতে পারেন।
-
----
-
-## ৪. ক্যাশ ইনভ্যালিডেশন (Cache Invalidation)
-
-ক্যাশ কখন কাজ করবে না?
-
-- `COPY . .` করার সময় যদি কোনো ফাইলে পরিবর্তন হয়।
-- কোনো `RUN` কমান্ডের আগে যদি অন্য কোনো লেয়ার পরিবর্তন হয়।
-
-**বেস্ট প্র্যাকটিস:** ডকারফাইলে সব সময় সেই ফাইলগুলো আগে কপি করুন যা ঘনঘন পরিবর্তন হয় না (যেমন: `package.json` বা `go.mod`)।
-
-```dockerfile
-# ভালো প্র্যাকটিস
-COPY package.json .
-RUN npm install
-COPY . .
-```
-
----
-
-## ৫. রিমোট ক্যাশ (Remote Cache)
-
-CI/CD পাইপলাইনে কাজ করার সময় এক বিল্ডের ক্যাশ অন্য বিল্ডে পাওয়া যায় না কারণ প্রতিবার একটি নতুন এনভায়রনমেন্ট তৈরি হয়। BuildKit-এর মাধ্যমে আপনি আপনার ইমেজ রেজিস্ট্রিতে (Docker Hub/GHCR) ক্যাশ পুশ করতে পারেন।
+### ১. ক্রমের জাদু
 
 ```bash
-docker buildx build --push \
-  --cache-from=user/app:cache \
-  --cache-to=user/app:cache,mode=max \
-  -t user/app:latest .
+mkdir app && cd app && echo "print('v1')" > app.py && echo "requests==2.32.5" > requirements.txt
+cat > bad.Dockerfile <<'END'
+FROM python:3.14-slim
+WORKDIR /app
+COPY . .
+RUN pip install -q --no-cache-dir -r requirements.txt
+END
+cat > good.Dockerfile <<'END'
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN pip install -q --no-cache-dir -r requirements.txt
+COPY . .
+END
+docker build -q -f bad.Dockerfile -t bad . > /dev/null; docker build -q -f good.Dockerfile -t good . > /dev/null
+
+echo "print('v2')" > app.py
+pip_step() { docker build --progress plain -f $1 . 2>&1 | grep -A1 "RUN pip" | grep -q CACHED && echo "$1: pip skipped" || echo "$1: pip ran again"; }
+pip_step bad.Dockerfile
+pip_step good.Dockerfile
 ```
 
----
+```text [আউটপুট]
+bad.Dockerfile: pip ran again
+good.Dockerfile: pip skipped
+```
 
-## সারসংক্ষেপ (Summary)
+### ২. কখন cache ভাঙে
 
-বিল্ড ক্যাশ অপ্টিমাইজেশন আপনার ডেভলপমেন্ট লাইফসাইকেলকে অনেক বেশি ফাস্ট করে। লেয়ারিং অর্ডার এবং BuildKit-এর ক্যাশ মাউন্ট ফিচার ব্যবহার করা প্রতিটি প্রফেশনাল ডকার ইউজারের জানা উচিত।
+| নির্দেশ | ভাঙে যখন |
+| --- | --- |
+| `COPY`, `ADD` | ফাইলের **ভেতরের লেখা** বদলালে (শুধু তারিখ বদলালে নয়) |
+| `RUN` | লাইনটির লেখা বদলালে। **ভেতরে কী হয় তা দেখে না!** |
+| সব | আগের কোনো ধাপ ভাঙলে |
 
----
+তাই `RUN apt-get update` একা থাকলে মাসখানেক পুরোনো তালিকাই cache-এ থেকে যায়।
 
-> [!IMPORTANT]
-> সব সময় `.dockerignore` ফাইল ব্যবহার করুন যাতে অপ্রয়োজনীয় ফাইল (যেমন: `node_modules`, `.git`) ক্যাশ ইনভ্যালিড না করতে পারে।
+### ৩. Cache mount: নামানো জিনিসের তাক
+
+`requirements.txt`-এ একটি লাইন যোগ করলে পুরো `pip install` আবার নামায়। উপায়: নামানো ফাইলের একটি তাক, যা build-এর পরেও থাকে, কিন্তু **image-এ যায় না**:
+
+```bash
+cat > Dockerfile <<'END'
+# syntax=docker/dockerfile:1
+FROM python:3.14-slim
+WORKDIR /app
+COPY requirements.txt .
+RUN --mount=type=cache,target=/root/.cache/pip pip install -r requirements.txt
+COPY . .
+END
+docker build -q -t cached . > /dev/null
+echo "idna==3.10" >> requirements.txt
+docker build --progress plain -t cached . 2>&1 | grep -oE "Using cached requests[^ ]*" | head -1
+docker run --rm cached sh -c 'ls /root/.cache/pip 2> /dev/null | wc -l'
+```
+
+```text [আউটপুট]
+Using cached requests-2.32.5-py3-none-any.whl.metadata
+0
+```
+
+| হাতিয়ার | `target` |
+| --- | --- |
+| pip | `/root/.cache/pip` |
+| npm | `/root/.npm` |
+| Go | `/go/pkg/mod` ও `/root/.cache/go-build` |
+| apt | `/var/cache/apt` ও `/var/lib/apt` (`sharing=locked`) |
+
+### ৪. Build-এ গোপন তথ্য
+
+Private package নামাতে token লাগে। `ARG` বা `COPY`-তে দিলে image-এ থেকে যায়। BuildKit-এর secret শুধু **ওই একটি `RUN`-এর সময়** একটি ফাইল হয়ে আসে:
+
+```bash
+printf "token-demo-123" > ~/token.txt
+cat > Dockerfile <<'END'
+# syntax=docker/dockerfile:1
+FROM alpine:3.24
+RUN --mount=type=secret,id=token sh -c 'echo "token has $(wc -c < /run/secrets/token) letters" > /used.txt'
+CMD ["sh", "-c", "cat /used.txt; ls /run/secrets 2>/dev/null | wc -l"]
+END
+docker build -q --secret id=token,src=$HOME/token.txt -t private . > /dev/null
+docker run --rm private
+docker history --no-trunc private | grep -c "token-demo-123"
+```
+
+```text [আউটপুট]
+token has 14 letters
+0
+0
+```
+
+SSH দিয়ে private Git repository আনতে একইভাবে `RUN --mount=type=ssh git clone ...`, আর `docker build --ssh default .`।
+
+### ৫. একসাথে কয়েক ধাপ
+
+BuildKit (এখনকার default builder) একে অন্যের উপর নির্ভর না করা [stage](./multi-stage-builds) পাশাপাশি চালায়, আর যেগুলো লাগবে না সেগুলো বাদ দেয়:
+
+```bash
+cat > Dockerfile <<'END'
+FROM alpine:3.24 AS one
+RUN sleep 3 && echo 1 > /1
+FROM alpine:3.24 AS two
+RUN sleep 3 && echo 2 > /2
+FROM alpine:3.24 AS unused
+RUN sleep 60
+FROM alpine:3.24
+COPY --from=one /1 /
+COPY --from=two /2 /
+END
+start=$(date +%s); docker build -q . > /dev/null; took=$(($(date +%s) - start))
+[ $took -lt 6 ] && echo "3 + 3 + 60 seconds of work took under 6"
+```
+
+```text [আউটপুট]
+3 + 3 + 60 seconds of work took under 6
+```
+
+### ৬. CI-তে cache
+
+CI প্রতিবার নতুন computer, cache নেই। তাই বাইরে রাখতে হয়:
+
+```bash [চালাবেন না]
+docker buildx build \
+  --cache-from type=registry,ref=ghcr.io/nam/app:cache \
+  --cache-to   type=registry,ref=ghcr.io/nam/app:cache,mode=max \
+  -t ghcr.io/nam/app:1.0 --push .
+```
+
+GitHub Actions-এ `type=gha`, দেখুন [CI/CD](./cicd)।
+
+## বলুন তো, `pip install` কি আবার চলবে?
+
+`good.Dockerfile` দিয়ে build করা আছে। `requirements.txt`-এ শুধু একটি মন্তব্য (`# web`) যোগ করলেন।
+
+::: details উত্তর দেখুন
+হ্যাঁ। Docker মন্তব্য বোঝে না, দেখে ফাইলের লেখা বদলেছে। তাই `COPY requirements.txt` ভাঙে, তার উপরের সবও।
+:::
+
+## সাধারণ ভুল
+
+**১. `COPY . .` সবার আগে।** একটি অক্ষর বদলালেও সব dependency আবার।
+
+**২. `ARG VERSION` উপরে রাখা।** প্রতি build-এ মান বদলালে নিচের সব `RUN` আবার চলে। যত দেরিতে সম্ভব লিখুন।
+
+**৩. `--no-cache` অভ্যাসে।** পুরো লাভ শেষ। শুধু সন্দেহ হলে, বা নিরাপত্তার update আনতে `--pull --no-cache`।
+
+## পাঁচ লাইনে সারাংশ
+
+1. তাসের ঘর: নিচেরটি বদলালে উপরের সব আবার।
+2. কম বদলানো জিনিস আগে।
+3. `--mount=type=cache` নামানো ফাইল ধরে রাখে।
+4. `--mount=type=secret` গোপন তথ্য image-এ রাখে না।
+5. CI-তে cache registry-তে রাখুন।
+
+## নিজেকে যাচাই করুন
+
+**১. `# syntax=docker/dockerfile:1` লাইনটি কী?**
+
+::: details উত্তর
+কোন Dockerfile-ভাষার version, নতুন সুবিধা পেতে। প্রথম লাইনে থাকতে হয়।
+:::
+
+**২. Build cache কোথায় জমে, কীভাবে মুছব?**
+
+::: details উত্তর
+`docker system df`-এ "Build Cache", মুছতে `docker builder prune`।
+:::
+
+## হাতে-কলমে
+
+একটি Node app-এর Dockerfile লিখুন যেখানে কোড বদলালে `npm ci` আর চলবে না। প্রমাণও দিন।
+
+::: details সমাধান
+```bash
+cd ~ && mkdir node-app && cd node-app
+echo '{"name":"a","version":"1.0.0","dependencies":{"ms":"2.1.3"}}' > package.json
+docker run --rm -v "$PWD":/a -w /a node:26-alpine npm install --package-lock-only --silent
+echo 'console.log(require("ms")("2 days"))' > index.js && echo node_modules > .dockerignore
+cat > Dockerfile <<'END'
+FROM node:26-alpine
+WORKDIR /app
+COPY package.json package-lock.json ./
+RUN --mount=type=cache,target=/root/.npm npm ci --silent
+COPY . .
+CMD ["node", "index.js"]
+END
+docker build -q -t node-app . > /dev/null && docker run --rm node-app
+echo 'console.log(require("ms")("1 week"))' > index.js
+docker build --progress plain -t node-app . 2>&1 | grep -A1 "npm ci" | grep -o CACHED
+docker run --rm node-app
+```
+
+```text [আউটপুট]
+172800000
+CACHED
+604800000
+```
+:::
+
+## রিভিশন
+
+- তাসের ঘরের নিয়মটি কী?
+- `RUN`-এর cache কখন ভাঙে, কখন ভাঙে না?
+- Build-এ token কীভাবে দেবেন?
