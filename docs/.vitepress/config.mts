@@ -1194,7 +1194,7 @@ export default withMermaid({
       { icon: 'youtube', link: 'https://youtube.com/@riponahmed2201' },
     ],
     footer: {
-      message: 'কোড পরিচয় (CodePorichoy), released under the MIT License',
+      message: 'কোড পরিচয় (CodePorichoy)',
       copyright: 'Copyright © 2026-present Md. Ripon Mia'
     }
   }

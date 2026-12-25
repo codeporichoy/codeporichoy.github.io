@@ -98,6 +98,6 @@ Contributions are welcome! If you have any improvements or new roadmaps to add, 
 
 ## 📄 License
 
-This project is released under the [MIT License](LICENSE).
+All rights reserved.
 
 Copyright © 2026-present  - Created with ❤️ by [Ripon Ahmed](https://github.com/riponahmed2201)
