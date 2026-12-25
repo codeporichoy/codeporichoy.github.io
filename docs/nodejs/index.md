@@ -1,164 +1,72 @@
-# Node.js Learning Roadmap (Beginner to Expert)
+# Node.js: গল্পে গল্পে শেখা 🟩
 
-Node.js বর্তমান ওয়েব ডেভেলপমেন্ট জগতের অন্যতম জনপ্রিয় এবং শক্তিশালী টেকনোলজি। এটি JavaScript-কে সার্ভার সাইডে রান করানোর ক্ষমতা দেয়, যার ফলে একটি মাত্র ল্যাঙ্গুয়েজ দিয়েই ফ্রন্টএন্ড এবং ব্যাকএন্ড—উভয় দিকেই কাজ করা যায়।
+রাত তিনটায় server পড়ে গেছে, আর log-এ শুধু `undefined`। এই বইটি সেই রাতের জন্য, আর যেন সেই রাত না আসে তার জন্যও। রিনার চায়ের দোকান দিয়ে শুরু করে শেষে বানাবেন টাকা, stock আর payment-সহ একটি পূর্ণ backend।
 
-এই গাইডটি একদম শুরু থেকে (Beginner) অ্যাডভান্সড (Advanced) এবং এক্সপার্ট (Expert) লেভেল পর্যন্ত ধাপে ধাপে সাজানো হয়েছে।
+---
 
-## 📚 Level 1: Foundation (Beginner)
+## 📖 আপনার অগ্রগতি
 
-এই লেভেলে আমরা Node.js এর একদম বেসিক কনসেপ্টগুলো শিখব। এটি শেষ করতে আনুমানিক **৪-৬ সপ্তাহ** সময় লাগতে পারে।
+<BookProgress section="/nodejs/" />
 
-### [1. Prerequisites & Setup](./prerequisites.md)
-Node.js শুরু করার আগে কিছু বেসিক ধারণা এবং এনভায়রনমেন্ট সেটআপ করা জরুরি।
-- Node.js কি এবং কেন?
-- JavaScript Runtime Environment (Browser vs Node.js)
-- V8 Engine এর ধারণা।
-- Node.js Installation (NVM সহ)।
-- প্রথম "Hello World" প্রোগ্রাম এবং REPL।
+প্রতিটি অধ্যায়ের শেষে "অধ্যায়টি পড়া শেষ" বোতামে চাপ দিন। ১, ৭ ও ৩০ দিন পরে এখানেই রিভিশনের কথা মনে করিয়ে দেওয়া হবে। হিসাবটি শুধু আপনার এই ব্রাউজারে জমা থাকে।
 
-### [2. JavaScript Fundamentals](./js-fundamentals.md)
-Node.js এর মূল ভিত্তি হলো JavaScript। তাই জাভাস্ক্রিপ্টের ফান্ডামেন্টালস খুব ভালোভাবে জানা থাকা জরুরি।
-- Variables & Data Types.
-- Control Flow & Loops.
-- Functions, Arrays, Objects.
-- Error Handling.
+## 🗺️ সূচিপত্র
 
-### [3. ES6+ Advanced JavaScript](./es6-advanced.md)
-ES6 (ECMAScript 2015) এবং এর পরের ভার্সনগুলোতে জাভাস্ক্রিপ্টে অনেক নতুন ফিচার যোগ হয়েছে যা Node.js ডেভেলপমেন্টে খুবই গুরুত্বপূর্ণ।
-- Arrow Functions, `let`, `const`.
-- Classes, Modules (ESM).
-- Promises, Async/Await.
-- Destructuring, Spread/Rest Operators.
+৬৪টি অধ্যায়, ১০টি Part। প্রথম নয়টি Part-এর শেষে একটি project ও মিশ্র প্রশ্ন, শেষ Part পুরোটাই project ও interview।
 
-### [4. Node.js Core Concepts](./core-concepts.md)
-Node.js কিভাবে কাজ করে তার ইন্টারনাল আর্কিটেকচার বোঝা।
-- Event Loop & Non-blocking I/O.
-- Single-threaded nature.
-- Global Objects.
+| Part | কী শিখবেন | অধ্যায় |
+| --- | --- | --- |
+| [Part 1: Node.js Basics](./prerequisites) | Install, JavaScript ঝালাই, module, npm, `.env`, Node ভেতরে | ১–৭ |
+| [Part 2: ভেতরের হাতিয়ার](./file-system) | ফাইল, event, buffer, stream, HTTP, `fetch` | ৮–১৪ |
+| [Part 3: Async গভীরে](./async-programming) | Promise, event loop, সীমা ও বাতিল, ভুল সামলানো, debug | ১৫–১৯ |
+| [Part 4: Express ও REST API](./express) | Middleware, validation, pagination, upload, docs, Fastify | ২০–২৭ |
+| [Part 5: Database](./database) | SQL, PostgreSQL, transaction, ORM, MongoDB, Redis | ২৮–৩৩ |
+| [Part 6: Login ও Security](./auth) | Session, JWT, অনুমতি, OAuth, আক্রমণ ও ওষুধ | ৩৪–৩৯ |
+| [Part 7: Test ও কাঠামো](./testing-quality) | `node:test`, API test, TypeScript, code সাজানো | ৪০–৪৩ |
+| [Part 8: Real-time ও Service](./realtime-communication) | SSE, WebSocket, queue, GraphQL, gRPC, NestJS, microservice | ৪৪–৫১ |
+| [Part 9: Production](./logging-monitoring) | Log, গতি, worker, Docker, CI/CD, cloud, system design | ৫২–৫৯ |
+| [Part 10: Project ও Interview](./project-url-shortener) | চারটি project, ৩৫টি প্রশ্ন | ৬০–৬৪ |
 
-### [5. NPM & Package Management](./npm.md)
-Node.js প্রজেক্টের ডিপেনডেন্সি ম্যানেজ করার জন্য NPM অপরিহার্য।
-- `package.json` এর বিস্তারিত।
-- প্যাকেজ ইন্সটল, আপডেট এবং রিমুভ করা।
-- Semantic Versioning.
+**কোথা থেকে শুরু করবেন?**
 
-### [6. Core Built-in Modules](./built-in-modules.md)
-Node.js এর পাওয়ারফুল বিল্ট-ইন মডিউলস।
-- `fs` (File System), `path`.
-- `os`, `events`, `http`.
+- **একদম নতুন:** [অধ্যায় ১](./prerequisites) থেকে ক্রমে, দিনে একটি করে। JavaScript-ও জানেন না? [অধ্যায় ২](./js-fundamentals) আর [৩](./es6-advanced) একটু ধীরে পড়ুন।
+- **JavaScript জানেন, backend নতুন:** [Module](./modules), [Node ভেতরে](./core-concepts), তারপর সোজা [Part 4](./express)।
+- **Express-এ API লেখেন, কিন্তু login আর database-এ ভয়:** [Part 5](./database), তারপর [Part 6](./auth)।
+- **App চলে, কিন্তু মাঝে মাঝে পড়ে যায় বা ধীর:** [Reliability](./reliability), [Performance](./performance), [Debugging](./debugging)।
+- **সামনে interview:** [প্রশ্ন ও উত্তর](./interview), আটকালে সেই অধ্যায়ে। আর হাতে একটি [project](./project-shop) রাখুন।
 
-### [7. Beginner Projects](./beginner-projects.md)
-ছোট ছোট ৬টি প্রজেক্ট করে আপনার শেখা কনসেপ্টগুলো ঝালাই করে নিন।
-- CLI Calculator, File Logger.
-- Basic HTTP Server, CSV Reader.
+## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
-## 🚀 Level 2: Intermediate (3-4 months)
+গল্প → সহজ উপমা → কোডে দেখি → "বলুন তো" → সাধারণ ভুল → পাঁচ লাইনে সারাংশ → যাচাই → হাতে-কলমে → রিভিশন।
 
-### [1. Express.js Framework](./express.md)
-Node.js এর সবচেয়ে জনপ্রিয় ওয়েব ফ্রেমওয়ার্ক।
-- Routing, Middleware, and Servers.
-- Template Engines & Static Files.
+**শুধু পড়বেন না, টাইপ করুন, আর ইচ্ছা করে ভাঙুন।** একবার নিজের হাতে SQL injection করলে আর কখনো লেখা জোড়া দিয়ে query লিখবেন না।
 
-### [2. RESTful API Development](./rest-api.md)
-প্রফেশনাল API ডিজাইনের মূলনীতি।
-- REST Principles, CRUD Operations.
-- Status Codes, Versioning.
+## 💻 কোডগুলো যেভাবে চালাবেন
 
-### [3. Database Integration](./database.md)
-ডেটা সংরক্ষণ এবং ম্যানেজমেন্ট।
-- **MongoDB** (With Mongoose).
-- **PostgreSQL/MySQL** (With Sequelize).
+- **লাগবে:** Node.js 26। বসানো [অধ্যায় ১-এ](./prerequisites)। বেশিরভাগ code 24-এও চলে।
+- **প্রতি অধ্যায়ের জন্য একটি নতুন folder:**
 
-### [4. Authentication & Security](./auth.md)
-অ্যাপ্লিকেশন সিকিউরিটি এবং লগইন সিস্টেম।
-- JWT (JSON Web Token), Bcrypt.
-- Session vs Token Auth.
-- Authorization & RBAC.
+```bash
+mkdir tea && cd tea
+npm init -y && npm pkg set type=module
+```
 
-### [5. Security Best Practices](./security.md)
-অ্যাপ্লিকেশনকে সুরক্ষিত রাখার উপায়।
-- Input Validation, Sanitization.
-- SQL Injection, XSS, CSRF Protection.
-- Rate Limiting, Helmet, CORS.
+- **কোডের ওপরে ফাইলের নাম** (যেমন `app.js`) থাকলে সেই নামে রাখুন; পরের কোড সেটি import করে। নাম না থাকলে `main.js`, আর নিচের "আউটপুট" হলো `node main.js`-এর ফল।
+- **`Terminal ১`, `Terminal ২`** মানে আলাদা জানালা। Server সেখানে চলতেই থাকে; বাকি কমান্ড আরেকটিতে দিন। একই Terminal-এ নতুন কমান্ড এলে আগেরটি `Ctrl+C` দিয়ে থামান।
+- **"চালাবেন না"** লেখা block দেখার জন্য: ভুল উদাহরণ, আলাদা সেবা লাগে, বা বাকি কোড নেই।
+- **Database লাগলে** Docker দিয়ে এক কমান্ডে, নিজের computer-এ কিছু না বসিয়ে:
 
-### [6. File Handling](./file-handling.md)
-ফাইল আপলোড, প্রসেসিং এবং স্টোরেজ ম্যানেজমেন্ট।
-- File Upload with Multer.
-- Image Processing with Sharp.
-- Cloud Storage (AWS S3, Cloudinary).
-- CSV/Excel Handling.
-- PDF Generation.
+```bash
+docker run --name shop-db -e POSTGRES_PASSWORD=secret -p 5432:5432 -d postgres:18-alpine
+docker run --name shop-redis -p 6379:6379 -d redis:8-alpine
+docker rm -f shop-db shop-redis   # কাজ শেষে
+```
 
-### [7. Error Handling & Debugging](./error-handling.md)
-Error management এবং debugging techniques।
-- Try-Catch Blocks.
-- Error Handling Middleware.
-- Custom Error Classes.
-- Error Logging (Winston).
-- Debugging with VS Code.
-- Stack Traces Analysis.
+- `curl -s` লিখলে নামানোর হিসাব দেখায় না। বইয়ের আউটপুটেও সেটি বাদ।
+- **Windows-এ** WSL ব্যবহার করুন, তাহলে সব কমান্ড হুবহু চলবে।
 
-### [8. Intermediate Projects](./intermediate-projects.md)
-Real-world projects দিয়ে skills practice করুন।
-- Blog API with Authentication.
-- E-commerce Backend (Products, Cart, Orders).
-- Social Media API (Posts, Comments, Likes).
-- Task Management System.
-- User Management with RBAC.
-- File Upload Service.
+ওপরে লেখা সব আউটপুট Node.js 26-এ সত্যিই চালিয়ে নেওয়া। সময়, এলোমেলো id আর তারিখ আপনার computer-এ আলাদা হবে।
 
-## 💎 Level 3: Advanced (3-4 months)
+---
 
-### [1. Advanced Express Patterns](./advanced-express.md)
-Professional application architecture এবং design patterns।
-- Custom Middleware Development.
-- Middleware Chaining.
-- Advanced Routing & Grouping.
-- MVC Pattern & Controllers.
-- Service Layer & Repository Pattern.
-- Dependency Injection & Design Patterns.
-
-### [2. Asynchronous Programming Deep Dive](./async-programming.md)
-Event Loop, Promises, এবং concurrency patterns।
-- Event Loop Architecture.
-- Microtasks vs Macrotasks.
-- Promise Internals.
-- Async Iterators & Generators.
-- Worker Threads & Child Processes.
-- Cluster Module & PM2.
-
-### [3. Streams & Buffers](./streams-buffers.md)
-Memory-efficient data processing এবং large file handling।
-- Stream Types (Readable, Writable, Duplex, Transform).
-- Buffer Operations.
-- Pipe Method & Pipelines.
-- Backpressure Handling.
-- Custom Stream Implementation.
-- Large File Processing.
-- Production Streaming Patterns.
-
-### [4. Real-time Communication](./realtime-communication.md)
-WebSockets, Socket.io এবং Server-Sent Events (SSE)।
-- WebSocket Protocol & Native Implementation.
-- Socket.io Setup & Configuration.
-- Events, Rooms & Namespaces.
-- Broadcasting Patterns.
-- Authentication & Authorization.
-- SSE (Server-Sent Events).
-- Scalability & Load Balancing.
-- Redis Adapter for Multi-server.
-- Security Best Practices.
-- Production Deployment.
-
-### [5. Testing & Quality Assurance](./testing-quality.md)
-Comprehensive testing strategies এবং best practices।
-- Testing Pyramid & Types.
-- Unit Testing Fundamentals.
-- Jest Framework Complete.
-- Mocha & Chai.
-- Supertest API Testing.
-- Mocking & Stubbing.
-- Test-Driven Development (TDD).
-- Code Coverage.
-- E2E Testing.
-- CI/CD Integration.
+**প্রস্তুত?** [অধ্যায় ১](./prerequisites) দিয়ে শুরু করুন।

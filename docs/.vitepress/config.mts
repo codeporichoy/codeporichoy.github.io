@@ -822,54 +822,140 @@ export default withMermaid({
         },
       ],
       '/nodejs/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/nodejs/' },
         {
-          text: 'Level 1: Foundation (Beginner)',
+          text: 'Part 1: Node.js Basics',
           collapsed: false,
           items: [
-            { text: 'Introduction', link: '/nodejs/' },
-            { text: 'Prerequisites & Setup', link: '/nodejs/prerequisites' },
-            { text: 'JavaScript Fundamentals', link: '/nodejs/js-fundamentals' },
-            { text: 'ES6+ Advanced JS', link: '/nodejs/es6-advanced' },
-            { text: 'Core Concepts', link: '/nodejs/core-concepts' },
-            { text: 'NPM & Packages', link: '/nodejs/npm' },
-            { text: 'Built-in Modules', link: '/nodejs/built-in-modules' },
-            { text: 'Beginner Projects', link: '/nodejs/beginner-projects' },
+            { text: '১. Node.js কী, আর বসানো', link: '/nodejs/prerequisites' },
+            { text: '২. যে JavaScript লাগবেই', link: '/nodejs/js-fundamentals' },
+            { text: '৩. আধুনিক JavaScript: যা সব কোডে দেখবেন', link: '/nodejs/es6-advanced' },
+            { text: '৪. Module: কোড ভাগ করা, ESM ও CommonJS', link: '/nodejs/modules' },
+            { text: '৫. npm: অন্যের কোড নেওয়া, সাবধানে', link: '/nodejs/npm' },
+            { text: '৬. Process: Argument, Setting ও বিদায়', link: '/nodejs/process-env' },
+            { text: '৭. Node ভেতরে কীভাবে চলে', link: '/nodejs/core-concepts' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-1-review' },
           ]
         },
         {
-          text: 'Level 2: Intermediate',
+          text: 'Part 2: ভেতরের হাতিয়ার',
           collapsed: true,
           items: [
-            { text: 'Express.js Framework', link: '/nodejs/express' },
-            { text: 'RESTful API Development', link: '/nodejs/rest-api' },
-            { text: 'Database Integration', link: '/nodejs/database' },
-            { text: 'Authentication & Security', link: '/nodejs/auth' },
-            { text: 'Security Best Practices', link: '/nodejs/security' },
-            { text: 'File Handling', link: '/nodejs/file-handling' },
-            { text: 'Error Handling & Debugging', link: '/nodejs/error-handling' },
-            { text: 'Intermediate Projects', link: '/nodejs/intermediate-projects' },
+            { text: '৮. ফাইল ও Folder', link: '/nodejs/file-system' },
+            { text: '৯. path, url, crypto, os: ছোট যন্ত্রের বাক্স', link: '/nodejs/built-in-modules' },
+            { text: '১০. EventEmitter: খবর দেওয়া, খবর শোনা', link: '/nodejs/events' },
+            { text: '১১. Buffer: কাঁচা byte নিয়ে কাজ', link: '/nodejs/buffers' },
+            { text: '১২. Stream: বালতি নয়, পাইপ', link: '/nodejs/streams-buffers' },
+            { text: '১৩. HTTP: Framework ছাড়া একটি server', link: '/nodejs/http-server' },
+            { text: '১৪. fetch: অন্য server-এর সাথে কথা', link: '/nodejs/fetch' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-2-review' },
           ]
         },
         {
-          text: 'Level 3: Advanced',
+          text: 'Part 3: Async গভীরে',
           collapsed: true,
           items: [
-            { text: 'Advanced Express Patterns', link: '/nodejs/advanced-express' },
-            { text: 'NestJS Framework', link: '/nodejs/nestjs' },
-            { text: 'Prisma ORM', link: '/nodejs/prisma' },
-            { text: 'Asynchronous Programming', link: '/nodejs/async-programming' },
-            { text: 'Streams & Buffers', link: '/nodejs/streams-buffers' },
-            { text: 'Real-time Communication', link: '/nodejs/realtime-communication' },
-            { text: 'Testing & Quality Assurance', link: '/nodejs/testing-quality' },
+            { text: '১৫. Callback থেকে async/await', link: '/nodejs/async-programming' },
+            { text: '১৬. Event Loop: রিনার চক্কর, ধাপে ধাপে', link: '/nodejs/event-loop' },
+            { text: '১৭. একসাথে কতজন: সীমা, বাতিল, তালা', link: '/nodejs/concurrency' },
+            { text: '১৮. ভুল সামলানো: ধরা, বলা, মরা', link: '/nodejs/error-handling' },
+            { text: '১৯. Debugging: গোয়েন্দার যন্ত্রপাতি', link: '/nodejs/debugging' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-3-review' },
           ]
         },
         {
-          text: 'Level 4: Expert',
+          text: 'Part 4: Express ও REST API',
           collapsed: true,
           items: [
-            { text: 'gRPC & tRPC', link: '/nodejs/grpc-trpc' },
+            { text: '২০. Express: প্রথম আসল API', link: '/nodejs/express' },
+            { text: '২১. Middleware ও Error Handler', link: '/nodejs/advanced-express' },
+            { text: '২২. REST: এমন ঠিকানা যা আন্দাজ করা যায়', link: '/nodejs/rest-api' },
+            { text: '২৩. Validation: দরজায় পাহারাদার', link: '/nodejs/validation' },
+            { text: '২৪. Pagination, Filter ও Sort', link: '/nodejs/pagination' },
+            { text: '২৫. File Upload: ছবি নেওয়া, নিরাপদে', link: '/nodejs/file-handling' },
+            { text: '২৬. API Documentation: OpenAPI', link: '/nodejs/api-docs' },
+            { text: '২৭. Fastify, Hono, নাকি Express?', link: '/nodejs/fastify' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-4-review' },
           ]
-        }
+        },
+        {
+          text: 'Part 5: Database',
+          collapsed: true,
+          items: [
+            { text: '২৮. Database ও SQL: Restart-এর পরেও মনে রাখা', link: '/nodejs/database' },
+            { text: '২৯. PostgreSQL ও Connection Pool', link: '/nodejs/postgres' },
+            { text: '৩০. Transaction ও Migration: সব, নয়তো কিছুই না', link: '/nodejs/transactions' },
+            { text: '৩১. ORM: Drizzle ও Prisma', link: '/nodejs/prisma' },
+            { text: '৩২. MongoDB ও Mongoose: Document Database', link: '/nodejs/mongodb' },
+            { text: '৩৩. Cache ও Redis: উত্তর হাতের কাছে', link: '/nodejs/caching' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-5-review' },
+          ]
+        },
+        {
+          text: 'Part 6: Login ও Security',
+          collapsed: true,
+          items: [
+            { text: '৩৪. Login: Password ও Session', link: '/nodejs/auth' },
+            { text: '৩৫. JWT: স্বাক্ষর করা Token', link: '/nodejs/jwt' },
+            { text: '৩৬. Authorization: কে কী পারবে', link: '/nodejs/authorization' },
+            { text: '৩৭. OAuth ও "Google দিয়ে Login"', link: '/nodejs/oauth' },
+            { text: '৩৮. Web Security: API-র পাহারা', link: '/nodejs/security' },
+            { text: '৩৯. Security: Package, গোপন তথ্য ও Webhook', link: '/nodejs/advanced-security' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-6-review' },
+          ]
+        },
+        {
+          text: 'Part 7: Test ও কাঠামো',
+          collapsed: true,
+          items: [
+            { text: '৪০. Test লেখা: node:test দিয়ে', link: '/nodejs/testing-quality' },
+            { text: '৪১. API Test: আসল Request দিয়ে', link: '/nodejs/api-testing' },
+            { text: '৪২. Node.js-এ TypeScript', link: '/nodejs/typescript' },
+            { text: '৪৩. বড় হলে সাজানো: Layer, Module, Dependency', link: '/nodejs/code-structure' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-7-review' },
+          ]
+        },
+        {
+          text: 'Part 8: Real-time ও Service',
+          collapsed: true,
+          items: [
+            { text: '৪৪. Real-time: SSE ও WebSocket', link: '/nodejs/realtime-communication' },
+            { text: '৪৫. Socket.IO: ঘর, উত্তর ও আবার জোড়া', link: '/nodejs/socketio' },
+            { text: '৪৬. Background Job: BullMQ', link: '/nodejs/jobs-queues' },
+            { text: '৪৭. Message Queue: RabbitMQ, Kafka ও Outbox', link: '/nodejs/message-queues' },
+            { text: '৪৮. GraphQL: যতটুকু চাই, ততটুকু', link: '/nodejs/graphql' },
+            { text: '৪৯. gRPC ও tRPC: দূরের Function ডাকা', link: '/nodejs/grpc-trpc' },
+            { text: '৫০. NestJS: সাজানো বড় বাড়ি', link: '/nodejs/nestjs' },
+            { text: '৫১. Microservice: ভাগ করব, নাকি করব না?', link: '/nodejs/microservices' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-8-review' },
+          ]
+        },
+        {
+          text: 'Part 9: Production',
+          collapsed: true,
+          items: [
+            { text: '৫২. Log, Metrics ও Trace: চলন্ত App-এর চোখ', link: '/nodejs/logging-monitoring' },
+            { text: '৫৩. Performance: আগে মাপুন', link: '/nodejs/performance' },
+            { text: '৫৪. Worker Thread ও Cluster: সব Core কাজে লাগানো', link: '/nodejs/workers-cluster' },
+            { text: '৫৫. Reliability: ভাঙবেই, তবু চলবে', link: '/nodejs/reliability' },
+            { text: '৫৬. Node App-এর Docker Image', link: '/nodejs/docker' },
+            { text: '৫৭. CI/CD: Push থেকে Production', link: '/nodejs/cicd' },
+            { text: '৫৮. কোথায় চালাবেন: VPS, Platform, Serverless', link: '/nodejs/cloud' },
+            { text: '৫৯. System Design: একটি থেকে লাখো', link: '/nodejs/system-design' },
+            { text: '🛠 Project ও Revision', link: '/nodejs/part-9-review' },
+          ]
+        },
+        {
+          text: 'Part 10: Project ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৬০. Project ১: Link ছোট করার সেবা', link: '/nodejs/project-url-shortener' },
+            { text: '৬১. Project ২: Blog API, TypeScript-এ', link: '/nodejs/project-blog-api' },
+            { text: '৬২. Project ৩: Chat, যেখানে Message হারায় না', link: '/nodejs/project-chat' },
+            { text: '৬৩. Project ৪: দোকান, টাকা ও Stock-সহ', link: '/nodejs/project-shop' },
+            { text: '৬৪. Interview: যা সত্যিই জিজ্ঞেস করে', link: '/nodejs/interview' },
+          ]
+        },
       ],
       '/system-design/': [
         {
