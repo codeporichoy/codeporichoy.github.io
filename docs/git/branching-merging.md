@@ -1,121 +1,239 @@
-# Git Branching & Merging
+# ৬. Branch ও Merge
 
-Branching এবং Merging হলো Git-এর সবচেয়ে শক্তিশালী ফিচার। এটি আপনাকে মেইন কোডবেস এফেক্ট না করে নতুন ফিচার নিয়ে কাজ করতে দেয়।
+> **এই অধ্যায় শেষে পারবেন:** মূল কোড না ছুঁয়ে আলাদা branch-এ কাজ করতে, আর শেষে নিরাপদে মিলিয়ে দিতে।
+>
+> **আগে জানা দরকার:** [ভালো Commit](./best-practices)
 
-## What are Branches?
+## গল্প দিয়ে শুরু
 
-**Branch** হলো কোডের একটি প্যারালাল লাইন।
+দোকান খোলা, ক্রেতা ভর্তি। এর মধ্যেই সাজসজ্জা বদলাতে চান। দোকানের ভেতরেই ভাঙচুর শুরু করবেন? না। পেছনের ঘরে নতুন তাক বানাবেন, পরীক্ষা করবেন, তারপর এক রাতে বসিয়ে দেবেন। ভালো না লাগলে পেছনের ঘরেই ফেলে দেবেন, **দোকান জানবেও না**।
 
-- ডিফল্টভাবে Git-এ একটি ব্রাঞ্চ থাকে: `master` বা `main`.
-- নতুন ফিচারের জন্য আমরা নতুন ব্রাঞ্চ তৈরি করি (যেমন `feature-login`), কাজ শেষ হলে মেইন ব্রাঞ্চের সাথে মার্জ করি।
+## সহজ করে ভাবুন: Branch হলো একটি চলন্ত sticker
 
-### Basic Commands
+অনেকে ভাবেন branch মানে সব ফাইলের কপি। না! Branch শুধু একটি **নাম লেখা sticker**, একটি commit-এর গায়ে লাগানো। নতুন commit দিলে sticker এক ঘর এগোয়। তাই branch বানানো চোখের পলকের কাজ।
 
-#### 1. Create a Branch
+`HEAD` হলো আরেকটি sticker: "**আমি এখন এখানে**"।
 
-```bash
-git branch [branch-name]
-# Example:
-git branch feature-login
+```mermaid
+gitGraph
+    commit id: "A"
+    commit id: "B"
+    branch feature
+    commit id: "C"
+    commit id: "D"
+    checkout main
+    commit id: "E"
+    merge feature
 ```
 
-#### 2. Monitor Branches
+## টার্মিনালে দেখি
+
+### ১. বানানো, যাওয়া, দেখা
 
 ```bash
-git branch      # সব ব্রাঞ্চের লিস্ট এবং বর্তমান ব্রাঞ্চ দেখায়
-```
+git init -q shop && cd shop
+echo "Rice" > list.txt
+git add . && git commit -qm "Start list"
 
-#### 3. Switch Branches (`checkout` vs `switch`)
+git switch -c feature/dal
+echo "Dal" >> list.txt
+git commit -qam "Add dal"
+git branch
+cat list.txt
 
-অন্য ব্রাঞ্চে যেতে:
-
-```bash
-# Old way
-git checkout feature-login
-
-# New way (Git 2.23+)
-git switch feature-login
-```
-
-#### 4. Create & Switch in One Command
-
-```bash
-git checkout -b new-feature
-# or
-git switch -c new-feature
-```
-
----
-
-## Merging Branches
-
-কাজ শেষ হওয়ার পর ব্রাঞ্চটি মেইন ব্রাঞ্চের সাথে যুক্ত করাকে **Merging** বলে।
-
-১. প্রথমে `main` ব্রাঞ্চে যান:
-
-```bash
 git switch main
+cat list.txt
 ```
 
-২. ফিচার ব্রাঞ্চটি মার্জ করুন:
+```text [আউটপুট]
+Switched to a new branch 'feature/dal'
+* feature/dal
+  main
+Rice
+Dal
+Switched to branch 'main'
+Rice
+```
+
+`main`-এ ফিরতেই ডাল উধাও, `feature/dal`-এ গেলে আবার আসবে। Git আপনার folder-এর ফাইলই বদলে দেয়।
+
+`git switch -c` = বানাও ও যাও। পুরোনো লেখায় দেখবেন `git checkout -b`, একই কাজ। `checkout` অনেক রকম কাজ করত বলে ২০১৯-এ তা ভেঙে `switch` (branch) আর `restore` (ফাইল) হয়েছে।
+
+### ২. Fast-forward: শুধু sticker এগোনো
+
+`main`-এ এর মধ্যে নতুন কিছু হয়নি, তাই মেলানোর কিছুই নেই:
 
 ```bash
-git merge feature-login
+git merge feature/dal
+git log --oneline --graph
 ```
 
-### Merge Strategies
-
-#### 1. Fast-Forward Merge
-
-- যদি `main` ব্রাঞ্চে নতুন কোনো কমিট না হয়ে থাকে, তবে Git শুধু পয়ন্টার সামনে এগিয়ে দেয়।
-- কোনো নতুন "Merge Commit" তৈরি হয় না।
-
-#### 2. 3-Way Merge (Recursive)
-
-- যদি `main` এবং `feature` দুই ব্রাঞ্চেই আলাদা আলাদা কমিট থাকে, তবে Git দুই ব্রাঞ্চের পরিবর্তন এবং তাদের কমন এনসেস্টর (Common Ancestor) নিয়ে একটি নতুন **Merge Commit** তৈরি করে।
-
----
-
-## Merge Conflicts & Resolution
-
-যখন একই ফাইলের একই লাইনে দুই ব্রাঞ্চে দুই রকম পরিবর্তন থাকে, তখন Git অটোমেটিক মার্জ করতে পারে না। একে **Merge Conflict** বলে।
-
-### How to Resolve?
-
-১. `git status` দিয়ে দেখুন কোন ফাইলে কনফ্লিক্ট হয়েছে।
-২. ফাইলটি ওপেন করুন। Git কনফ্লিক্ট এরিয়া মার্ক করে দেয়:
-
-```
-<<<<<<< HEAD
-print("Hello from Main")
-=======
-print("Hello from Feature")
->>>>>>> feature-login
+```text [আউটপুট]
+Updating 94e8981..0d367b3
+Fast-forward
+ list.txt | 1 +
+ 1 file changed, 1 insertion(+)
+* 0d367b3 Add dal
+* 94e8981 Start list
 ```
 
-৩. অপ্রয়োজনীয় লাইন মুছে আপনার কাঙ্খিত কোডটি রাখুন।
-৪. ফাইল সেভ করুন।
-৫. `git add [file]` এবং `git commit` করুন।
+### ৩. Three-way: দুই পথ মেলানো
 
----
-
-## Git Rebase
-
-Rebase হলো হিস্ট্রি ক্লিন রাখার একটি পদ্ধতি। এটি মার্জের বিকল্প।
-
-### Merge vs Rebase
-
-- **Merge:** হিস্ট্রি প্রিজার্ভ করে (Non-destructive)। ব্রাঞ্চিং স্ট্রাকচার দেখা যায়।
-- **Rebase:** আপনার ব্রাঞ্চের বেস (Base) পরিবর্তন করে `main`-এর লেটেস্ট কমিটে নিয়ে যায়। এতে হিস্ট্রি লিনিয়ার (Linear) হয়।
-
-⚠️ **Warning:** পাবলিক বা শেয়ার্ড ব্রাঞ্চে (যেমন `main`) কখনো Rebase করবেন না। শুধু নিজের লোকাল ফিচার ব্রাঞ্চে Rebase ব্যবহার করুন।
-
-### Interactive Rebase
-
-কমিট হিস্ট্রি এডিট করতে (squash, reword, drop):
+এবার দুই দিকেই কাজ হয়েছে:
 
 ```bash
-git rebase -i HEAD~3
+git switch -qc feature/fruit
+echo "Mango" > fruit.txt
+git add . && git commit -qm "Add fruit list"
+
+git switch -q main
+echo "Shop opens at 9" > README.md
+git add . && git commit -qm "Add opening hours"
+
+git merge --no-edit feature/fruit
+git log --oneline --graph
 ```
 
-এটি গত ৩টি কমিট নিয়ে একটি এডিটর ওপেন করবে যেখানে আপনি কমিট মডিফাই করতে পারবেন।
+```text [আউটপুট]
+Merge made by the 'ort' strategy.
+ fruit.txt | 1 +
+ 1 file changed, 1 insertion(+)
+ create mode 100644 fruit.txt
+*   422c05f Merge branch 'feature/fruit'
+|\
+| * 92be1d4 Add fruit list
+* | c41b5e2 Add opening hours
+|/
+* 0d367b3 Add dal
+* 94e8981 Start list
+```
+
+Git তিনটি জিনিস দেখে: দুই মাথা, আর তাদের **শেষ মিলিত commit** (merge base)। যে পাশে বদল হয়েছে সেটি নেয়। দুপাশে **একই জায়গা** বদলালে তবেই [conflict](./merge-conflicts)। ফল হলো একটি merge commit, যার **দুটি বাবা**।
+
+### ৪. Merge-এর তিন রূপ
+
+| রূপ | ইতিহাস | কখন |
+| --- | --- | --- |
+| `git merge` | সুযোগ পেলে fast-forward | নিজের ছোট কাজ |
+| `git merge --no-ff` | সবসময় merge commit | "এই feature কখন এলো" দেখতে চাইলে |
+| `git merge --squash` | সব মিলে **একটি** সাধারণ commit | এলোমেলো WIP commit-ওয়ালা branch |
+
+```bash
+git switch -qc feature/veg
+echo "Potato" > veg.txt && git add . && git commit -qm "wip"
+echo "Onion" >> veg.txt && git commit -qam "wip 2"
+git switch -q main
+git merge --squash feature/veg
+git commit -qm "Add vegetable list"
+git log --oneline -3
+```
+
+```text [আউটপুট]
+Updating 422c05f..dac4cfd
+Fast-forward
+Squash commit -- not updating HEAD
+ veg.txt | 2 ++
+ 1 file changed, 2 insertions(+)
+ create mode 100644 veg.txt
+26904c0 Add vegetable list
+422c05f Merge branch 'feature/fruit'
+c41b5e2 Add opening hours
+```
+
+### ৫. কাজ শেষে পরিষ্কার
+
+```bash
+git branch --merged
+git branch -d feature/dal feature/fruit
+git branch -d feature/veg
+git branch -D feature/veg
+```
+
+```text [আউটপুট]
+  feature/dal
+  feature/fruit
+* main
+Deleted branch feature/dal (was 0d367b3).
+Deleted branch feature/fruit (was 92be1d4).
+error: the branch 'feature/veg' is not fully merged
+hint: If you are sure you want to delete it, run 'git branch -D feature/veg'
+hint: Disable this message with "git config set advice.forceDeleteBranch false"
+Deleted branch feature/veg (was dac4cfd).
+```
+
+`-d` নিরাপদ: না-মেলানো branch মোছে না। Squash করলে Git বোঝে না যে কাজটি এসে গেছে, তাই আপত্তি করল। নিশ্চিত হলে `-D`। Branch মোছা মানে sticker তোলা, commit সাথে সাথে মোছে না ([reflog](./reflog)-এ কিছুদিন থাকে)।
+
+## বলুন তো, কোন commit-গুলো `main`-এ থাকবে?
+
+`main`-এ A, B। সেখান থেকে `x` branch-এ C, D। তারপর `main`-এ ফিরে `x` থেকে `y` branch বানিয়ে E। এখন `git switch main && git merge y`।
+
+::: details উত্তর দেখুন
+A, B, C, D, E। `y` বানানো হয়েছিল `x`-এর মাথা থেকে, তাই তার পেছনে C, D-ও আছে। Branch আনে তার **পুরো পূর্বপুরুষ**, শুধু নিজের commit নয়। নতুন branch বানানোর আগে তাই দেখে নিন কোথায় দাঁড়িয়ে আছেন, বা বলে দিন: `git switch -c y main`।
+:::
+
+## সাধারণ ভুল
+
+**১. ভুল branch-এ commit।** এখনো push না হলে: `git switch -c ঠিক-branch` (commit সাথে যাবে), তারপর `main`-কে এক ঘর পেছান। বিস্তারিত [ভুল ফেরানো](./undoing-cleaning)।
+
+**২. মাসের পর মাস এক branch।** যত দেরি, conflict তত বড়। ছোট branch, দ্রুত merge।
+
+**৩. Commit না করে branch বদলানো।** Git পারলে বদলগুলো **সাথে নিয়ে যায়**, না পারলে থামায়। আগে commit বা [stash](./stash-worktree)।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Branch একটি commit-এর গায়ে লাগানো sticker।
+2. `git switch -c নাম` বানায় ও নিয়ে যায়।
+3. এক দিকেই কাজ হলে fast-forward, দুদিকে হলে merge commit।
+4. `--squash` অনেক commit-কে একটি করে।
+5. Merge শেষে `git branch -d`।
+
+## নিজেকে যাচাই করুন
+
+**১. ১০০টি branch-এ কি repository ১০০ গুণ বড় হয়?**
+
+::: details উত্তর
+না। প্রতিটি branch শুধু একটি hash লেখা ছোট নাম।
+:::
+
+**২. Merge চলছে, মাঝপথে বাতিল করতে চাই।**
+
+::: details উত্তর
+`git merge --abort`।
+:::
+
+## হাতে-কলমে
+
+`main` থেকে `feature/a` ও `feature/b` বানান, দুটিতে আলাদা ফাইল। দুটিকেই `--no-ff` দিয়ে merge করে graph দেখুন।
+
+::: details সমাধান
+```bash
+for name in a b; do
+  git switch -qc feature/$name main
+  echo "$name" > $name.txt
+  git add . && git commit -qm "Add $name"
+done
+git switch -q main
+git merge -q --no-ff --no-edit feature/a
+git merge -q --no-ff --no-edit feature/b
+git log --oneline --graph -5
+```
+
+```text [আউটপুট]
+*   68bbe11 Merge branch 'feature/b'
+|\
+| * 7af5050 Add b
+* |   c03032c Merge branch 'feature/a'
+|\ \
+| |/
+|/|
+| * c72c423 Add a
+|/
+* 26904c0 Add vegetable list
+```
+:::
+
+## রিভিশন
+
+- Sticker-এর তুলনায় branch আর HEAD কী?
+- কখন fast-forward হয়, কখন হয় না?
+- `-d` আর `-D`-এর পার্থক্য?

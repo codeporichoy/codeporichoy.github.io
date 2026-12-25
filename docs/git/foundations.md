@@ -1,136 +1,227 @@
-# Git Foundations
+# ১. Git কী, আর প্রথম Commit
 
-ভার্সন কন্ট্রোল সিস্টেম (VCS) যেকোনো সফটওয়্যার ডেভেলপমেন্টের মেরুদণ্ড। Git হলো বর্তমানে বিশ্বের সবচেয়ে জনপ্রিয় Distributed Version Control System.
+> **এই অধ্যায় শেষে পারবেন:** Git install করে নাম-পরিচয় বসাতে, আর একটি folder-কে repository বানিয়ে প্রথম commit দিতে।
+>
+> **আগে জানা দরকার:** Terminal-এ `cd`, `ls`, `mkdir` চালাতে পারা
 
-## What is Version Control?
+## গল্প দিয়ে শুরু
 
-**Version Control** হলো এমন একটি সিস্টেম যা কোনো ফাইলের বা ফাইল সেটের পরিবর্তনগুলো সময়ানুসারে রেকর্ড করে রাখে, যাতে আপনি পরবর্তীতে যেকোনো নির্দিষ্ট ভার্সনে ফিরে যেতে পারেন।
+`thesis_final.docx`, `thesis_final2.docx`, `thesis_final_FINAL.docx`, `thesis_final_sir_dekhechen.docx`। কোনটি আসল? গত মঙ্গলবারের যে প্যারাটি মুছে ফেলেছিলেন, সেটি কোনটিতে? আর বন্ধুও যদি একই ফাইলে লেখে? Git এই folder-ভর্তি "final"-এর হাত থেকে বাঁচায়: ফাইল থাকে একটিই, আর তার **পুরো ইতিহাস** থাকে পেছনে।
 
-### Why use it?
+## সহজ করে ভাবুন: গেমের save point
 
-- **History Tracking:** কে, কখন, এবং কেন কোড পরিবর্তন করেছে তা জানা যায়।
-- **Collaboration:** একাধিক ডেভেলপার একই প্রজেক্টে কনফ্লিক্ট ছাড়াই কাজ করতে পারে।
-- **Backup:** প্রতিটি ডেভেলপারের কাছে প্রজেক্টের সম্পূর্ণ ব্যাকআপ থাকে (DVCS-এর ক্ষেত্রে)।
+গেমে কঠিন জায়গার আগে save করেন। হারলে সেখান থেকে আবার শুরু। Git-এ সেই save point-এর নাম **commit**। প্রতিটি commit বলে:
 
-## Centralized vs Distributed VCS
+- সেই মুহূর্তে সব ফাইল কেমন ছিল
+- কে, কখন করেছে
+- কেন করেছে (message)
+- তার আগের save point কোনটি
 
-### Centralized VCS (CVCS)
-
-- একটি সেন্ট্রাল সার্ভারে সব ফাইল এবং হিস্ট্রি থাকে (যেমন: SVN, Perforce)।
-- ডেভেলপাররা সার্ভার থেকে ফাইল চেক-আউট করে এবং কাজ শেষে চেক-ইন করে।
-- **সমস্যা:** সার্ভার ডাউন হলে কেউ কাজ করতে পারে না বা হিস্ট্রি দেখতে পারে না।
-
-### Distributed VCS (DVCS)
-
-- প্রতিটি ডেভেলপারের কম্পিউটারে প্রজেক্টের **সম্পূর্ণ কপি** (ফাইল + সম্পূর্ণ হিস্ট্রি) থাকে (যেমন: Git, Mercurial)।
-- সার্ভার ডাউন থাকলেও লোকালি সব কাজ (commit, log, branch) করা যায়।
-- পরে সার্ভারের সাথে Sync (push/pull) করা হয়।
-
----
-
-## Installation & Setup
-
-### Installing Git
-
-- **Windows:** [git-scm.com](https://git-scm.com/) থেকে ইনস্টলার ডাউনলোড করে ইনস্টল করুন।
-- **Linux (Ubuntu/Debian):** `sudo apt install git`
-- **Mac:** `brew install git`
-
-### Initial Configuration
-
-ইনস্টল করার পর প্রথম কাজ হলো আপনার নাম এবং ইমেইল সেট করা। Git প্রতিটি কমিটে এই তথ্য ব্যবহার করে।
-
-```bash
-git config --global user.name "Your Name"
-git config --global user.email "your.email@example.com"
+```mermaid
+gitGraph
+    commit id: "প্রথম পাতা"
+    commit id: "দাম যোগ"
+    commit id: "বানান ঠিক"
 ```
 
-কনফিগারেশন চেক করতে:
+আর Git **distributed**: আপনার computer-এই পুরো ইতিহাসের কপি থাকে, internet ছাড়াই commit করা যায়। পুরোনো ব্যবস্থায় (যেমন SVN) ইতিহাস থাকত শুধু কেন্দ্রীয় server-এ, সেটি বন্ধ মানে কাজও বন্ধ।
 
-```bash
-git config --list
+::: tip Git আর GitHub এক নয়
+**Git** আপনার computer-এ চলা program। **GitHub** একটি website, যেখানে Git repository রাখা ও ভাগ করা যায়। GitLab, Bitbucket একই কাজের অন্য জায়গা।
+:::
+
+## টার্মিনালে দেখি
+
+### ১. Install
+
+```bash [চালাবেন না]
+# Windows: https://git-scm.com থেকে, তারপর "Git Bash" খুলুন
+winget install --id Git.Git -e
+
+# macOS
+brew install git
+
+# Ubuntu / Debian
+sudo apt install git
+
+git --version
 ```
 
----
+Windows-এ এই বইয়ের সব কমান্ড **Git Bash**-এ চালান, তাহলে হুবহু মিলবে।
 
-## Git Architecture: The Three States
+### ২. একবারের পরিচয়পত্র
 
-Git-এ ফাইল মূলত তিনটি অবস্থায় থাকতে পারে:
-
-1.  **Working Directory:**
-    - এটি আপনার প্রজেক্টের বর্তমান ফোল্ডার যেখানে আপনি ফাইল তৈরি বা এডিট করছেন।
-    - এখানকার পরিবর্তনগুলো Git এখনো ট্র্যাক করছে না (Untracked or Modified)।
-
-2.  **Staging Area (Index):**
-    - এটি একটি ভার্চুয়াল জোন। আপনি যখন `git add` করেন, তখন ফাইলগুলো এখানে জমা হয়।
-    - এটি নির্দেশ করে যে পরবর্তী কমিটে কী কী ফাইল যাবে।
-
-3.  **Repository (.git directory):**
-    - যখন আপনি `git commit` করেন, তখন Staging Area থেকে ফাইলগুলো স্থায়ীভাবে `.git` ডিরেক্টরিতে সেভ হয়।
-    - এটিই আপনার প্রজেক্টের পার্মানেন্ট হিস্ট্রি।
-
----
-
-## Basic Commands
-
-### 1. Initialize a Repository (`git init`)
-
-নতুন প্রজেক্ট শুরু করতে:
+প্রতিটি commit-এ আপনার নাম-ইমেইল লেখা থাকবে, তাই আগে জানিয়ে দিন:
 
 ```bash
-mkdir my-project
-cd my-project
+git config --global user.name "Rina"
+git config --global user.email "rina@example.com"
+git config --global init.defaultBranch main
+git config --global --list
+```
+
+```text [আউটপুট]
+user.name=Rina
+user.email=rina@example.com
+init.defaultbranch=main
+core.editor=true
+```
+
+(`core.editor` লাইনটি এই বইয়ের পরীক্ষার জন্য। আপনারটি আলাদা হতে পারে।) VS Code-এ message লিখতে চাইলে: `git config --global core.editor "code --wait"`।
+
+### ৩. Repository বানানো
+
+```bash
+mkdir shop && cd shop
 git init
+ls -A
 ```
 
-এটি একটি `.git` ফোল্ডার তৈরি করে।
-
-### 2. Clone a Repository (`git clone`)
-
-অন্য কোথাও থাকা প্রজেক্ট (যেমন GitHub) ডাউনলোড করতে:
-
-```bash
-git clone https://github.com/username/repo-name.git
+```text [আউটপুট]
+Initialized empty Git repository in /home/rina/shop/.git/
+.git
 ```
 
-### 3. Check Status (`git status`)
+`.git` folder-টিই সব: ইতিহাস, settings, সবকিছু। এটি মুছলে ফাইল থাকবে, **ইতিহাস শেষ**।
 
-ফাইলগুলোর বর্তমান অবস্থা (Modified, Staged, Untracked) দেখতে:
+### ৪. প্রথম commit
 
 ```bash
+echo "Rice 60" > prices.txt
 git status
 ```
 
-### 4. Add Files (`git add`)
+```text [আউটপুট]
+On branch main
 
-ফাইলকে Working Directory থেকে Staging Area-তে নিতে:
+No commits yet
 
-```bash
-git add filename.txt      # একটি ফাইল অ্যাড করতে
-git add .                 # সব ফাইল অ্যাড করতে
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	prices.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
 ```
 
-### 5. Commit Changes (`git commit`)
-
-Staging Area-র ফাইলগুলো রিপোজিটরিতে সেভ করতে:
+Git ফাইলটি দেখেছে, কিন্তু এখনো তার খেয়াল রাখছে না (**untracked**)। দুই ধাপে save:
 
 ```bash
-git commit -m "Initial commit"
+git add prices.txt
+git commit -m "Add price list"
 ```
 
-`-m` ফ্ল্যাগ দিয়ে মিনিংফুল মেসেজ দেওয়া জরুরি।
+```text [আউটপুট]
+[main (root-commit) 71e0ead] Add price list
+ 1 file changed, 1 insertion(+)
+ create mode 100644 prices.txt
+```
 
-### 6. View History (`git log`)
+`add` মানে "এটি পরের save-এ যাবে", `commit` মানে "এখন save করো"। কেন দুই ধাপ, তা [পরের অধ্যায়ে](./staging)।
 
-কমিট হিস্ট্রি দেখতে:
+### ৫. আরেকটি, তারপর ইতিহাস
 
 ```bash
-git log
-git log --oneline         # সব কমিট এক লাইনে দেখতে
+echo "Dal 110" >> prices.txt
+git commit -am "Add dal"
+git log --oneline
 ```
 
-## Summary Workflow
+```text [আউটপুট]
+[main 7ee30a0] Add dal
+ 1 file changed, 1 insertion(+)
+7ee30a0 Add dal
+71e0ead Add price list
+```
 
-1. কোড লিখুন বা পরিবর্তন করুন (**Working Directory**)।
-2. `git add` দিয়ে ফাইলগুলো সিলেক্ট করুন (**Staging Area**)।
-3. `git commit` দিয়ে সেভ করুন (**Repository**)।
+`-a` মানে আগে থেকে চেনা সব বদলানো ফাইল নিজে নিজে `add`। **নতুন** ফাইলে এটি কাজ করে না।
+
+বাঁয়ের `a1b2c3d`-এর মতো লেখাটি commit-এর **hash**, তার জাতীয় পরিচয়পত্র নম্বর। আপনার computer-এ সংখ্যাগুলো **আলাদা হবে**, কারণ নাম, সময় সব মিলিয়ে এটি হিসাব হয়।
+
+### ৬. কারও repository নামানো
+
+```bash [চালাবেন না]
+git clone https://github.com/codeporichoy/codeporichoy.github.io.git
+```
+
+`init` মানে শূন্য থেকে শুরু, `clone` মানে পুরো ইতিহাসসহ কপি।
+
+## বলুন তো, কী হবে?
+
+```bash
+echo "Oil 180" > oil.txt
+git commit -am "Add oil price"
+```
+
+::: details উত্তর দেখুন
+```text [আউটপুট]
+On branch main
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	oil.txt
+
+nothing added to commit but untracked files present (use "git add" to track)
+```
+
+`oil.txt` নতুন, তাই `-a` তাকে ধরেনি। Commit করার মতো কিছু পাওয়া যায়নি। আগে `git add oil.txt` লাগবে।
+:::
+
+## সাধারণ ভুল
+
+**১. Home folder-এ `git init`।** পুরো computer-ই repository হয়ে যায়। আগে project folder-এ `cd` করুন। ভুল হলে সেখানকার `.git` মুছুন, তবে আগে `ls -A` দিয়ে নিশ্চিত হয়ে।
+
+**২. নাম-ইমেইল না বসানো।** Git বলবে `Please tell me who you are`। ২ নম্বর ধাপ চালান।
+
+**৩. দিনে একবার বিশাল commit।** Save point যত ঘন, ফেরা তত সহজ। একটি কাজ শেষ মানে একটি commit।
+
+## পাঁচ লাইনে সারাংশ
+
+1. Commit মানে পুরো project-এর একটি save point।
+2. `git init` শুরু, `git clone` কপি।
+3. `git add` বাছাই, `git commit` save।
+4. ইতিহাস থাকে `.git` folder-এ, আপনার computer-এই।
+5. Git program, GitHub website।
+
+## নিজেকে যাচাই করুন
+
+**১. Internet ছাড়া কি commit করা যায়?**
+
+::: details উত্তর
+হ্যাঁ। Internet লাগে শুধু `push`, `pull`, `fetch`, `clone`-এ।
+:::
+
+**২. দুই computer-এ একই কাজ করলে hash কি এক হবে?**
+
+::: details উত্তর
+না। নাম, ইমেইল, সময়, আগের commit, সব মিলিয়ে hash হয়।
+:::
+
+## হাতে-কলমে
+
+`diary` নামে নতুন repository বানান। তিন দিনের তিনটি লাইন, তিনটি commit। শেষে `git log --oneline` দিয়ে দেখুন।
+
+::: details সমাধান
+```bash
+cd ~
+git init -q diary
+cd diary
+for day in 1 2 3; do
+  echo "Day $day" >> notes.txt
+  git add notes.txt
+  git commit -qm "Write day $day"
+done
+git log --oneline
+```
+
+```text [আউটপুট]
+3e76b4f Write day 3
+262647f Write day 2
+fd958d7 Write day 1
+```
+`-q` মানে চুপচাপ (quiet)।
+:::
+
+## রিভিশন
+
+- Save point-এর তুলনায় commit কী কী মনে রাখে?
+- `git init` আর `git clone`-এর পার্থক্য?
+- `commit -a` কোন ফাইল ধরে না?
