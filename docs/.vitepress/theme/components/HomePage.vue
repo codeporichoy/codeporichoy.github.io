@@ -71,7 +71,7 @@ onMounted(loadProgress)
         <h1>সফটওয়্যার ইঞ্জিনিয়ারিং, <span class="matra">বাংলায়</span></h1>
         <div class="open">
           <div class="intro">
-            <p class="lede">কম্পিউটার কীভাবে চলে, সেখান থেকে শুরু করে AI Engineering পর্যন্ত। সাতটি ধাপ, একটি বইয়ের মতো সাজানো।</p>
+            <p class="lede"><strong>কোড পরিচয়</strong> বইয়ের মতো সাজানো, শুরু থেকে expert level পর্যন্ত। সাতটি ধাপ: প্রথমটিতে কম্পিউটার কীভাবে চলে, শেষটিতে AI Engineering।</p>
             <p class="actions">
               <a class="primary" :href="withBase(resume?.link ?? '/python/')">{{ resume ? 'যেখানে থেমেছিলেন' : 'Python দিয়ে শুরু করুন' }}</a>
               <a class="plain" href="#path">পুরো পথটি দেখুন</a>

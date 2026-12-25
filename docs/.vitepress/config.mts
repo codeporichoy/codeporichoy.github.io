@@ -5,13 +5,13 @@ const site = 'https://riponahmed2201.github.io/dev-guides/'
 export default withMermaid({
   lang: 'bn',
   base: '/dev-guides/',
-  title: "Dev Guides Hub",
-  description: 'বাংলায় সফটওয়্যার ইঞ্জিনিয়ারিং শেখার বিনামূল্যের বই: Python, Backend, DevOps, System Design থেকে AI Engineering।',
+  title: 'কোড পরিচয়',
+  description: 'কোড পরিচয় (CodePorichoy): বাংলায় সফটওয়্যার ইঞ্জিনিয়ারিং শেখার বিনামূল্যের বই, শুরু থেকে expert level পর্যন্ত। Python, Backend, DevOps, System Design থেকে AI Engineering।',
   head: [
     ['link', { rel: 'icon', type: 'image/svg+xml', href: '/dev-guides/logo.svg' }],
     ['meta', { name: 'theme-color', content: '#07382c' }],
     ['meta', { property: 'og:type', content: 'website' }],
-    ['meta', { property: 'og:site_name', content: 'Dev Guides Hub' }],
+    ['meta', { property: 'og:site_name', content: 'কোড পরিচয়' }],
     ['meta', { property: 'og:locale', content: 'bn_BD' }],
     ['meta', { property: 'og:image', content: `${site}og.png` }],
     ['meta', { name: 'twitter:card', content: 'summary_large_image' }]
@@ -1195,7 +1195,7 @@ export default withMermaid({
       { icon: 'youtube', link: 'https://youtube.com/@riponahmed2201' },
     ],
     footer: {
-      message: 'Released under the MIT License.',
+      message: 'কোড পরিচয় (CodePorichoy), released under the MIT License',
       copyright: 'Copyright © 2026-present Md. Ripon Mia'
     }
   }

@@ -63,6 +63,17 @@
   }
 }
 
+/* The site name in the top bar uses the heading font, like a book title.
+   It sits a little lower so its top stroke lines up with the one in the logo. */
+.VPNavBarTitle .title span {
+  position: relative;
+  top: 0.12em;
+  font-family: var(--home-display);
+  font-size: 21px;
+  font-weight: 700;
+  word-spacing: 0.12em;
+}
+
 /* Badge Styling */
 .vp-badge {
   border-radius: 12px;
