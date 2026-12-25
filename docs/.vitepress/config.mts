@@ -1067,64 +1067,67 @@ export default withMermaid({
         }
       ],
       '/git/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/git/' },
         {
-          text: 'Foundations',
+          text: 'Part 1: Git Basics',
           collapsed: false,
           items: [
-            { text: 'Introduction', link: '/git/' },
-            { text: 'Foundations', link: '/git/foundations' },
+            { text: '১. Git কী, আর প্রথম Commit', link: '/git/foundations' },
+            { text: '২. তিন ঘর: Working, Staging, Repository', link: '/git/staging' },
+            { text: '৩. ইতিহাস পড়া: log, diff, show, blame', link: '/git/history' },
+            { text: '৪. .gitignore: কী রাখব, কী রাখব না', link: '/git/gitignore' },
+            { text: '৫. ভালো Commit লেখা', link: '/git/best-practices' },
+            { text: '🛠 Project ও Revision', link: '/git/part-1-review' },
           ]
         },
         {
-          text: 'Core Concepts',
-          collapsed: false,
+          text: 'Part 2: Branch ও Undo',
+          collapsed: true,
           items: [
-            { text: 'Branching & Merging', link: '/git/branching-merging' },
-            { text: 'Remote Repositories', link: '/git/remote-repositories' },
+            { text: '৬. Branch ও Merge', link: '/git/branching-merging' },
+            { text: '৭. Merge Conflict মেটানো', link: '/git/merge-conflicts' },
+            { text: '৮. ভুল ফেরানো: restore, reset, revert', link: '/git/undoing-cleaning' },
+            { text: '৯. Stash ও Worktree: মাঝপথে অন্য কাজ', link: '/git/stash-worktree' },
+            { text: '১০. Rebase: ইতিহাস গোছানো', link: '/git/rebase' },
+            { text: '১১. হারানো কাজ উদ্ধার: Reflog', link: '/git/reflog' },
+            { text: '🛠 Project ও Revision', link: '/git/part-2-review' },
           ]
         },
         {
-          text: 'Advanced Workflows',
-          collapsed: false,
+          text: 'Part 3: GitHub ও Team',
+          collapsed: true,
           items: [
-            { text: 'Collaboration & Workflows', link: '/git/collaboration-workflows' },
+            { text: '১২. Remote: clone, fetch, pull, push', link: '/git/remote-repositories' },
+            { text: '১৩. GitHub শুরু: SSH, token, 2FA', link: '/git/github-ssh' },
+            { text: '১৪. Pull Request ও Code Review', link: '/git/pull-request' },
+            { text: '১৫. Open Source-এ অবদান', link: '/git/open-source' },
+            { text: '১৬. Team Workflow: Gitflow, Trunk, Monorepo', link: '/git/collaboration-workflows' },
+            { text: '১৭. Tag, Version ও Release', link: '/git/tags-releases' },
+            { text: '🛠 Project ও Revision', link: '/git/part-3-review' },
           ]
         },
         {
-          text: 'Tips & Utilities',
-          collapsed: false,
+          text: 'Part 4: Automation ও Advanced',
+          collapsed: true,
           items: [
-            { text: 'Undoing & Cleaning', link: '/git/undoing-cleaning' },
+            { text: '১৮. Config ও Alias: নিজের মতো করে সাজানো', link: '/git/config-alias' },
+            { text: '১৯. Git Hooks: নিজে চলা পাহারাদার', link: '/git/hooks' },
+            { text: '২০. GitHub Actions: CI/CD', link: '/git/github-actions' },
+            { text: '২১. গোয়েন্দাগিরি: Bisect, Blame ও Cherry-pick', link: '/git/cherry-pick-bisect' },
+            { text: '২২. Submodule, Subtree ও Large File', link: '/git/submodules-lfs' },
+            { text: '২৩. Git-এর ভেতর: Object, Ref ও HEAD', link: '/git/advanced' },
+            { text: '২৪. Git নিরাপত্তা: ফাঁস হওয়া Secret ও সন্দেহজনক Commit', link: '/git/security' },
+            { text: '🛠 Project ও Revision', link: '/git/part-4-review' },
           ]
         },
         {
-          text: 'Advanced Topics',
-          collapsed: false,
+          text: 'Part 5: Project ও Interview',
+          collapsed: true,
           items: [
-            { text: 'Advanced Git', link: '/git/advanced' },
+            { text: '২৫. পাঁচটি প্রজেক্ট: হাতে-কলমে', link: '/git/projects' },
+            { text: '২৬. Git Interview: প্রশ্ন ও উত্তর', link: '/git/interview' },
           ]
         },
-        {
-          text: 'Best Practices',
-          collapsed: false,
-          items: [
-            { text: 'Best Practices', link: '/git/best-practices' },
-          ]
-        },
-        {
-          text: 'Projects',
-          collapsed: false,
-          items: [
-            { text: 'Hands-on Projects', link: '/git/projects' },
-          ]
-        },
-        {
-          text: 'Interview Preparation',
-          collapsed: false,
-          items: [
-            { text: 'Interview Q&A', link: '/git/interview' },
-          ]
-        }
       ],
       '/dsa/': [
         { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/dsa/' },

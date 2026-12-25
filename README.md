@@ -10,6 +10,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 
 - 🐍 **Python Book**: 58 chapters in 8 parts, with stories, quizzes, projects and checked code output.
 - 🧩 **DSA Book**: 50 chapters in 8 parts, from Big O to graphs and dynamic programming, in Python with Java versions.
+- 🌿 **Git Book**: 26 chapters in 5 parts, from the first commit to CI/CD and security, with real command output.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
@@ -80,7 +81,7 @@ These were listed in the sidebar before they were written. Add the sidebar entry
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output.
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter.
 
 ---
 

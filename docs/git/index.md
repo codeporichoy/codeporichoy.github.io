@@ -1,81 +1,46 @@
-# Git Version Control
+# Git: গল্পে গল্পে শেখা 🌿
 
-Git হলো আধুনিক সফটওয়্যার ডেভেলপমেন্টের জন্য অপরিহার্য একটি টুল। এটি আপনাকে কোডের ভার্সন ম্যানেজ করতে এবং টিমের সাথে কোলাবোরেট করতে সাহায্য করে।
-
-## Learning Path
-
-### [Foundations](/git/foundations)
-
-- **Version Control Concepts:** Centralized vs Distributed.
-- **Setup:** Installation & Configuration.
-- **Micro-Architecture:** Working Directory, Staging, Repository.
-- **Basic Commands:** `init`, `add`, `commit`, `log`, `status`.
+Git আপনার কোডের **সময়যন্ত্র**: প্রতিটি বদলের ছবি রাখে, ভুল হলে পেছনে ফেরায়, আর দশজনকে একসাথে কাজ করতে দেয়। এই বইয়ে শিখবেন গল্প, উপমা আর নিজের টার্মিনালে চালানো কমান্ড দিয়ে, প্রথম commit থেকে CI/CD পর্যন্ত।
 
 ---
 
-### [Branching & Merging](/git/branching-merging)
+## 📖 আপনার অগ্রগতি
 
-- **Branch Management:** Create, Switch, Delete.
-- **Merging & Conflicts:** Fast-forward, 3-Way, Conflict Resolution.
-- **Rebase:** Linear history maintenance.
+<BookProgress section="/git/" />
 
-### [Remote Repositories](/git/remote-repositories)
+প্রতিটি অধ্যায়ের শেষে "অধ্যায়টি পড়া শেষ" বোতামে চাপ দিন। ১, ৭ ও ৩০ দিন পরে এখানেই রিভিশনের কথা মনে করিয়ে দেওয়া হবে। হিসাবটি শুধু আপনার এই ব্রাউজারে জমা থাকে।
 
-- **Remotes:** Manage remote URLs (`origin`).
-- **Syncing:** `push`, `pull`, `fetch`.
-- **Workflow:** Tracking branches & Pull Requests.
+## 🗺️ সূচিপত্র
 
-### [Collaboration & Workflows](/git/collaboration-workflows)
+২৬টি অধ্যায়, ৫টি Part। প্রথম চারটি Part-এর শেষে একটি প্রজেক্ট ও মিশ্র প্রশ্ন, শেষ Part পুরোটাই প্রজেক্ট ও ইন্টারভিউ।
 
-- **Workflows:** Feature Branch, Gitflow, Trunk-Based.
-- **Process:** Pull Requests & Code Reviews.
-- **Strategy:** Monorepo pros/cons.
+| Part | কী শিখবেন | অধ্যায় |
+| --- | --- | --- |
+| [Part 1: Git Basics](./foundations) | প্রথম commit, তিন ঘর, ইতিহাস পড়া | ১–৫ |
+| [Part 2: Branch ও Undo](./branching-merging) | আলাদা কাজ, conflict, ভুল ফেরানো, উদ্ধার | ৬–১১ |
+| [Part 3: GitHub ও Team](./remote-repositories) | push, PR, review, open source, release | ১২–১৭ |
+| [Part 4: Automation ও Advanced](./config-alias) | hook, CI/CD, bisect, ভেতরের গঠন, নিরাপত্তা | ১৮–২৪ |
+| [Part 5: Project ও Interview](./projects) | পাঁচটি প্রজেক্ট, ৩০টি প্রশ্ন, cheat sheet | ২৫–২৬ |
 
-### [Undoing & Cleaning](/git/undoing-cleaning)
+**কোথা থেকে শুরু করবেন?**
 
-- **Undoing:** `reset`, `revert`.
-- **Restoring:** Discard local changes.
-- **Utilities:** `stash`, `clean`.
+- **একদম নতুন:** [অধ্যায় ১](./foundations) থেকে ক্রমে, দিনে একটি করে। Part 1 ও Part 3 শেষ হলেই team-এ কাজ শুরু করা যায়।
+- **`add`, `commit`, `push` পারেন, ভুল হলে ভয় পান:** [ভুল ফেরানো](./undoing-cleaning) ও [Reflog](./reflog)।
+- **এখনই বিপদে:** কাজ হারালে [Reflog](./reflog), conflict হলে [Merge Conflict](./merge-conflicts), password push হয়ে গেলে [নিরাপত্তা](./security)।
+- **সামনে ইন্টারভিউ:** [প্রশ্ন ও উত্তর](./interview), আটকালে সেই অধ্যায়ে।
 
----
+## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
-### [Advanced Topics](/git/advanced)
+গল্প → সহজ উপমা → টার্মিনালে দেখি → "বলুন তো" → সাধারণ ভুল → পাঁচ লাইনে সারাংশ → যাচাই → হাতে-কলমে → রিভিশন।
 
-- **Internals:** Blobs, Trees, Commits.
-- **Power Tools:** `cherry-pick`, `reflog`, `bisect`.
-- **History:** Interactive Rebase, Hooks.
+**শুধু পড়বেন না, টাইপ করুন।** একটি খালি folder বানিয়ে অধ্যায়ের কমান্ডগুলো চালান। সেখানে কিছু ভাঙলে ক্ষতি নেই, folder মুছে আবার শুরু।
 
----
+## 💻 কমান্ডগুলো চালানোর আগে
 
-### [Best Practices](/git/best-practices)
-
-- **Commit Conventions:** Conventional Commits, message formatting.
-- **Branch Naming:** Standard prefixes, team conventions.
-- **Atomic Commits:** One logical change per commit.
-- **Clean History:** Interactive rebase, squashing, amending.
-- **Code Ownership:** `git blame`, CODEOWNERS file.
+- Windows-এ **Git Bash** খুলুন (Git-এর সাথেই আসে), macOS ও Linux-এ সাধারণ Terminal। macOS-এ `sed -i '...'`-এর জায়গায় `sed -i '' '...'` লিখতে হয়, অথবা ফাইলটি editor-এ বদলান।
+- আপনার commit-এর **hash আলাদা হবে**, কারণ তাতে নাম আর সময়ও মেশানো থাকে। বাকি output একই রকম।
+- `[চালাবেন না]` লেখা ব্লক শুধু দেখার জন্য: সেগুলোতে GitHub account, internet বা নিজের তথ্য লাগে।
 
 ---
 
-## [Hands-on Projects](/git/projects)
-
-Apply your Git knowledge through practical projects:
-
-1. **Personal Portfolio Repo** - Professional repository setup with GitHub Pages
-2. **Gitflow Workflow** - Team collaboration and release management
-3. **Git Hooks Automation** - Code quality and workflow automation
-4. **Open Source Contribution** - Fork, PR, and code review process
-5. **CI/CD with GitHub Actions** - Automated testing and deployment
-
----
-
-## [Interview Preparation](/git/interview)
-
-Comprehensive Q&A for technical interviews:
-
-- **Basic Commands** - init, clone, add, commit, status, log, fetch, pull, reset
-- **Rebase vs Merge** - Differences, use cases, conflict resolution
-- **Collaboration Workflows** - Gitflow, feature branch, trunk-based development
-- **Branching & Merging** - Fast-forward, 3-way merge, conflict scenarios
-- **Debugging** - reflog, bisect, recovering lost commits
-- **Additional Topics** - Internals, stash, cherry-pick, hooks, submodules
+**প্রস্তুত?** [অধ্যায় ১: Git কী, আর প্রথম Commit](./foundations) দিয়ে শুরু করুন।

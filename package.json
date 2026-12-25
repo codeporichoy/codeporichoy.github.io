@@ -8,7 +8,8 @@
     "docs:build": "node --max-old-space-size=6144 node_modules/vitepress/bin/vitepress.js build docs",
     "docs:preview": "vitepress preview docs",
     "docs:check": "node scripts/check-links.mjs",
-    "docs:check-python": "python3 scripts/check_python.py"
+    "docs:check-python": "python3 scripts/check_python.py",
+    "docs:check-git": "python3 scripts/check_git.py"
   },
   "keywords": [],
   "author": "",
