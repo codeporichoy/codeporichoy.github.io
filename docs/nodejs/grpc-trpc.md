@@ -1,451 +1,261 @@
-# gRPC & tRPC - Modern RPC Frameworks
+# ৪৯. gRPC ও tRPC: দূরের Function ডাকা
 
-## Part 1: gRPC (Google Remote Procedure Call)
+> **এই অধ্যায় শেষে পারবেন:** tRPC দিয়ে type-সহ API আর gRPC দিয়ে service-থেকে-service কথা লিখতে, আর কোনটি কোথায় মানায় বলতে।
+>
+> **আগে জানা দরকার:** [Node.js-এ TypeScript](./typescript), [REST API](./rest-api)
 
-### gRPC কী?
+## গল্প দিয়ে শুরু
 
-gRPC হলো Google এর তৈরি একটি high-performance RPC (Remote Procedure Call) framework যা HTTP/2 এবং Protocol Buffers ব্যবহার করে।
+REST-এ চিঠি লেখেন: ঠিকানা, খাম, টিকিট। কিন্তু পাশের ঘরের সহকর্মীকে? ডাক দিলেই হয়: `makeTea(2)`। **RPC** (remote procedure call) সেই ডাক, শুধু মানুষটি অন্য computer-এ। দুজন একই ভাষায় কথা বললে (TypeScript) **tRPC**, আলাদা দেশের হলে লিখিত চুক্তি লাগে: **gRPC**।
 
-### REST vs gRPC
+## সহজ করে ভাবুন: তিন রকম কথা
 
-| Feature         | REST     | gRPC                      |
-| --------------- | -------- | ------------------------- |
-| Protocol        | HTTP/1.1 | HTTP/2                    |
-| Data Format     | JSON     | Protocol Buffers (Binary) |
-| Performance     | Slower   | Faster (10x)              |
-| Streaming       | Limited  | Full support              |
-| Browser Support | Full     | Limited                   |
-| Type Safety     | No       | Yes                       |
+| | REST | tRPC | gRPC |
+| --- | --- | --- | --- |
+| চুক্তি | OpenAPI (চাইলে) | TypeScript type-ই | `.proto` ফাইল |
+| ভাষা | সব | শুধু TypeScript | প্রায় সব |
+| তারে যা যায় | JSON | JSON | Binary, HTTP/2 |
+| Browser থেকে | হ্যাঁ | হ্যাঁ | সরাসরি না |
+| জায়গা | Public API | এক দলের frontend + backend | ভেতরের service |
 
-### gRPC এর সুবিধা:
+## কোডে দেখি
 
-- ✅ **High Performance**: Binary format, HTTP/2
-- ✅ **Streaming**: Server, Client, Bidirectional
-- ✅ **Type Safety**: Strong typing with protobuf
-- ✅ **Code Generation**: Auto-generate client/server code
-- ✅ **Multi-language**: Support for many languages
-- ✅ **Microservices**: Perfect for service-to-service communication
+### ১. tRPC
 
-## gRPC Setup in Node.js
+```bash
+npm install @trpc/server @trpc/client zod
+npm install -D typescript @types/node
+```
+
+```ts [router.ts]
+import { initTRPC, TRPCError } from "@trpc/server";
+import { z } from "zod";
+
+const t = initTRPC.context<{ user?: string }>().create();
+const forUsers = t.procedure.use(({ ctx, next }) => {
+  if (!ctx.user) throw new TRPCError({ code: "UNAUTHORIZED" });
+  return next({ ctx: { user: ctx.user } });
+});
+
+const orders = [{ id: 1, item: "tea", by: "rina" }];
+
+export const appRouter = t.router({
+  orders: t.router({
+    list: t.procedure.query(() => orders),
+    add: forUsers.input(z.object({ item: z.string().min(1) })).mutation(({ input, ctx }) => {
+      const order = { id: orders.length + 1, item: input.item, by: ctx.user };
+      orders.push(order);
+      return order;
+    }),
+  }),
+});
+export type AppRouter = typeof appRouter;
+```
+
+```ts [server.ts]
+import { createHTTPServer } from "@trpc/server/adapters/standalone";
+import { appRouter } from "./router.ts";
+
+createHTTPServer({
+  router: appRouter,
+  createContext: ({ req }) => {
+    const user = req.headers["x-user"]; // আসল app-এ session
+    return typeof user === "string" ? { user } : {};
+  },
+}).listen(3000);
+```
+
+```ts [client.ts]
+import { createTRPCClient, httpBatchLink, TRPCClientError } from "@trpc/client";
+import type { AppRouter } from "./router.ts";
+
+const as = (user?: string) =>
+  createTRPCClient<AppRouter>({
+    links: [httpBatchLink({ url: "http://localhost:3000", headers: user ? { "x-user": user } : {} })],
+  });
+
+const added = await as("mitu").orders.add.mutate({ item: "cake" });
+console.log(added);
+console.log((await as().orders.list.query()).map((order) => order.item));
+await as().orders.add.mutate({ item: "x" }).catch((error: unknown) => {
+  if (error instanceof TRPCClientError) console.log(error.data.code);
+});
+```
+
+```bash [Terminal ১]
+node server.ts
+```
+
+```bash
+node client.ts
+```
+
+```text [আউটপুট]
+{ id: 2, item: 'cake', by: 'mitu' }
+[ 'tea', 'cake' ]
+UNAUTHORIZED
+```
+
+`added.item` লিখতে গেলে editor নিজেই বলে দেয়, অথচ কোনো code generate হয়নি। `import type`, তাই server-এর code client-এ যায় না। Server-এ `item` নাম বদলান, client-এর `tsc` তখনই লাল।
+
+### ২. gRPC: আগে চুক্তি
 
 ```bash
 npm install @grpc/grpc-js @grpc/proto-loader
 ```
 
-### Define Proto File
-
-```protobuf
-// user.proto
+```proto [stock.proto]
 syntax = "proto3";
+package stock;
 
-package user;
-
-service UserService {
-  rpc GetUser (UserRequest) returns (UserResponse);
-  rpc ListUsers (Empty) returns (stream UserResponse);
-  rpc CreateUser (CreateUserRequest) returns (UserResponse);
+service Stock {
+  rpc Take (TakeRequest) returns (TakeReply);
+  rpc Watch (WatchRequest) returns (stream TakeReply);
 }
-
-message UserRequest {
-  int32 id = 1;
-}
-
-message UserResponse {
-  int32 id = 1;
-  string name = 2;
-  string email = 3;
-}
-
-message CreateUserRequest {
-  string name = 1;
-  string email = 2;
-}
-
-message Empty {}
+message TakeRequest { string item = 1; int32 count = 2; }
+message TakeReply { string item = 1; int32 left = 2; }
+message WatchRequest { string item = 1; }
 ```
 
-### gRPC Server
+`= 1`, `= 2` মান নয়, **ঘরের নম্বর**: তারে নামের বদলে এগুলোই যায়। তাই চালু হওয়ার পরে নম্বর বদলাবেন না, মুছলে `reserved 2;`।
 
-```typescript
-import * as grpc from "@grpc/grpc-js";
-import * as protoLoader from "@grpc/proto-loader";
-import path from "path";
+```js [grpc-server.js]
+import { EventEmitter } from "node:events";
+import { loadPackageDefinition, Server, ServerCredentials, status } from "@grpc/grpc-js";
+import { loadSync } from "@grpc/proto-loader";
 
-const PROTO_PATH = path.join(__dirname, "user.proto");
+const { stock } = loadPackageDefinition(loadSync("stock.proto", { defaults: true }));
+const shelf = new Map([["tea", 10]]);
+const changes = new EventEmitter();
 
-const packageDefinition = protoLoader.loadSync(PROTO_PATH, {
-  keepCase: true,
-  longs: String,
-  enums: String,
-  defaults: true,
-  oneofs: true,
-});
-
-const userProto = grpc.loadPackageDefinition(packageDefinition).user as any;
-
-// Mock database
-const users = [
-  { id: 1, name: "John Doe", email: "john@example.com" },
-  { id: 2, name: "Jane Smith", email: "jane@example.com" },
-];
-
-// Implement service methods
-const getUser = (call: any, callback: any) => {
-  const user = users.find((u) => u.id === call.request.id);
-  if (user) {
-    callback(null, user);
-  } else {
-    callback({
-      code: grpc.status.NOT_FOUND,
-      details: "User not found",
-    });
-  }
-};
-
-const listUsers = (call: any) => {
-  users.forEach((user) => {
-    call.write(user);
-  });
-  call.end();
-};
-
-const createUser = (call: any, callback: any) => {
-  const newUser = {
-    id: users.length + 1,
-    name: call.request.name,
-    email: call.request.email,
-  };
-  users.push(newUser);
-  callback(null, newUser);
-};
-
-// Create and start server
-const server = new grpc.Server();
-
-server.addService(userProto.UserService.service, {
-  getUser,
-  listUsers,
-  createUser,
-});
-
-server.bindAsync(
-  "0.0.0.0:50051",
-  grpc.ServerCredentials.createInsecure(),
-  (error, port) => {
-    if (error) {
-      console.error(error);
-      return;
-    }
-    console.log(`gRPC server running on port ${port}`);
-    server.start();
+const server = new Server();
+server.addService(stock.Stock.service, {
+  take({ request: { item, count } }, reply) {
+    const left = (shelf.get(item) ?? 0) - count;
+    if (left < 0) return reply({ code: status.FAILED_PRECONDITION, details: `not enough ${item}` });
+    shelf.set(item, left);
+    changes.emit(item, { item, left });
+    reply(null, { item, left });
   },
-);
-```
-
-### gRPC Client
-
-```typescript
-import * as grpc from "@grpc/grpc-js";
-import * as protoLoader from "@grpc/proto-loader";
-
-const PROTO_PATH = path.join(__dirname, "user.proto");
-
-const packageDefinition = protoLoader.loadSync(PROTO_PATH);
-const userProto = grpc.loadPackageDefinition(packageDefinition).user as any;
-
-const client = new userProto.UserService(
-  "localhost:50051",
-  grpc.credentials.createInsecure(),
-);
-
-// Unary call
-client.getUser({ id: 1 }, (error: any, response: any) => {
-  if (error) {
-    console.error(error);
-    return;
-  }
-  console.log("User:", response);
-});
-
-// Server streaming
-const call = client.listUsers({});
-call.on("data", (user: any) => {
-  console.log("Received user:", user);
-});
-call.on("end", () => {
-  console.log("Stream ended");
-});
-
-// Create user
-client.createUser(
-  { name: "New User", email: "new@example.com" },
-  (error: any, response: any) => {
-    if (error) {
-      console.error(error);
-      return;
-    }
-    console.log("Created user:", response);
+  watch(call) {
+    const { item } = call.request;
+    const send = (change) => call.write(change);
+    send({ item, left: shelf.get(item) ?? 0 });
+    changes.on(item, send);
+    call.on("cancelled", () => changes.off(item, send));
   },
-);
+});
+server.bindAsync("0.0.0.0:50051", ServerCredentials.createInsecure(), (error) => {
+  if (error) throw error;
+});
 ```
 
-### Streaming Types
+```js [grpc-client.js]
+import { once } from "node:events";
+import { promisify } from "node:util";
+import { credentials, loadPackageDefinition, status } from "@grpc/grpc-js";
+import { loadSync } from "@grpc/proto-loader";
 
-#### 1. Server Streaming
+const { stock } = loadPackageDefinition(loadSync("stock.proto", { defaults: true }));
+const client = new stock.Stock("localhost:50051", credentials.createInsecure());
+const take = (request) => promisify(client.take.bind(client))(request, { deadline: Date.now() + 2000 });
 
-```protobuf
-rpc ListUsers (Empty) returns (stream UserResponse);
+const watching = client.watch({ item: "tea" });
+watching.on("data", ({ left }) => console.log("watcher sees", left));
+watching.on("error", () => {});
+await once(watching, "data");
+
+console.log(await take({ item: "tea", count: 3 }));
+await take({ item: "tea", count: 30 }).catch((error) => console.log(status[error.code], "-", error.details));
+
+setTimeout(() => {
+  watching.cancel();
+  client.close();
+}, 100);
 ```
 
-#### 2. Client Streaming
-
-```protobuf
-rpc CreateUsers (stream CreateUserRequest) returns (UserResponse);
+```bash [Terminal ২]
+node grpc-server.js
 ```
-
-#### 3. Bidirectional Streaming
-
-```protobuf
-rpc Chat (stream Message) returns (stream Message);
-```
-
----
-
-## Part 2: tRPC (TypeScript RPC)
-
-### tRPC কী?
-
-tRPC হলো একটি TypeScript-first RPC framework যা end-to-end type safety প্রদান করে **without code generation**।
-
-### tRPC এর সুবিধা:
-
-- ✅ **Full Type Safety**: Frontend to Backend
-- ✅ **No Code Generation**: Direct TypeScript inference
-- ✅ **Auto-completion**: Excellent DX
-- ✅ **Small Bundle Size**: Lightweight
-- ✅ **Easy to Learn**: Simple API
-- ✅ **React Query Integration**: Built-in
-
-## tRPC Setup
 
 ```bash
-npm install @trpc/server @trpc/client @trpc/react-query @tanstack/react-query zod
+node grpc-client.js
 ```
 
-### Backend (tRPC Server)
-
-```typescript
-// server/trpc.ts
-import { initTRPC } from "@trpc/server";
-import { z } from "zod";
-
-const t = initTRPC.create();
-
-export const router = t.router;
-export const publicProcedure = t.procedure;
+```text [আউটপুট]
+watcher sees 10
+watcher sees 7
+{ item: 'tea', left: 7 }
+FAILED_PRECONDITION - not enough tea
 ```
 
-```typescript
-// server/routers/user.ts
-import { router, publicProcedure } from "../trpc";
-import { z } from "zod";
+- **`deadline`** সবসময় দিন; gRPC-তে default মানে অসীম অপেক্ষা
+- `stream` মানে একটি ডাকে অনেক উত্তর। Client থেকে, বা দুদিকেও হয়
+- `createInsecure()` শুধু শেখার জন্য; আসলে TLS
 
-const users = [
-  { id: 1, name: "John Doe", email: "john@example.com" },
-  { id: 2, name: "Jane Smith", email: "jane@example.com" },
-];
+## কোনটি নেবেন
 
-export const userRouter = router({
-  // Get all users
-  list: publicProcedure.query(() => {
-    return users;
-  }),
+1. অন্য কোম্পানি বা অচেনা কেউ ডাকবে: **REST + OpenAPI**
+2. এক দল, এক repo, দুই পাশেই TypeScript: **tRPC**
+3. ভেতরের অনেক service, নানা ভাষা, গতি জরুরি: **gRPC**
+4. অনেক রকম client, নানা চাহিদা: **[GraphQL](./graphql)**
 
-  // Get user by ID
-  getById: publicProcedure
-    .input(z.object({ id: z.number() }))
-    .query(({ input }) => {
-      const user = users.find((u) => u.id === input.id);
-      if (!user) throw new Error("User not found");
-      return user;
-    }),
+বেশির ভাগ project-এর উত্তর এখনো ১। বাকিগুলো সমস্যা টের পেলে।
 
-  // Create user
-  create: publicProcedure
-    .input(
-      z.object({
-        name: z.string(),
-        email: z.string().email(),
-      }),
-    )
-    .mutation(({ input }) => {
-      const newUser = {
-        id: users.length + 1,
-        ...input,
-      };
-      users.push(newUser);
-      return newUser;
-    }),
+## বলুন তো, কেন চলছে না?
 
-  // Update user
-  update: publicProcedure
-    .input(
-      z.object({
-        id: z.number(),
-        name: z.string().optional(),
-        email: z.string().email().optional(),
-      }),
-    )
-    .mutation(({ input }) => {
-      const user = users.find((u) => u.id === input.id);
-      if (!user) throw new Error("User not found");
+Mobile দল (Swift) বলল, "তোমাদের tRPC API-র type আমরা কীভাবে পাব?"
 
-      if (input.name) user.name = input.name;
-      if (input.email) user.email = input.email;
+::: details উত্তর দেখুন
+পাবে না, সোজা পথে: চুক্তিটি TypeScript-এর type, Swift তা পড়ে না। হয় ওই অংশটুকু REST + OpenAPI-তে দিন, নয়তো শুরুতেই ভাবুন client কারা।
+:::
 
-      return user;
-    }),
+## সাধারণ ভুল
 
-  // Delete user
-  delete: publicProcedure
-    .input(z.object({ id: z.number() }))
-    .mutation(({ input }) => {
-      const index = users.findIndex((u) => u.id === input.id);
-      if (index === -1) throw new Error("User not found");
+**১. tRPC-র `AppRouter` সাধারণ `import` দিয়ে client-এ।** পুরো server bundle হয়ে যায়। `import type`।
 
-      users.splice(index, 1);
-      return { success: true };
-    }),
-});
-```
+**২. `.proto`-তে ঘরের নম্বর আবার ব্যবহার।** পুরোনো client ভুল মান পড়ে, error ছাড়াই।
 
-```typescript
-// server/routers/_app.ts
-import { router } from "../trpc";
-import { userRouter } from "./user";
+**৩. দূরের ডাককে কাছের ভাবা।** ব্যর্থ হতে পারে, ধীর হতে পারে, দুবার হতে পারে। Timeout ও [retry](./reliability)।
 
-export const appRouter = router({
-  user: userRouter,
-});
+## পাঁচ লাইনে সারাংশ
 
-export type AppRouter = typeof appRouter;
-```
+1. RPC মানে দূরের function ডাকা।
+2. tRPC: TypeScript-এর type-ই চুক্তি।
+3. gRPC: `.proto` চুক্তি, binary, stream।
+4. ঘরের নম্বর কখনো বদলায় না।
+5. সবসময় deadline।
 
-### Express Integration
+## নিজেকে যাচাই করুন
 
-```typescript
-// server/index.ts
-import express from "express";
-import * as trpcExpress from "@trpc/server/adapters/express";
-import { appRouter } from "./routers/_app";
+**১. gRPC browser-এ?**
 
-const app = express();
+::: details উত্তর
+সোজা না। gRPC-Web বা Connect দিয়ে, মাঝে proxy।
+:::
 
-app.use(
-  "/trpc",
-  trpcExpress.createExpressMiddleware({
-    router: appRouter,
-  }),
-);
+**২. Protobuf JSON-এর চেয়ে কত ছোট?**
 
-app.listen(3000, () => {
-  console.log("Server running on http://localhost:3000");
-});
-```
+::: details উত্তর
+নাম যায় না বলে প্রায়ই অর্ধেক বা কম, খোলাও দ্রুত। ছোট API-তে টের পাবেন না।
+:::
 
-### Frontend (React + tRPC Client)
+**৩. tRPC-তে file?**
 
-```typescript
-// client/trpc.ts
-import { createTRPCReact } from "@trpc/react-query";
-import type { AppRouter } from "../server/routers/_app";
+::: details উত্তর
+`FormData` নেয়, তবে বড় ফাইলে [presigned URL](./file-handling)।
+:::
 
-export const trpc = createTRPCReact<AppRouter>();
-```
+## হাতে-কলমে
 
-```typescript
-// client/App.tsx
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
-import { httpBatchLink } from '@trpc/client';
-import { trpc } from './trpc';
-import { useState } from 'react';
+চুক্তিতে `rpc Put (TakeRequest) returns (TakeReply);` যোগ করলে পুরোনো client কি ভাঙবে? `TakeRequest`-এ `string note = 3;` দিলে?
 
-function App() {
-  const [queryClient] = useState(() => new QueryClient());
-  const [trpcClient] = useState(() =>
-    trpc.createClient({
-      links: [
-        httpBatchLink({
-          url: 'http://localhost:3000/trpc',
-        }),
-      ],
-    })
-  );
+::: details সমাধান
+কোনোটিতেই না। নতুন method পুরোনোরা ডাকেই না, আর অচেনা ঘর নম্বর দেখে নীরবে পেরিয়ে যায়। ভাঙে নম্বর বা ধরন বদলালে। একে বলে **backward compatible**, আর এটিই চুক্তি-আগে পদ্ধতির বড় লাভ।
+:::
 
-  return (
-    <trpc.Provider client={trpcClient} queryClient={queryClient}>
-      <QueryClientProvider client={queryClient}>
-        <UserList />
-      </QueryClientProvider>
-    </trpc.Provider>
-  );
-}
-```
+## রিভিশন
 
-```typescript
-// client/UserList.tsx
-import { trpc } from './trpc';
-
-function UserList() {
-  // Query
-  const { data: users, isLoading } = trpc.user.list.useQuery();
-
-  // Mutation
-  const createUser = trpc.user.create.useMutation();
-
-  const handleCreate = async () => {
-    await createUser.mutateAsync({
-      name: 'New User',
-      email: 'new@example.com',
-    });
-  };
-
-  if (isLoading) return <div>Loading...</div>;
-
-  return (
-    <div>
-      <button onClick={handleCreate}>Create User</button>
-      <ul>
-        {users?.map(user => (
-          <li key={user.id}>
-            {user.name} - {user.email}
-          </li>
-        ))}
-      </ul>
-    </div>
-  );
-}
-```
-
-## When to Use What?
-
-### Use gRPC when:
-
-- Microservices communication
-- High performance needed
-- Streaming required
-- Multi-language support needed
-- Internal APIs
-
-### Use tRPC when:
-
-- TypeScript monorepo
-- Full-stack TypeScript project
-- Need type safety
-- React/Next.js frontend
-- Rapid development
-
----
-
-> [!TIP]
-> gRPC perfect for microservices, tRPC perfect for full-stack TypeScript apps!
+- REST, tRPC, gRPC, GraphQL: এক লাইনে কোনটি কখন?
+- `= 1` মানে কী?
+- Deadline না দিলে কী হয়?

@@ -13,6 +13,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 🌿 **Git Book**: 26 chapters in 5 parts, from the first commit to CI/CD and security, with real command output.
 - 🐳 **Docker Book**: 49 chapters in 9 parts, from the first container to production, security and Swarm, with real command output.
 - 📘 **TypeScript Book**: 48 chapters in 8 parts, from the first type to Zod, React, Express and a small type-safe ORM, with every type and error checked by TypeScript 7.
+- 📘 **Node.js Book**: 64 chapters in 10 parts, from the first script to PostgreSQL, login, queues, Docker and a shop that never sells the same cake twice, with every output produced by Node.js 26.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
@@ -79,11 +80,10 @@ To run this project on your local machine, follow these steps:
 
 These were listed in the sidebar before they were written. Add the sidebar entry back when the page exists (`npm run docs:check` verifies both).
 
-- **Node.js:** API Documentation, Logging & Monitoring, Caching (Redis), Background Jobs & Queues, GraphQL, Microservices, Message Queues, Docker & Kubernetes, CI/CD, Cloud Platforms, Performance, Advanced Security, TypeScript with Node.js, System Design
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code.
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them.
 
 ---
 

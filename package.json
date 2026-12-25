@@ -11,7 +11,8 @@
     "docs:check-python": "python3 scripts/check_python.py",
     "docs:check-git": "python3 scripts/check_git.py",
     "docs:check-docker": "python3 scripts/check_docker.py",
-    "docs:check-ts": "node scripts/check_ts.mjs"
+    "docs:check-ts": "node scripts/check_ts.mjs",
+    "docs:check-node": "python3 scripts/check_node.py"
   },
   "keywords": [],
   "author": "",
