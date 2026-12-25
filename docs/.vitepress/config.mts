@@ -23,6 +23,16 @@ export default withMermaid({
   markdown: {
     attrs: {
       disable: true
+    },
+    config: (md) => {
+      // VitePress shows the [title] of a code block only inside a code group. The books use it
+      // everywhere: [আউটপুট], [চালাবেন না], file names.
+      const fence = md.renderer.rules.fence!
+      md.renderer.rules.fence = (tokens, idx, options, env, self) => {
+        const title = /^\S+\s+\[(.+)\]\s*$/.exec(tokens[idx].info)?.[1]
+        const html = fence(tokens, idx, options, env, self)
+        return title ? `<div class="code-title${title === 'tsc' ? ' wrap' : ''}"><span>${md.utils.escapeHtml(title)}</span>${html}</div>` : html
+      }
     }
   },
   vite: {
