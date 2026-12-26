@@ -4,10 +4,10 @@
 >
 > **মানাবে যদি:** একটি agent কেন ব্যর্থ হলো, log ধরে ধরে খুঁজতে ভালো লাগে।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), [AI Agent Engineer](/ai-agent-engineer/)-এর ধাপ ১ ও ২
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), [AI Agent Engineer](/ai-agent-engineer/)-এর Part 1 ও 2
 
 ::: info বইটি লেখা হচ্ছে
-এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। সম্পূর্ণ বই: [AI Engineer](/ai-engineer/) ও [AI Agent Engineer](/ai-agent-engineer/)।
 :::
 
 ## একদিনের কাজ

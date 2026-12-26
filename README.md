@@ -16,7 +16,8 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 📘 **Node.js Book**: 64 chapters in 10 parts, from the first script to PostgreSQL, login, queues, Docker and a shop that never sells the same cake twice, with every output produced by Node.js 26.
 - 🏗️ **System Design Book**: 76 chapters in 10 parts, from one tea shop to news feeds, chat, payments and AI apps, with load balancers, Raft, a Kafka-like log and CRDTs built small in Python, and every output checked.
 - 🤖 **AI Engineer Book**: 50 chapters in 8 parts, from the first call to an LLM to RAG, evals, agents, MCP and production. Everything runs on your own computer with Ollama, and every output is real.
-- 🧭 **AI Roadmap**: one common core, then twelve role books (AI Engineer, AI Agent Engineer, Harness Engineer, Voice AI Engineer and more). AI Engineer is complete; the other eleven show the full learning path while they are being written.
+- 🦾 **AI Agent Engineer Book**: 48 chapters in 8 parts, from a 20-line agent loop to tools, MCP, sandboxes, memory, durable runs, multi-agent work, agent evals, permissions and a staged launch, with three projects.
+- 🧭 **AI Roadmap**: one common core, then twelve role books (AI Engineer, AI Agent Engineer, Harness Engineer, Voice AI Engineer and more). AI Engineer and AI Agent Engineer are complete; the other ten show the full learning path while they are being written.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 📐 **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
@@ -74,7 +75,7 @@ To run this project on your local machine, follow these steps:
   - `dsa/`: Data structures and algorithms book.
   - `system-design/`: System design book.
   - `ai-engineering/`: AI roadmap.
-  - `ai-engineer/`: AI Engineer book. The other AI role books have their own folders next to it.
+  - `ai-engineer/`, `ai-agent-engineer/`: AI Engineer and AI Agent Engineer books. The other AI role books have their own folders next to it.
   - `networking/`: Networking roadmap contents.
   - `design-patterns/`: Design patterns contents.
   - `solution-architecture/`: Architecture contents.
@@ -89,7 +90,7 @@ These were listed in the sidebar before they were written. Add the sidebar entry
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python, DSA or System Design chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them. `npm run docs:check-ai -- <chapter>` runs an AI Engineer chapter against local models (see the top of `scripts/check_ai.py`).
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python, DSA or System Design chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them. `npm run docs:check-ai -- <chapter>` runs a chapter of an AI role book against local models (see the top of `scripts/check_ai.py`).
 
 ---
 
