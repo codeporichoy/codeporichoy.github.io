@@ -14,8 +14,9 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 🐳 **Docker Book**: 49 chapters in 9 parts, from the first container to production, security and Swarm, with real command output.
 - 📘 **TypeScript Book**: 48 chapters in 8 parts, from the first type to Zod, React, Express and a small type-safe ORM, with every type and error checked by TypeScript 7.
 - 📘 **Node.js Book**: 64 chapters in 10 parts, from the first script to PostgreSQL, login, queues, Docker and a shop that never sells the same cake twice, with every output produced by Node.js 26.
+- 🏗️ **System Design Book**: 76 chapters in 10 parts, from one tea shop to news feeds, chat, payments and AI apps, with load balancers, Raft, a Kafka-like log and CRDTs built small in Python, and every output checked.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
-- 🏗️ **Design Patterns & SOLID**: Industry-standard software design principles.
+- 📐 **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
 - 🌓 **Premium UI/UX**: High-contrast dark mode, Anek Bangla headings, Inter and Noto Sans Bengali text, and mobile responsive design.
 - 🔍 **Local Search**: Fast and efficient search functionality across all subjects.
@@ -69,6 +70,7 @@ To run this project on your local machine, follow these steps:
   - `.vitepress/`: VitePress configuration, theme, and styling.
   - `python/`: Python book.
   - `dsa/`: Data structures and algorithms book.
+  - `system-design/`: System design book.
   - `networking/`: Networking roadmap contents.
   - `design-patterns/`: Design patterns contents.
   - `solution-architecture/`: Architecture contents.
@@ -83,7 +85,7 @@ These were listed in the sidebar before they were written. Add the sidebar entry
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python or DSA chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them.
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python, DSA or System Design chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them.
 
 ---
 

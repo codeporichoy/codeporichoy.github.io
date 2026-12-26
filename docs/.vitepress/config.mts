@@ -958,188 +958,152 @@ export default withMermaid({
         },
       ],
       '/system-design/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/system-design/' },
         {
-          text: 'HLD: Fundamentals',
+          text: 'Part 1: System Design Basics',
           collapsed: false,
           items: [
-            { text: 'Introduction', link: '/system-design/' },
-            { text: 'Serverless vs Serverfull', link: '/system-design/step-1-fundamentals/serverless-serverfull' },
-            { text: 'Scaling (Horizontal vs Vertical)', link: '/system-design/step-1-fundamentals/scaling' },
-            { text: 'Threads & Pages', link: '/system-design/step-1-fundamentals/threads-pages' },
-            { text: 'How the Web Works', link: '/system-design/step-1-fundamentals/how-web-works' },
+            { text: '১. System Design কী, আর কীভাবে ভাবতে হয়', link: '/system-design/intro' },
+            { text: '২. একটি Request-এর যাত্রা', link: '/system-design/request-journey' },
+            { text: '৩. Requirement: কী বানাব, কী বানাব না', link: '/system-design/requirements' },
+            { text: '৪. খামের পেছনে হিসাব', link: '/system-design/estimation' },
+            { text: '৫. Latency, Throughput ও Percentile', link: '/system-design/latency-throughput' },
+            { text: '৬. Scaling: একটি থেকে হাজার', link: '/system-design/scaling' },
+            { text: '৭. Availability: বন্ধ না হওয়ার হিসাব', link: '/system-design/availability' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-1-review' },
           ]
         },
         {
-          text: 'HLD: Databases',
-          collapsed: false,
-          items: [
-            { text: 'SQL vs NoSQL Databases', link: '/system-design/step-2-databases/sql-nosql' },
-            { text: 'In-Memory Databases (Redis)', link: '/system-design/step-2-databases/in-memory-dbs' },
-            { text: 'Data Replication & Migration', link: '/system-design/step-2-databases/replication-migration' },
-            { text: 'Data Partitioning & Sharding', link: '/system-design/step-2-databases/partitioning-sharding' },
-          ]
-        },
-        {
-          text: 'HLD: Consistency & Availability',
-          collapsed: false,
-          items: [
-            { text: 'Consistency & its Levels', link: '/system-design/step-3-consistency-availability/consistency-levels' },
-            { text: 'Isolation & its Levels (ACID)', link: '/system-design/step-3-consistency-availability/isolation-levels' },
-            { text: 'CAP Theorem Deep-Dive', link: '/system-design/step-3-consistency-availability/cap-theorem' },
-          ]
-        },
-        {
-          text: 'HLD: Cache & CDNs',
-          collapsed: false,
-          items: [
-            { text: 'What is Cache?', link: '/system-design/step-4-cache/cache-basics' },
-            { text: 'Cache Write Policies', link: '/system-design/step-4-cache/write-policies' },
-            { text: 'Cache Replacement Policies', link: '/system-design/step-4-cache/replacement-policies' },
-            { text: 'Content Delivery Network (CDNs)', link: '/system-design/step-4-cache/cdn' },
-          ]
-        },
-        {
-          text: 'HLD: Networking',
-          collapsed: false,
-          items: [
-            { text: 'TCP vs UDP', link: '/system-design/step-5-networking/tcp-udp' },
-            { text: 'HTTP (1/2/3) & HTTPS', link: '/system-design/step-5-networking/http-https' },
-            { text: 'Web Sockets', link: '/system-design/step-5-networking/websockets' },
-            { text: 'WebRTC & Video Streaming', link: '/system-design/step-5-networking/webrtc-streaming' },
-          ]
-        },
-        {
-          text: 'HLD: Load Balancers & Proxies',
-          collapsed: false,
-          items: [
-            { text: 'Load Balancing Algorithms', link: '/system-design/step-6-load-balancers/load-balancers' },
-            { text: 'Consistent Hashing', link: '/system-design/step-6-load-balancers/consistent-hashing' },
-            { text: 'Proxy & Reverse Proxy', link: '/system-design/step-6-load-balancers/proxies' },
-            { text: 'Rate Limiting', link: '/system-design/step-6-load-balancers/rate-limiting' },
-          ]
-        },
-        {
-          text: 'HLD: Message Queues',
-          collapsed: false,
-          items: [
-            { text: 'Asynchronous processing', link: '/system-design/step-7-message-queues/kafka-rabbitmq' },
-            { text: 'Publishers - Subscriber Model', link: '/system-design/step-7-message-queues/pub-sub' },
-          ]
-        },
-        {
-          text: 'HLD: Microservices',
-          collapsed: false,
-          items: [
-            { text: 'Why microservices?', link: '/system-design/step-8-microservices/monoliths-microservices' },
-            { text: 'Failure Management', link: '/system-design/step-8-microservices/failure-management' },
-            { text: 'Containerization (Docker)', link: '/system-design/step-8-microservices/containerization-docker' },
-            { text: 'Migrating to Microservices', link: '/system-design/step-8-microservices/migration-strategy' },
-          ]
-        },
-        {
-          text: 'HLD: Monitoring & Logging',
-          collapsed: false,
-          items: [
-            { text: 'Logging & Metrics', link: '/system-design/step-9-monitoring/logging-metrics' },
-            { text: 'Anomaly Detection', link: '/system-design/step-9-monitoring/anomaly-detection' },
-          ]
-        },
-        {
-          text: 'HLD: Security',
-          collapsed: false,
-          items: [
-            { text: 'Auth Tokens', link: '/system-design/step-10-security/auth-tokens' },
-            { text: 'SSO & OAuth', link: '/system-design/step-10-security/sso-oauth' },
-            { text: 'Access Control Lists', link: '/system-design/step-10-security/access-control' },
-            { text: 'Encryption', link: '/system-design/step-10-security/encryption' },
-          ]
-        },
-        {
-          text: 'HLD: Tradeoffs',
-          collapsed: false,
-          items: [
-            { text: 'Push vs Pull Architecture', link: '/system-design/step-11-tradeoffs/push-pull' },
-            { text: 'Consistency vs Availability', link: '/system-design/step-11-tradeoffs/consistency-availability' },
-            { text: 'SQL vs NoSQL Tradeoffs', link: '/system-design/step-11-tradeoffs/sql-nosql-tradeoff' },
-            { text: 'Performance Tradeoffs', link: '/system-design/step-11-tradeoffs/latency-tradeoffs' },
-          ]
-        },
-        {
-          text: 'LLD: Low Level Design',
-          collapsed: false,
-          items: [
-            { text: 'LLD Introduction', link: '/system-design/lld/' },
-            { text: 'OOP & SOLID', link: '/system-design/lld/oop-solid' },
-            { text: 'Design Patterns', link: '/system-design/lld/design-patterns' },
-            { text: 'Concurrency & Thread Safety', link: '/system-design/lld/concurrency' },
-            { text: 'UML Diagrams', link: '/system-design/lld/uml' },
-            { text: 'API Design & Clean Code', link: '/system-design/lld/api-design' },
-            { text: 'Practical LLD Problems', link: '/system-design/lld/problems/' },
-            { text: 'Tic-tac-toe', link: '/system-design/lld/problems/tic-tac-toe' },
-            { text: 'Parking Lot', link: '/system-design/lld/problems/parking-lot' },
-            { text: 'Movie Ticket Booking', link: '/system-design/lld/problems/movie-ticket' },
-            { text: 'Splitwise', link: '/system-design/lld/problems/splitwise' },
-            { text: 'Food Delivery', link: '/system-design/lld/problems/food-delivery' },
-            { text: 'Notification System', link: '/system-design/lld/problems/notification' },
-            { text: 'Elevator System', link: '/system-design/lld/problems/elevator' },
-            { text: 'Logging Framework', link: '/system-design/lld/problems/logging-framework' },
-            { text: 'Rate Limiter', link: '/system-design/lld/problems/rate-limiter' },
-            { text: 'URL Shortener', link: '/system-design/lld/problems/url-shortener' },
-          ]
-        },
-        {
-          text: 'HLD: Practice',
-          collapsed: false,
-          items: [
-            { text: 'Designing YouTube', link: '/system-design/step-12-practice/youtube' },
-            { text: 'Designing Twitter', link: '/system-design/step-12-practice/twitter' },
-            { text: 'Designing WhatsApp', link: '/system-design/step-12-practice/whatsapp' },
-            { text: 'Designing Uber', link: '/system-design/step-12-practice/uber' },
-          ]
-        },
-        {
-          text: 'System Design Interview',
-          collapsed: false,
-          items: [
-            { text: 'Interview Guide', link: '/system-design/interview/' },
-            { text: 'Core Concepts Q&A', link: '/system-design/interview/core-concepts' },
-            { text: 'Database & Storage', link: '/system-design/interview/database-storage' },
-            { text: 'Database Scaling', link: '/system-design/interview/database-scaling' },
-            { text: 'Caching & CDN', link: '/system-design/interview/caching' },
-            { text: 'Networking', link: '/system-design/interview/networking' },
-            { text: 'API Architecture & Design', link: '/system-design/interview/api-design' },
-            { text: 'Asynchronous Systems', link: '/system-design/interview/asynchronous' },
-            { text: 'System Design Tradeoffs', link: '/system-design/interview/tradeoffs' },
-            { text: 'Distributed System Concepts', link: '/system-design/interview/distributed-systems' },
-            { text: 'Microservices Patterns', link: '/system-design/interview/microservices' },
-            { text: 'Big Data Processing', link: '/system-design/interview/big-data' },
-            { text: 'Architectural Patterns', link: '/system-design/interview/architectural-patterns' },
-            { text: 'Observability', link: '/system-design/interview/observability' },
-            { text: 'System Security', link: '/system-design/interview/security' },
-            { text: 'Interview Tips', link: '/system-design/interview/tips' },
-          ]
-        },
-        {
-          text: 'ডিজাইন প্রবলেমস (Design Problems)',
+          text: 'Part 2: Network ও API',
           collapsed: true,
           items: [
-            { text: 'URL Shortener', link: '/system-design/interview/problems/url-shortener' },
-            { text: 'WhatsApp', link: '/system-design/interview/problems/whatsapp' },
-            { text: 'Instagram', link: '/system-design/interview/problems/instagram' },
-            { text: 'Spotify', link: '/system-design/interview/problems/spotify' },
-            { text: 'Youtube', link: '/system-design/interview/problems/youtube' },
-            { text: 'Uber', link: '/system-design/interview/problems/uber' },
-            { text: 'Twitter', link: '/system-design/interview/problems/twitter' },
-            { text: 'Google Docs', link: '/system-design/interview/problems/google-docs' },
-            { text: 'Proximity Service (Yelp)', link: '/system-design/interview/problems/proximity-service' },
-            { text: 'Distributed Rate Limiter', link: '/system-design/interview/problems/rate-limiter' },
-            { text: 'Web Crawler', link: '/system-design/interview/problems/web-crawler' },
-            { text: 'Notification Service', link: '/system-design/interview/problems/notification-service' },
-            { text: 'Distributed Key-Value Store', link: '/system-design/interview/problems/key-value-store' },
-            { text: 'Distributed Job Scheduler', link: '/system-design/interview/problems/job-scheduler' },
-            { text: 'Unique ID Generator', link: '/system-design/interview/problems/unique-id-generator' },
+            { text: '৮. TCP আর UDP: রেজিস্ট্রি চিঠি, না মাইকিং', link: '/system-design/tcp-udp' },
+            { text: '৯. HTTP/1.1, 2, 3 আর HTTPS', link: '/system-design/http-https' },
+            { text: '১০. API Design: REST, GraphQL, gRPC', link: '/system-design/api-design' },
+            { text: '১১. Idempotency: দুবার চাপলেও একবার', link: '/system-design/idempotency' },
+            { text: '১২. Real-time: Polling, SSE, WebSocket, Webhook', link: '/system-design/realtime' },
+            { text: '১৩. Load Balancer: কে কোন লাইনে', link: '/system-design/load-balancing' },
+            { text: '১৪. Proxy, Reverse Proxy ও API Gateway', link: '/system-design/proxy-gateway' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-2-review' },
           ]
-        }
+        },
+        {
+          text: 'Part 3: Database',
+          collapsed: true,
+          items: [
+            { text: '১৫. Database বাছা: SQL, NoSQL আর বাকিরা', link: '/system-design/choosing-database' },
+            { text: '১৬. Index: B-tree আর LSM-tree', link: '/system-design/indexing' },
+            { text: '১৭. Transaction, ACID ও Isolation', link: '/system-design/transactions' },
+            { text: '১৮. Replication: খাতার copy', link: '/system-design/replication' },
+            { text: '১৯. Sharding: খাতা ভাগ করা', link: '/system-design/sharding' },
+            { text: '২০. Consistent Hashing: কম নড়াচড়ায় ভাগ', link: '/system-design/consistent-hashing' },
+            { text: '২১. ফাইল আর খোঁজা: Object Storage ও Search', link: '/system-design/blob-search' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-3-review' },
+          ]
+        },
+        {
+          text: 'Part 4: Cache ও CDN',
+          collapsed: true,
+          items: [
+            { text: '২২. Cache: হাতের কাছে রাখা', link: '/system-design/caching' },
+            { text: '২৩. লেখার সময় Cache: চার নিয়ম', link: '/system-design/cache-writes' },
+            { text: '২৪. কাকে ফেলব: LRU, LFU আর বন্ধুরা', link: '/system-design/cache-eviction' },
+            { text: '২৫. Cache যখন বিপদ আনে', link: '/system-design/cache-problems' },
+            { text: '২৬. CDN: কাছের দোকান থেকে', link: '/system-design/cdn' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-4-review' },
+          ]
+        },
+        {
+          text: 'Part 5: Distributed System',
+          collapsed: true,
+          items: [
+            { text: '২৭. CAP আর PACELC', link: '/system-design/cap-theorem' },
+            { text: '২৮. Consistency-র স্তর ও Quorum', link: '/system-design/consistency' },
+            { text: '২৯. সময়: ঘড়ি বিশ্বাস করবেন না', link: '/system-design/clocks' },
+            { text: '৩০. Consensus ও Raft: সবাই একমত', link: '/system-design/consensus' },
+            { text: '৩১. Distributed Lock: এক সময়ে একজন', link: '/system-design/distributed-locks' },
+            { text: '৩২. Saga ও Outbox: অনেক জায়গায় এক কাজ', link: '/system-design/distributed-transactions' },
+            { text: '৩৩. Bloom Filter আর বন্ধুরা: প্রায় ঠিক, অনেক সস্তা', link: '/system-design/probabilistic' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-5-review' },
+          ]
+        },
+        {
+          text: 'Part 6: Queue, Event ও Big Data',
+          collapsed: true,
+          items: [
+            { text: '৩৪. Message Queue: পরে করব, ভুলব না', link: '/system-design/message-queues' },
+            { text: '৩৫. Kafka-র মতো Log: পড়লেও মোছে না', link: '/system-design/event-log' },
+            { text: '৩৬. Event-Driven: CQRS ও Event Sourcing', link: '/system-design/event-driven' },
+            { text: '৩৭. Big Data: MapReduce, OLAP আর Warehouse', link: '/system-design/batch-processing' },
+            { text: '৩৮. Stream Processing: চলতে চলতে হিসাব', link: '/system-design/stream-processing' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-6-review' },
+          ]
+        },
+        {
+          text: 'Part 7: Architecture ও নির্ভরযোগ্যতা',
+          collapsed: true,
+          items: [
+            { text: '৩৯. Monolith না Microservices', link: '/system-design/microservices' },
+            { text: '৪০. না থামিয়ে বদলানো: Strangler, Expand-Contract', link: '/system-design/migration' },
+            { text: '৪১. Timeout, Retry, Circuit Breaker', link: '/system-design/fault-tolerance' },
+            { text: '৪২. Rate Limiting: কতটুকু পর্যন্ত', link: '/system-design/rate-limiting' },
+            { text: '৪৩. Observability: Log, Metric, Trace', link: '/system-design/observability' },
+            { text: '৪৪. Alert, SLO ও দুর্ঘটনা সামলানো', link: '/system-design/alerting' },
+            { text: '৪৫. পরিচয় আর অনুমতি: Session, JWT, OAuth', link: '/system-design/auth' },
+            { text: '৪৬. Encryption, Hash ও ডেটা বাঁচানো', link: '/system-design/encryption' },
+            { text: '৪৭. Multi-Region ও Disaster Recovery', link: '/system-design/multi-region' },
+            { text: '৪৮. Trade-off: কী পাচ্ছি, কী দিচ্ছি', link: '/system-design/tradeoffs' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-7-review' },
+          ]
+        },
+        {
+          text: 'Part 8: Low Level Design',
+          collapsed: true,
+          items: [
+            { text: '৪৯. LLD কী: বাক্সের ভেতরে ঢোকা', link: '/system-design/lld-intro' },
+            { text: '৫০. SOLID: বদলানো সহজ রাখার পাঁচ নিয়ম', link: '/system-design/solid' },
+            { text: '৫১. Design Pattern: চেনা ব্যথার চেনা ওষুধ', link: '/system-design/lld-patterns' },
+            { text: '৫২. LLD-তে Concurrency: একসাথে দুজন', link: '/system-design/lld-concurrency' },
+            { text: '৫৩. LLD ১: Tic-Tac-Toe', link: '/system-design/tic-tac-toe' },
+            { text: '৫৪. LLD ২: Parking Lot', link: '/system-design/parking-lot' },
+            { text: '৫৫. LLD ৩: Lift', link: '/system-design/elevator' },
+            { text: '৫৬. LLD ৪: সিনেমার টিকিট', link: '/system-design/movie-ticket' },
+            { text: '৫৭. LLD ৫: Splitwise, খরচ ভাগ', link: '/system-design/splitwise' },
+            { text: '৫৮. LLD ৬: Food Delivery, অর্ডারের জীবন', link: '/system-design/food-delivery' },
+            { text: '৫৯. LLD ৭: Logging Framework', link: '/system-design/logging-framework' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-8-review' },
+          ]
+        },
+        {
+          text: 'Part 9: বিখ্যাত Design',
+          collapsed: true,
+          items: [
+            { text: '৬০. ৪৫ মিনিটে একটি Design', link: '/system-design/interview-framework' },
+            { text: '৬১. Short URL বানাই', link: '/system-design/url-shortener' },
+            { text: '৬২. অনন্য id, কারও সঙ্গে কথা না বলে', link: '/system-design/unique-id' },
+            { text: '৬৩. Key-Value Store: Redis আর Dynamo-র ভেতরে', link: '/system-design/key-value-store' },
+            { text: '৬৪. Notification Service', link: '/system-design/notification-service' },
+            { text: '৬৫. News Feed: Facebook, Instagram, Twitter', link: '/system-design/news-feed' },
+            { text: '৬৬. Chat: WhatsApp, Messenger', link: '/system-design/chat' },
+            { text: '৬৭. YouTube, Netflix ও Spotify', link: '/system-design/video-streaming' },
+            { text: '৬৮. কাছের দোকান: Yelp, Google Maps', link: '/system-design/proximity' },
+            { text: '৬৯. Ride Sharing: Uber, Pathao', link: '/system-design/ride-sharing' },
+            { text: '🛠 Project ও Revision', link: '/system-design/part-9-review' },
+          ]
+        },
+        {
+          text: 'Part 10: কঠিন Design ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৭০. Google Docs: একসাথে একই লাইনে', link: '/system-design/google-docs' },
+            { text: '৭১. Web Crawler', link: '/system-design/web-crawler' },
+            { text: '৭২. Autocomplete: প্রতি অক্ষরে উত্তর', link: '/system-design/autocomplete' },
+            { text: '৭৩. Job Scheduler: ঠিক সময়ে, একবার', link: '/system-design/job-scheduler' },
+            { text: '৭৪. Payment: এক টাকারও ভুল নয়', link: '/system-design/payment' },
+            { text: '৭৫. AI App: LLM-এর চারপাশের design', link: '/system-design/ai-app' },
+            { text: '৭৬. Interview: প্রশ্ন, উত্তর, আর শেষ কথা', link: '/system-design/interview' },
+          ]
+        },
       ],
       '/kafka/': [
         {
