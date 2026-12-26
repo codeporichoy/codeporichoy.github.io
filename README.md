@@ -15,6 +15,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 📘 **TypeScript Book**: 48 chapters in 8 parts, from the first type to Zod, React, Express and a small type-safe ORM, with every type and error checked by TypeScript 7.
 - 📘 **Node.js Book**: 64 chapters in 10 parts, from the first script to PostgreSQL, login, queues, Docker and a shop that never sells the same cake twice, with every output produced by Node.js 26.
 - 🏗️ **System Design Book**: 76 chapters in 10 parts, from one tea shop to news feeds, chat, payments and AI apps, with load balancers, Raft, a Kafka-like log and CRDTs built small in Python, and every output checked.
+- 🧭 **AI Roadmap**: one common core, then nine role tracks, from AI Engineer to LLM Inference and AI Security, each with "you can do this when" checks and projects.
 - 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
 - 📐 **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.

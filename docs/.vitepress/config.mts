@@ -109,36 +109,60 @@ export default withMermaid({
     sidebar: {
       '/ai-engineering/': [
         {
-          text: 'AI Engineering Roadmap',
+          text: 'AI Roadmap',
           collapsed: false,
           items: [
-            { text: '🧭 Overview & Learning Path', link: '/ai-engineering/' },
+            { text: '📖 AI Roadmap: আপনার role, আপনার পথ', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি: যে role-ই নিন', link: '/ai-engineering/roadmap-core' }
           ]
         },
         {
-          text: 'Foundation & Core',
+          text: 'জিনিস বানান',
+          collapsed: false,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineering/role-ai-engineer' },
+            { text: 'AI Agent Engineer', link: '/ai-engineering/role-agent-engineer' },
+            { text: 'Voice ও Multimodal Engineer', link: '/ai-engineering/role-voice-multimodal' },
+            { text: 'AI Architect ও Forward Deployed Engineer', link: '/ai-engineering/role-ai-architect' }
+          ]
+        },
+        {
+          text: 'Model বানান',
+          collapsed: false,
+          items: [
+            { text: 'ML Engineer (ও Data Scientist)', link: '/ai-engineering/role-ml-engineer' },
+            { text: 'LLM Engineer', link: '/ai-engineering/role-llm-engineer' }
+          ]
+        },
+        {
+          text: 'চালু ও নিরাপদ রাখেন',
+          collapsed: false,
+          items: [
+            { text: 'LLM Inference Engineer', link: '/ai-engineering/role-inference-engineer' },
+            { text: 'MLOps ও AI Platform Engineer', link: '/ai-engineering/role-mlops-engineer' },
+            { text: 'AI Security ও Red Team Engineer', link: '/ai-engineering/role-ai-security' }
+          ]
+        },
+        {
+          text: 'Project ও শেখার জায়গা',
+          collapsed: false,
+          items: [
+            { text: 'Project-এর সিঁড়ি', link: '/ai-engineering/roadmap-projects' },
+            { text: 'ফ্রি কোর্স, paper ও সূত্র', link: '/ai-engineering/roadmap-resources' }
+          ]
+        },
+        {
+          text: 'হাতে-কলমে Guide',
           collapsed: false,
           items: [
             { text: '01. Python for AI & Async', link: '/ai-engineering/01-python-async' },
             { text: '02. LLM Core & Prompting', link: '/ai-engineering/02-llm-core-prompting' },
-          ]
-        },
-        {
-          text: 'Frameworks & RAG',
-          collapsed: false,
-          items: [
             { text: '03. LangChain & LlamaIndex', link: '/ai-engineering/03-langchain-llamaindex' },
             { text: '04. Advanced RAG & Vector DBs', link: '/ai-engineering/04-advanced-rag' },
             { text: '05. Open-Source LLMs & Fine-Tuning', link: '/ai-engineering/05-finetuning-local-llms' },
-          ]
-        },
-        {
-          text: 'Agents, Automation & LLMOps',
-          collapsed: false,
-          items: [
             { text: '06. Agentic AI & LangGraph', link: '/ai-engineering/06-agentic-langgraph' },
             { text: '07. Enterprise AI Automation', link: '/ai-engineering/07-enterprise-automation' },
-            { text: '08. Production AI & LLMOps', link: '/ai-engineering/08-production-llmops' },
+            { text: '08. Production AI & LLMOps', link: '/ai-engineering/08-production-llmops' }
           ]
         }
       ],
