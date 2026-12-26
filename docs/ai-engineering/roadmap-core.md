@@ -133,15 +133,15 @@ I drink ['tea', 'coffee', 'coffee', 'tea', 'tea', 'tea']
 ## কোন role আপনার?
 
 ::: details নিচের কোন কাজটি শুনে মন টানে?
-- **"মানুষ যেন সত্যিই ব্যবহার করতে পারে"** → [AI Engineer](./role-ai-engineer)
-- **"এটি নিজে নিজে দশ ধাপের কাজ শেষ করুক"** → [AI Agent Engineer](./role-agent-engineer)
-- **"Model-টিকেই আমার কাজে আরও ভালো বানাব"** → [LLM Engineer](./role-llm-engineer)
-- **"একই GPU-তে দশগুণ মানুষ"** → [Inference Engineer](./role-inference-engineer)
-- **"ডেটা থেকে ভবিষ্যৎ অনুমান"** → [ML Engineer](./role-ml-engineer)
-- **"রাত তিনটায়ও যেন চলে"** → [MLOps Engineer](./role-mlops-engineer)
-- **"কথা বলুক, দেখুক, আঁকুক"** → [Voice ও Multimodal Engineer](./role-voice-multimodal)
+- **"মানুষ যেন সত্যিই ব্যবহার করতে পারে"** → [AI Engineer](/ai-engineer/)
+- **"এটি নিজে নিজে দশ ধাপের কাজ শেষ করুক"** → [AI Agent Engineer](/ai-agent-engineer/), তারপর [Harness Engineer](/harness-engineer/)
+- **"Model-টিকেই আমার কাজে আরও ভালো বানাব"** → [LLM Engineer](/llm-engineer/)
+- **"একই GPU-তে দশগুণ মানুষ"** → [Inference Engineer](/llm-inference-engineer/)
+- **"ডেটা থেকে ভবিষ্যৎ অনুমান"** → [ML Engineer](/ml-engineer/), তারপর [Deep Learning Engineer](/deep-learning-engineer/)
+- **"রাত তিনটায়ও যেন চলে"** → [MLOps Engineer](/mlops-engineer/)
+- **"কথা বলুক, দেখুক, আঁকুক"** → [Voice AI Engineer](/voice-ai-engineer/) বা [Gen AI Engineer](/genai-engineer/)
 - **"আমি এটিকে ভাঙতে পারি"** → [AI Security Engineer](./role-ai-security)
-- **"পুরো ছবিটা আর গ্রাহকের আসল সমস্যা"** → [AI Architect ও Forward Deployed Engineer](./role-ai-architect)
+- **"পুরো ছবিটা আর গ্রাহকের আসল সমস্যা"** → [AI Architect](/ai-architect/) বা [Forward Deployed Engineer](/forward-deployed-engineer/)
 :::
 
 নিশ্চিত নন? **AI Engineer** দিয়ে শুরু করুন। বাকি প্রায় সব role-এর দরজা ওখান থেকে খোলে।

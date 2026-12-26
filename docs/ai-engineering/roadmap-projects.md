@@ -27,15 +27,19 @@ flowchart LR
 
 | Role | Project | কোন সংখ্যা দেখাবেন |
 | --- | --- | --- |
-| [AI Engineer](./role-ai-engineer) | উদ্ধৃতিসহ support সহকারী | সঠিক উত্তর %, প্রতি প্রশ্নের খরচ |
-| [Agent Engineer](./role-agent-engineer) | Sandbox-এ ছোট coding agent | ২০টি কাজে সফলতা, ধাপ, খরচ |
-| [LLM Engineer](./role-llm-engineer) | Banglish বোঝা ছোট fine-tuned model | বড় model-এর তুলনায় মান আর দাম |
-| [Inference Engineer](./role-inference-engineer) | নিজের ছোট inference server | TTFT, TPOT, P99, আগে-পরে |
-| [ML Engineer](./role-ml-engineer) | দোকানের চাহিদা অনুমান | সরল baseline-এর চেয়ে কত ভালো, টাকায় |
-| [MLOps](./role-mlops-engineer) | ডেটা থেকে rollback, এক কমান্ডে | কত মিনিটে ছাড়া, কত মিনিটে ফেরা |
-| [Voice ও Multimodal](./role-voice-multimodal) | বাংলায় ফোনে অর্ডার | P90 দেরি, ভুল অর্ডার % |
+| [AI Engineer](/ai-engineer/) | উদ্ধৃতিসহ support সহকারী | সঠিক উত্তর %, প্রতি প্রশ্নের খরচ |
+| [Agent Engineer](/ai-agent-engineer/) | Sandbox-এ ছোট coding agent | ২০টি কাজে সফলতা, ধাপ, খরচ |
+| [LLM Engineer](/llm-engineer/) | Banglish বোঝা ছোট fine-tuned model | বড় model-এর তুলনায় মান আর দাম |
+| [Inference Engineer](/llm-inference-engineer/) | নিজের ছোট inference server | TTFT, TPOT, P99, আগে-পরে |
+| [ML Engineer](/ml-engineer/) | দোকানের চাহিদা অনুমান | সরল baseline-এর চেয়ে কত ভালো, টাকায় |
+| [MLOps](/mlops-engineer/) | ডেটা থেকে rollback, এক কমান্ডে | কত মিনিটে ছাড়া, কত মিনিটে ফেরা |
+| [Voice AI](/voice-ai-engineer/) | বাংলায় ফোনে অর্ডার | P90 দেরি, ভুল অর্ডার % |
 | [AI Security](./role-ai-security) | নিজের app-এর red team report | আক্রমণ সফল %, আগে-পরে |
-| [Architect ও FDE](./role-ai-architect) | আসল অফিসের একটি কাজ বদলানো | কত মিনিট বাঁচল |
+| [Harness Engineer](/harness-engineer/) | অংশ বাদ দিয়ে দিয়ে harness মাপা | সফল কাজ %, সফল কাজপ্রতি খরচ |
+| [Gen AI](/genai-engineer/) | একটি দোকানের পণ্যের ছবির যন্ত্র | মানুষ কত % ছবি মেনে নিলেন |
+| [Deep Learning](/deep-learning-engineer/) | নিজের তোলা ছবিতে classifier | দলপ্রতি ভুলের হার |
+| [Forward Deployed](/forward-deployed-engineer/) | আসল অফিসের একটি কাজ বদলানো | কত মিনিট বাঁচল |
+| [AI Architect](/ai-architect/) | তিনটি system design, trade-off-সহ | ১০ গুণ ভিড়ে খরচ |
 
 ## শূন্য থেকে বানানো (বোঝার জন্য)
 

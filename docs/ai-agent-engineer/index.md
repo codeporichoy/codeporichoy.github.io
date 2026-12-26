@@ -4,7 +4,11 @@
 >
 > **মানাবে যদি:** distributed system, workflow আর "ভুল হলে কী হবে" ভাবতে ভালো লাগে।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](./roadmap-core), সাথে [AI Engineer](./role-ai-engineer)-এর ধাপ ১ ও ২
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), সাথে [AI Engineer](/ai-engineer/)-এর ধাপ ১ ও ২
+
+::: info বইটি লেখা হচ্ছে
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+:::
 
 ## একদিনের কাজ
 
@@ -91,8 +95,10 @@ print(run("where is my tea?", lambda history: {"tool": "fly", "args": {}}))
 | --- | --- | --- |
 | **Harness engineering** | নির্দেশ, tool, sandbox, hook, log, সীমা: model-এর চারপাশের সব | [ছয়টি অংশ](https://addyosmani.com/blog/agent-harness-engineering/) নিজের agent-এ দেখাতে পারেন |
 | **Loop engineering** | বদলাও, **যাচাই করো**, ভুল পড়ো, আবার; আর কখন থামবে | Agent "হয়ে গেছে" বললে test সেটি প্রমাণ করে |
-| **Graph engineering** | কাজকে ধাপ ও শাখায় আঁকা, মাঝে জমা রাখা | [LangGraph](./06-agentic-langgraph)-এ মানুষের অনুমতির জায়গায় থেমে পরদিন চলে |
+| **Graph engineering** | কাজকে ধাপ ও শাখায় আঁকা, মাঝে জমা রাখা | [LangGraph](/ai-engineering/06-agentic-langgraph)-এ মানুষের অনুমতির জায়গায় থেমে পরদিন চলে |
 | **Coding agent ব্যবহার** | Claude Code, Codex-এর মতো tool-কে নিয়ম, test আর ছোট কাজ দেওয়া | Agent-এর PR নিজে পড়ে ভুল ধরেন |
+
+এই ধাপটির নিজের আলাদা বই আছে: [Harness Engineer](/harness-engineer/)।
 
 ### ধাপ ৫: একাধিক agent
 
@@ -144,4 +150,4 @@ print(run("where is my tea?", lambda history: {"tool": "fly", "args": {}}))
 
 ## এরপর
 
-নিরাপত্তা এই role-এর অর্ধেক, তাই [AI Security](./role-ai-security) পড়ুন। কথা বলা agent চাইলে [Voice ও Multimodal](./role-voice-multimodal)।
+নিরাপত্তা এই role-এর অর্ধেক, তাই [AI Security](/ai-engineering/role-ai-security) পড়ুন। কথা বলা agent চাইলে [Voice AI Engineer](/voice-ai-engineer/)।

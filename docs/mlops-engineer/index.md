@@ -4,7 +4,11 @@
 >
 > **মানাবে যদি:** DevOps, cloud আর automation ভালো লাগে।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](./roadmap-core), [Docker](/docker/), [Git ও CI/CD](/git/)
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), [Docker](/docker/), [Git ও CI/CD](/git/)
+
+::: info বইটি লেখা হচ্ছে
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+:::
 
 ## একদিনের কাজ
 
@@ -75,8 +79,8 @@ after Eid PSI 0.550 ALARM
 | --- | --- |
 | LLM gateway: চাবি, সীমা, বিকল্প, হিসাব | কোন দল কত খরচ করছে, এক পাতায় |
 | Prompt ও model-এর version, CI-তে eval | Prompt বদলও code-এর মতো review হয় |
-| [Trace (Langfuse), OpenTelemetry](./08-production-llmops) | Agent-এর ৩০ ধাপ এক ছবিতে |
-| [vLLM](./role-inference-engineer), GPU autoscaling | নিজের model চালানো লাভজনক কি না, হিসাব আছে |
+| [Trace (Langfuse), OpenTelemetry](/ai-engineering/08-production-llmops) | Agent-এর ৩০ ধাপ এক ছবিতে |
+| [vLLM](/llm-inference-engineer/), GPU autoscaling | নিজের model চালানো লাভজনক কি না, হিসাব আছে |
 | Governance: কে, কী ডেটা, কতদিন | Audit-এ খাতা খুলে দেখাতে পারেন |
 
 ## এখন বাদ দিন
@@ -111,4 +115,4 @@ after Eid PSI 0.550 ALARM
 
 ## এরপর
 
-গতি ও GPU-র দিকে [Inference Engineer](./role-inference-engineer), বড় ছবিতে [AI Architect](./role-ai-architect)।
+গতি ও GPU-র দিকে [Inference Engineer](/llm-inference-engineer/), বড় ছবিতে [AI Architect](/ai-architect/)।

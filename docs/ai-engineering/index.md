@@ -1,6 +1,6 @@
 # AI Roadmap: আপনার role, আপনার পথ 🧭
 
-"AI শিখব" আর "রান্না শিখব" একই রকম কথা। চা বানাবেন, নাকি বিয়েবাড়ির বিরিয়ানি? দুটোর শুরু এক: চুলা, ছুরি, লবণ। তারপর পথ আলাদা। এই roadmap-ও তাই: **সবার জন্য একটি ভিত্তি, তারপর role ধরে ৯টি পথ।**
+"AI শিখব" আর "রান্না শিখব" একই রকম কথা। চা বানাবেন, নাকি বিয়েবাড়ির বিরিয়ানি? দুটোর শুরু এক: চুলা, ছুরি, লবণ। তারপর পথ আলাদা। এই roadmap-ও তাই: **সবার জন্য একটি ভিত্তি, তারপর ১২টি role, প্রতিটির আলাদা বই।**
 
 ---
 
@@ -8,38 +8,34 @@
 
 <BookProgress section="/ai-engineering/" />
 
-সব পাতা পড়ার দরকার নেই। **ভিত্তি + একটি role + তার project**, এটিই একটি পূর্ণ পথ।
+সব পাতা পড়ার দরকার নেই। **ভিত্তি + একটি role-এর বই + তার project**, এটিই একটি পূর্ণ পথ।
 
 ## 🗺️ এক নজরে
 
-```mermaid
-flowchart TB
-  C[সবার ভিত্তি: Python, ML-এর মূল কথা, LLM, eval, নিরাপত্তা]
-  C --> P[জিনিস বানান]
-  C --> M[Model বানান]
-  C --> O[চালু রাখেন]
-  P --> P1[AI Engineer] --> P2[AI Agent Engineer]
-  P1 --> P3[Voice ও Multimodal]
-  M --> M1[ML Engineer] --> M2[LLM Engineer]
-  O --> O1[MLOps ও AI Platform] --> O2[LLM Inference]
-  O --> O3[AI Security]
-  P2 --> S[AI Architect ও FDE]
-  O1 --> S
-```
+সবার শুরু [ভিত্তি](./roadmap-core) দিয়ে, তারপর তিন দিকে তিন পথ:
 
-## 👥 কোন role কী করে
+- **জিনিস বানান:** AI Engineer → AI Agent Engineer → Harness Engineer। পাশের পথ: Voice AI, আর Forward Deployed → AI Architect।
+- **Model বানান:** ML Engineer → Deep Learning Engineer → LLM Engineer বা Gen AI Engineer।
+- **চালু রাখেন:** MLOps Engineer → LLM Inference Engineer।
 
-| Role | এক লাইনে | অঙ্ক | শুরুর জন্য |
+## 👥 বারোটি role, বারোটি বই
+
+| বই | এক লাইনে | অঙ্ক | শুরুর জন্য |
 | --- | --- | --- | --- |
-| [AI Engineer](./role-ai-engineer) | তৈরি model দিয়ে মানুষের কাজের app | কম | ✅ সবচেয়ে সহজ দরজা |
-| [AI Agent Engineer](./role-agent-engineer) | নিজে কয়েক ধাপের কাজ করা system | কম | AI Engineer-এর পরে |
-| [LLM Engineer](./role-llm-engineer) | Model-কে fine-tune, align, ছোট করা | বেশি | ML-এর পরে |
-| [LLM Inference Engineer](./role-inference-engineer) | একই model, দ্রুত আর সস্তায় | মাঝারি | Backend বা system জানা থাকলে |
-| [ML Engineer](./role-ml-engineer) | নিজের ডেটা থেকে model | বেশি | ✅ অঙ্ক ভালো লাগলে |
-| [MLOps ও AI Platform Engineer](./role-mlops-engineer) | ছাড়া, পাহারা, ফেরানো | কম | ✅ DevOps জানা থাকলে |
-| [Voice ও Multimodal Engineer](./role-voice-multimodal) | কথা, ছবি, ভিডিও | মাঝারি | AI Engineer-এর পরে |
-| [AI Security Engineer](./role-ai-security) | ভাঙা, তারপর সারানো | কম | Security জানা থাকলে |
-| [AI Architect ও FDE](./role-ai-architect) | কী বানাব, কেন, কত দামে | কম | অভিজ্ঞতার পরে |
+| [AI Engineer](/ai-engineer/) | তৈরি model দিয়ে মানুষের কাজের app | কম | ✅ সবচেয়ে সহজ দরজা |
+| [AI Agent Engineer](/ai-agent-engineer/) | নিজে কয়েক ধাপের কাজ করা system | কম | AI Engineer-এর পরে |
+| [Harness Engineer](/harness-engineer/) | Agent-এর চারপাশের যন্ত্র, যাচাই আর সীমা | কম | Agent-এর পরে |
+| [Voice AI Engineer](/voice-ai-engineer/) | কথা বলা agent, ফোনে আর app-এ | কম | AI Engineer-এর পরে |
+| [AI Architect](/ai-architect/) | কী বানাব, কেন, কত দামে | কম | অভিজ্ঞতার পরে |
+| [LLM Engineer](/llm-engineer/) | Model-কে fine-tune, align, ছোট করা | বেশি | Deep Learning-এর পরে |
+| [LLM Inference Engineer](/llm-inference-engineer/) | একই model, দ্রুত আর সস্তায় | মাঝারি | Backend বা system জানা থাকলে |
+| [Gen AI Engineer](/genai-engineer/) | ছবি, অডিও আর ভিডিও তৈরি | মাঝারি | Deep Learning-এর পরে |
+| [MLOps Engineer](/mlops-engineer/) | ছাড়া, পাহারা, ফেরানো | কম | ✅ DevOps জানা থাকলে |
+| [Forward Deployed Engineer](/forward-deployed-engineer/) | গ্রাহকের পাশে বসে চালু করা | কম | AI Engineer-এর পরে |
+| [ML Engineer](/ml-engineer/) | নিজের ডেটা থেকে model | বেশি | ✅ অঙ্ক ভালো লাগলে |
+| [Deep Learning Engineer](/deep-learning-engineer/) | Neural network বানানো আর শেখানো | বেশি | ML-এর পরে |
+
+বইগুলো একটি একটি করে লেখা হচ্ছে। **AI Engineer সম্পূর্ণ**; বাকিগুলোতে এখন পুরো পথটি আছে, অধ্যায় আসছে। সাথে সব role-এর জন্য দরকারি একটি পাতা: [AI Security ও Red Team](./role-ai-security)।
 
 ::: warning নামে ভুলবেন না
 একই কাজকে এক কোম্পানি বলে "LLM Engineer", আরেকটি "AI Engineer", তৃতীয়টি "GenAI Developer"। বিজ্ঞাপনের **নাম নয়, দায়িত্বের তালিকা** পড়ুন। "Train" আর "PyTorch" বেশি থাকলে model-এর দিক, "API", "RAG", "product" বেশি থাকলে app-এর দিক।
@@ -48,14 +44,14 @@ flowchart TB
 ## 🚪 আপনি এখন কোথায়?
 
 - **একদম নতুন:** [Python বই](/python/) দিয়ে শুরু, সাথে [Git](/git/)। তারপর [সবার ভিত্তি](./roadmap-core), ধাপ ২ থেকে।
-- **Web বা backend developer:** [সবার ভিত্তি](./roadmap-core)-র ধাপ ৩–৭, তারপর [AI Engineer](./role-ai-engineer)। আপনি অর্ধেক পথ এগিয়েই আছেন।
-- **Data analyst বা অঙ্কের মানুষ:** ভিত্তি, তারপর [ML Engineer](./role-ml-engineer)।
-- **DevOps বা cloud:** ভিত্তি, তারপর [MLOps](./role-mlops-engineer) বা [Inference](./role-inference-engineer)।
+- **Web বা backend developer:** [সবার ভিত্তি](./roadmap-core)-র ধাপ ৩–৭, তারপর [AI Engineer](/ai-engineer/)। আপনি অর্ধেক পথ এগিয়েই আছেন।
+- **Data analyst বা অঙ্কের মানুষ:** ভিত্তি, তারপর [ML Engineer](/ml-engineer/)।
+- **DevOps বা cloud:** ভিত্তি, তারপর [MLOps](/mlops-engineer/) বা [Inference](/llm-inference-engineer/)।
 - **এখনো ঠিক করতে পারছেন না:** ভিত্তির project-টি বানান। কোন অংশে সময় ভুলে গিয়েছিলেন, সেটিই উত্তর।
 
 ## 📚 এই অংশের পাতাগুলো
 
-**পথ:** [সবার ভিত্তি](./roadmap-core) → ওপরের একটি role → [Project-এর সিঁড়ি](./roadmap-projects) → [ফ্রি কোর্স, paper ও সূত্র](./roadmap-resources)
+**পথ:** [সবার ভিত্তি](./roadmap-core) → ওপরের একটি বই → [Project-এর সিঁড়ি](./roadmap-projects) → [ফ্রি কোর্স, paper ও সূত্র](./roadmap-resources)
 
 **হাতে-কলমে guide:**
 

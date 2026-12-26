@@ -104,51 +104,168 @@ export default withMermaid({
           { text: 'DSA', link: '/dsa/' }
         ]
       },
-      { text: 'AI Engineering', link: '/ai-engineering/' }
+      {
+        text: 'AI',
+        items: [
+          { text: 'AI Roadmap', link: '/ai-engineering/' },
+          { text: 'AI Engineer', link: '/ai-engineer/' },
+          { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+          { text: 'Harness Engineer', link: '/harness-engineer/' },
+          { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+          { text: 'AI Architect', link: '/ai-architect/' },
+          { text: 'LLM Engineer', link: '/llm-engineer/' },
+          { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+          { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+          { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+          { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+          { text: 'ML Engineer', link: '/ml-engineer/' },
+          { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+        ]
+      }
     ],
     sidebar: {
+      '/ai-engineer/': [
+        {
+          text: 'AI Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/ai-engineer/' }
+          ]
+        },
+        {
+          text: 'Part 1: শুরু',
+          collapsed: false,
+          items: [
+            { text: '১. প্রথম AI app, নিজের computer-এ', link: '/ai-engineer/first-app' },
+            { text: '২. LLM কীভাবে কাজ করে', link: '/ai-engineer/how-llm-works' },
+            { text: '৩. Token, context window ও বিল', link: '/ai-engineer/tokens' },
+            { text: '৪. কথোপকথন: model কিছু মনে রাখে না', link: '/ai-engineer/messages' },
+            { text: '৫. Streaming: প্রথম শব্দ দ্রুত', link: '/ai-engineer/streaming' },
+            { text: '৬. Timeout, retry ও বিকল্প', link: '/ai-engineer/reliability' },
+            { text: '৭. Model বাছা', link: '/ai-engineer/choosing-models' },
+            { text: 'Part 1 রিভিশন', link: '/ai-engineer/part1-review' }
+          ]
+        },
+        {
+          text: 'Part 2: Prompt ও Context',
+          collapsed: true,
+          items: [
+            { text: '৮. ভালো prompt লেখা', link: '/ai-engineer/prompting' },
+            { text: '৯. উদাহরণ দেখানো ও কাজ ভাগ করা', link: '/ai-engineer/examples-chaining' },
+            { text: '১০. ভাবতে দেওয়া: reasoning', link: '/ai-engineer/reasoning' },
+            { text: '১১. Structured output ও Pydantic', link: '/ai-engineer/structured-output' },
+            { text: '১২. লেখা থেকে তথ্য তোলা', link: '/ai-engineer/extraction' },
+            { text: '১৩. Context engineering', link: '/ai-engineer/context-engineering' },
+            { text: '১৪. Prompt-ও code: version ও test', link: '/ai-engineer/prompt-versions' },
+            { text: 'Part 2 রিভিশন', link: '/ai-engineer/part2-review' }
+          ]
+        },
+        {
+          text: 'Part 3: খোঁজা',
+          collapsed: true,
+          items: [
+            { text: '১৫. Embedding: অর্থকে সংখ্যা বানানো', link: '/ai-engineer/embeddings' },
+            { text: '১৬. Vector search', link: '/ai-engineer/vector-search' },
+            { text: '১৭. PostgreSQL ও pgvector', link: '/ai-engineer/pgvector' },
+            { text: '১৮. Chunking: লেখা টুকরো করা', link: '/ai-engineer/chunking' },
+            { text: '১৯. PDF, টেবিল ও নোংরা document', link: '/ai-engineer/documents' },
+            { text: '২০. Hybrid search: অর্থ ও শব্দ একসাথে', link: '/ai-engineer/hybrid-search' },
+            { text: '২১. Rerank ও filter', link: '/ai-engineer/reranking' },
+            { text: 'Part 3 রিভিশন', link: '/ai-engineer/part3-review' }
+          ]
+        },
+        {
+          text: 'Part 4: RAG',
+          collapsed: true,
+          items: [
+            { text: '২২. প্রথম RAG', link: '/ai-engineer/rag' },
+            { text: '২৩. উদ্ধৃতি ও "জানি না"', link: '/ai-engineer/grounding' },
+            { text: '২৪. প্রশ্ন গুছিয়ে নেওয়া', link: '/ai-engineer/query-rewriting' },
+            { text: '২৫. Index তাজা রাখা ও অনুমতি', link: '/ai-engineer/index-updates' },
+            { text: '২৬. Advanced RAG: কখন লাগে, কখন না', link: '/ai-engineer/advanced-rag' },
+            { text: 'Part 4 রিভিশন', link: '/ai-engineer/part4-review' }
+          ]
+        },
+        {
+          text: 'Part 5: Evals',
+          collapsed: true,
+          items: [
+            { text: '২৭. Eval set বানানো', link: '/ai-engineer/eval-sets' },
+            { text: '২৮. খোঁজা মাপা', link: '/ai-engineer/retrieval-metrics' },
+            { text: '২৯. LLM as a judge', link: '/ai-engineer/llm-judge' },
+            { text: '৩০. ভুল পড়া: error analysis', link: '/ai-engineer/error-analysis' },
+            { text: '৩১. CI-তে eval, A/B ও feedback', link: '/ai-engineer/eval-ci' },
+            { text: 'Part 5 রিভিশন', link: '/ai-engineer/part5-review' }
+          ]
+        },
+        {
+          text: 'Part 6: Tool ও Agent',
+          collapsed: true,
+          items: [
+            { text: '৩২. Tool calling', link: '/ai-engineer/tool-calling' },
+            { text: '৩৩. Agent loop', link: '/ai-engineer/agent-loop' },
+            { text: '৩৪. MCP: tool-এর সাধারণ ভাষা', link: '/ai-engineer/mcp' },
+            { text: '৩৫. Memory', link: '/ai-engineer/memory' },
+            { text: '৩৬. Workflow, agent ও মানুষের অনুমতি', link: '/ai-engineer/workflows' },
+            { text: '৩৭. Framework: LangChain, LangGraph ও অন্যরা', link: '/ai-engineer/frameworks' },
+            { text: 'Part 6 রিভিশন', link: '/ai-engineer/part6-review' }
+          ]
+        },
+        {
+          text: 'Part 7: Production',
+          collapsed: true,
+          items: [
+            { text: '৩৮. AI API: FastAPI ও SSE', link: '/ai-engineer/api' },
+            { text: '৩৯. Prompt injection ও guardrail', link: '/ai-engineer/prompt-injection' },
+            { text: '৪০. Trace, log ও খরচের খাতা', link: '/ai-engineer/observability' },
+            { text: '৪১. খরচ ও গতি: cache, routing', link: '/ai-engineer/cost-latency' },
+            { text: '৪২. ভিড় সামলানো: queue, সীমা, batch', link: '/ai-engineer/scaling' },
+            { text: '৪৩. ছবি বোঝা: multimodal', link: '/ai-engineer/multimodal' },
+            { text: '৪৪. Fine-tuning কখন, কখন না', link: '/ai-engineer/fine-tuning' },
+            { text: '৪৫. চালু করা: Docker, চাবি ও গোপনীয়তা', link: '/ai-engineer/deploy' },
+            { text: 'Part 7 রিভিশন', link: '/ai-engineer/part7-review' }
+          ]
+        },
+        {
+          text: 'Part 8: Project ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৪৬. Project: support সহকারী', link: '/ai-engineer/project-support' },
+            { text: '৪৭. Project: চালান পড়ার যন্ত্র', link: '/ai-engineer/project-invoice' },
+            { text: '৪৮. Project: database-কে বাংলায় প্রশ্ন', link: '/ai-engineer/project-text2sql' },
+            { text: '৪৯. AI system design', link: '/ai-engineer/system-design' },
+            { text: '৫০. Interview: প্রশ্ন ও উত্তর', link: '/ai-engineer/interview' }
+          ]
+        }
+      ],
       '/ai-engineering/': [
         {
           text: 'AI Roadmap',
           collapsed: false,
           items: [
             { text: '📖 AI Roadmap: আপনার role, আপনার পথ', link: '/ai-engineering/' },
-            { text: 'সবার ভিত্তি: যে role-ই নিন', link: '/ai-engineering/roadmap-core' }
-          ]
-        },
-        {
-          text: 'জিনিস বানান',
-          collapsed: false,
-          items: [
-            { text: 'AI Engineer', link: '/ai-engineering/role-ai-engineer' },
-            { text: 'AI Agent Engineer', link: '/ai-engineering/role-agent-engineer' },
-            { text: 'Voice ও Multimodal Engineer', link: '/ai-engineering/role-voice-multimodal' },
-            { text: 'AI Architect ও Forward Deployed Engineer', link: '/ai-engineering/role-ai-architect' }
-          ]
-        },
-        {
-          text: 'Model বানান',
-          collapsed: false,
-          items: [
-            { text: 'ML Engineer (ও Data Scientist)', link: '/ai-engineering/role-ml-engineer' },
-            { text: 'LLM Engineer', link: '/ai-engineering/role-llm-engineer' }
-          ]
-        },
-        {
-          text: 'চালু ও নিরাপদ রাখেন',
-          collapsed: false,
-          items: [
-            { text: 'LLM Inference Engineer', link: '/ai-engineering/role-inference-engineer' },
-            { text: 'MLOps ও AI Platform Engineer', link: '/ai-engineering/role-mlops-engineer' },
+            { text: 'সবার ভিত্তি: যে role-ই নিন', link: '/ai-engineering/roadmap-core' },
+            { text: 'Project-এর সিঁড়ি', link: '/ai-engineering/roadmap-projects' },
+            { text: 'ফ্রি কোর্স, paper ও সূত্র', link: '/ai-engineering/roadmap-resources' },
             { text: 'AI Security ও Red Team Engineer', link: '/ai-engineering/role-ai-security' }
           ]
         },
         {
-          text: 'Project ও শেখার জায়গা',
+          text: 'বারোটি বই',
           collapsed: false,
           items: [
-            { text: 'Project-এর সিঁড়ি', link: '/ai-engineering/roadmap-projects' },
-            { text: 'ফ্রি কোর্স, paper ও সূত্র', link: '/ai-engineering/roadmap-resources' }
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
           ]
         },
         {
@@ -163,6 +280,380 @@ export default withMermaid({
             { text: '06. Agentic AI & LangGraph', link: '/ai-engineering/06-agentic-langgraph' },
             { text: '07. Enterprise AI Automation', link: '/ai-engineering/07-enterprise-automation' },
             { text: '08. Production AI & LLMOps', link: '/ai-engineering/08-production-llmops' }
+          ]
+        }
+      ],
+      '/ai-agent-engineer/': [
+        {
+          text: 'AI Agent Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/ai-agent-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/harness-engineer/': [
+        {
+          text: 'Harness Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/harness-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/voice-ai-engineer/': [
+        {
+          text: 'Voice AI Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/voice-ai-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/ai-architect/': [
+        {
+          text: 'AI Architect',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/ai-architect/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/llm-engineer/': [
+        {
+          text: 'LLM Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/llm-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/llm-inference-engineer/': [
+        {
+          text: 'LLM Inference Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/llm-inference-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/genai-engineer/': [
+        {
+          text: 'Gen AI Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/genai-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/mlops-engineer/': [
+        {
+          text: 'MLOps Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/mlops-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/forward-deployed-engineer/': [
+        {
+          text: 'Forward Deployed Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/forward-deployed-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/ml-engineer/': [
+        {
+          text: 'ML Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/ml-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+          ]
+        }
+      ],
+      '/deep-learning-engineer/': [
+        {
+          text: 'Deep Learning Engineer',
+          collapsed: false,
+          items: [
+            { text: '📖 পুরো পথ', link: '/deep-learning-engineer/' }
+          ]
+        },
+        {
+          text: 'আগে পড়ুন',
+          collapsed: false,
+          items: [
+            { text: 'AI Roadmap', link: '/ai-engineering/' },
+            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+          ]
+        },
+        {
+          text: 'অন্য AI বই',
+          collapsed: true,
+          items: [
+            { text: 'AI Engineer', link: '/ai-engineer/' },
+            { text: 'AI Agent Engineer', link: '/ai-agent-engineer/' },
+            { text: 'Harness Engineer', link: '/harness-engineer/' },
+            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
+            { text: 'AI Architect', link: '/ai-architect/' },
+            { text: 'LLM Engineer', link: '/llm-engineer/' },
+            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
+            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
+            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
+            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
+            { text: 'ML Engineer', link: '/ml-engineer/' }
           ]
         }
       ],
