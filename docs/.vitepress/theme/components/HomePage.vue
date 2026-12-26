@@ -39,7 +39,7 @@ const steps = [
   {
     title: 'AI Engineering',
     why: 'আগের সব দক্ষতা দিয়ে AI অ্যাপ ও agent বানানো।',
-    guides: [['AI Roadmap: ১২টি পেশা', '/ai-engineering/'], ['AI Engineer', '/ai-engineer/']]
+    guides: [['AI Roadmap: ১২টি পেশা', '/ai-engineering/'], ['AI Engineer', '/ai-engineer/'], ['AI Agent Engineer', '/ai-agent-engineer/']]
   }
 ]
 const sample = '/python/iter-gen'
@@ -114,7 +114,7 @@ onMounted(loadProgress)
       <div class="wrap block">
         <h2 id="inside-title"><span class="matra">একটি অধ্যায়ের ভেতরে</span></h2>
         <p class="sub">
-          Python, DSA, Git, Docker, TypeScript, Node.js, System Design ও AI Engineer বইয়ের {{ bn(['/python/', '/dsa/', '/git/', '/docker/', '/typescript/', '/nodejs/', '/system-design/', '/ai-engineer/'].reduce((n, book) => n + chaptersOf(book).length, 0)) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
+          Python, DSA, Git, Docker, TypeScript, Node.js, System Design, AI Engineer ও AI Agent Engineer বইয়ের {{ bn(['/python/', '/dsa/', '/git/', '/docker/', '/typescript/', '/nodejs/', '/system-design/', '/ai-engineer/', '/ai-agent-engineer/'].reduce((n, book) => n + chaptersOf(book).length, 0)) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
           <a :href="withBase(sample)">{{ titleOf(sample) }}</a> থেকে।
         </p>
         <dl>

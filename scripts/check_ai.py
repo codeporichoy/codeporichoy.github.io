@@ -1,10 +1,13 @@
-"""Run the code of AI Engineer chapters and compare it with the printed output.
+"""Run the code of the AI role books (AI Engineer, AI Agent Engineer) and compare it with the printed output.
 
     npm run docs:check-ai -- docs/ai-engineer/chunking.md
 
 Needs Ollama on localhost:11434 with `qwen3.5:4b` and `embeddinggemma`, and:
     pip install openai pydantic numpy tiktoken httpx pypdf reportlab pillow "fastapi[standard]" mcp langgraph langchain-openai "psycopg[binary]" pgvector
 The pgvector chapter also needs its Docker container (the command is in the chapter).
+The AI Agent Engineer book also needs `pip install a2a-sdk playwright langgraph-checkpoint-sqlite opentelemetry-sdk`, `playwright install chromium`,
+and Docker with `python:3.14-slim` for the chapters that run code in a sandbox.
+All chapters in one call must be from the same book, because two books may use the same module name.
 
 - All ```python blocks of a chapter share one namespace, from top to bottom.
 - ```python [name.py] blocks of every chapter are importable as modules.
@@ -20,12 +23,11 @@ import sys
 import tempfile
 import traceback
 
-BOOK = pathlib.Path(__file__).resolve().parent.parent / "docs" / "ai-engineer"
 BLOCK = re.compile(r"^```(\S*)[ \t]*(.*?)\n(.*?)^```[ \t]*$", re.M | re.S)
 
 
-def write_modules(folder):
-    for page in sorted(BOOK.glob("*.md")):
+def write_modules(book, folder):
+    for page in sorted(book.glob("*.md")):
         for lang, label, body in BLOCK.findall(page.read_text()):
             name = re.fullmatch(r"\[(\w+\.py)\]", label.strip())
             if lang == "python" and name:
@@ -65,7 +67,9 @@ if __name__ == "__main__":
     pages = [pathlib.Path(a).resolve() for a in sys.argv[1:]]
     if not pages:
         sys.exit(__doc__)
+    if len({page.parent for page in pages}) > 1:
+        sys.exit("Give chapters of one book at a time.")
     with tempfile.TemporaryDirectory() as modules:
-        write_modules(pathlib.Path(modules))
+        write_modules(pages[0].parent, pathlib.Path(modules))
         sys.path.insert(0, modules)
         sys.exit(1 if sum(map(check, pages)) else 0)

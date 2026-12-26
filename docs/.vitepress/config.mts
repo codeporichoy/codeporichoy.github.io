@@ -288,32 +288,110 @@ export default withMermaid({
           text: 'AI Agent Engineer',
           collapsed: false,
           items: [
-            { text: '📖 পুরো পথ', link: '/ai-agent-engineer/' }
+            { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/ai-agent-engineer/' }
           ]
         },
         {
-          text: 'আগে পড়ুন',
+          text: 'Part 1: নিজের হাতে agent',
           collapsed: false,
           items: [
-            { text: 'AI Roadmap', link: '/ai-engineering/' },
-            { text: 'সবার ভিত্তি', link: '/ai-engineering/roadmap-core' }
+            { text: '১. প্রথম agent, framework ছাড়া', link: '/ai-agent-engineer/first-agent' },
+            { text: '২. Agent কখন লাগে, কখন না', link: '/ai-agent-engineer/when-agent' },
+            { text: '৩. Function থেকে tool', link: '/ai-agent-engineer/toolkit' },
+            { text: '৪. পুরো loop, আর নকল model', link: '/ai-agent-engineer/the-loop' },
+            { text: '৫. থামতে জানা: সীমা ও budget', link: '/ai-agent-engineer/limits' },
+            { text: '৬. ভুলকে তথ্য বানানো', link: '/ai-agent-engineer/errors' },
+            { text: '৭. আগে পরিকল্পনা, পরে কাজ', link: '/ai-agent-engineer/planning' },
+            { text: '৮. "হয়ে গেছে" নয়, প্রমাণ', link: '/ai-agent-engineer/self-check' },
+            { text: 'Part 1 রিভিশন', link: '/ai-agent-engineer/part1-review' }
           ]
         },
         {
-          text: 'অন্য AI বই',
+          text: 'Part 2: Tool ও protocol',
           collapsed: true,
           items: [
-            { text: 'AI Engineer', link: '/ai-engineer/' },
-            { text: 'Harness Engineer', link: '/harness-engineer/' },
-            { text: 'Voice AI Engineer', link: '/voice-ai-engineer/' },
-            { text: 'AI Architect', link: '/ai-architect/' },
-            { text: 'LLM Engineer', link: '/llm-engineer/' },
-            { text: 'LLM Inference Engineer', link: '/llm-inference-engineer/' },
-            { text: 'Gen AI Engineer', link: '/genai-engineer/' },
-            { text: 'MLOps Engineer', link: '/mlops-engineer/' },
-            { text: 'Forward Deployed Engineer', link: '/forward-deployed-engineer/' },
-            { text: 'ML Engineer', link: '/ml-engineer/' },
-            { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
+            { text: '৯. ভালো tool বানানো', link: '/ai-agent-engineer/tool-design' },
+            { text: '১০. Tool-এর ফল ছোট রাখা', link: '/ai-agent-engineer/tool-results' },
+            { text: '১১. অনেক tool: খুঁজে নেওয়া', link: '/ai-agent-engineer/many-tools' },
+            { text: '১২. MCP server, login-সহ', link: '/ai-agent-engineer/mcp-server' },
+            { text: '১৩. MCP client: অচেনা server সামলানো', link: '/ai-agent-engineer/mcp-client' },
+            { text: '১৪. Code চালানো agent ও sandbox', link: '/ai-agent-engineer/code-sandbox' },
+            { text: '১৫. Browser ও computer চালানো', link: '/ai-agent-engineer/browser' },
+            { text: '১৬. A2A: agent থেকে agent', link: '/ai-agent-engineer/a2a' },
+            { text: 'Part 2 রিভিশন', link: '/ai-agent-engineer/part2-review' }
+          ]
+        },
+        {
+          text: 'Part 3: Context ও Memory',
+          collapsed: true,
+          items: [
+            { text: '১৭. Context-এর ভিড় মাপা', link: '/ai-agent-engineer/context-budget' },
+            { text: '১৮. Compaction: পুরোনো কথা গোটানো', link: '/ai-agent-engineer/compaction' },
+            { text: '১৯. ফাইলে অগ্রগতি লেখা', link: '/ai-agent-engineer/progress-files' },
+            { text: '২০. Skill: দরকারে পড়া', link: '/ai-agent-engineer/skills' },
+            { text: '২১. দীর্ঘমেয়াদি memory', link: '/ai-agent-engineer/long-memory' },
+            { text: '২২. বদলানো, মোছা ও ভোলা', link: '/ai-agent-engineer/forgetting' },
+            { text: 'Part 3 রিভিশন', link: '/ai-agent-engineer/part3-review' }
+          ]
+        },
+        {
+          text: 'Part 4: Workflow ও টিকে থাকা',
+          collapsed: true,
+          items: [
+            { text: '২৩. পাঁচটি workflow-এর গড়ন', link: '/ai-agent-engineer/patterns' },
+            { text: '২৪. নিজের ছোট graph', link: '/ai-agent-engineer/own-graph' },
+            { text: '২৫. LangGraph: থামা ও আবার চলা', link: '/ai-agent-engineer/langgraph' },
+            { text: '২৬. মাঝপথে মরলেও কাজ বাঁচে', link: '/ai-agent-engineer/durable' },
+            { text: '২৭. মানুষের অনুমতি', link: '/ai-agent-engineer/approval' },
+            { text: '২৮. লম্বা কাজ: queue, সময়সূচি, বাতিল', link: '/ai-agent-engineer/background' },
+            { text: 'Part 4 রিভিশন', link: '/ai-agent-engineer/part4-review' }
+          ]
+        },
+        {
+          text: 'Part 5: একাধিক agent',
+          collapsed: true,
+          items: [
+            { text: '২৯. একটি agent, না কয়েকটি?', link: '/ai-agent-engineer/one-or-many' },
+            { text: '৩০. Subagent: আলাদা টেবিলে কাজ', link: '/ai-agent-engineer/subagents' },
+            { text: '৩১. Router ও handoff', link: '/ai-agent-engineer/handoff' },
+            { text: '৩২. একসাথে কয়েকজন', link: '/ai-agent-engineer/parallel-agents' },
+            { text: '৩৩. দলের ভুল ও তার ওষুধ', link: '/ai-agent-engineer/team-failures' },
+            { text: 'Part 5 রিভিশন', link: '/ai-agent-engineer/part5-review' }
+          ]
+        },
+        {
+          text: 'Part 6: মাপা ও উন্নতি',
+          collapsed: true,
+          items: [
+            { text: '৩৪. পরীক্ষার জন্য নকল জগৎ', link: '/ai-agent-engineer/fake-world' },
+            { text: '৩৫. Agent eval: ফল ও পথ', link: '/ai-agent-engineer/agent-evals' },
+            { text: '৩৬. একই কাজ বহুবার', link: '/ai-agent-engineer/many-trials' },
+            { text: '৩৭. Trace পড়া', link: '/ai-agent-engineer/traces' },
+            { text: '৩৮. ভুল থেকে উন্নতি', link: '/ai-agent-engineer/improving' },
+            { text: 'Part 6 রিভিশন', link: '/ai-agent-engineer/part6-review' }
+          ]
+        },
+        {
+          text: 'Part 7: নিরাপদে চালু করা',
+          collapsed: true,
+          items: [
+            { text: '৩৯. অনুমতি ও ক্ষমতা', link: '/ai-agent-engineer/permissions' },
+            { text: '৪০. Agent-এর ওপর prompt injection', link: '/ai-agent-engineer/injection' },
+            { text: '৪১. খরচ ও গতি', link: '/ai-agent-engineer/cost-speed' },
+            { text: '৪২. Agent-কে service বানানো', link: '/ai-agent-engineer/serving' },
+            { text: '৪৩. ধাপে ধাপে চালু ও বন্ধের বোতাম', link: '/ai-agent-engineer/launch' },
+            { text: 'Part 7 রিভিশন', link: '/ai-agent-engineer/part7-review' }
+          ]
+        },
+        {
+          text: 'Part 8: Project ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৪৪. Project: ছোট coding agent', link: '/ai-agent-engineer/project-coding' },
+            { text: '৪৫. Project: গবেষণা agent', link: '/ai-agent-engineer/project-research' },
+            { text: '৪৬. Project: স্মৃতিওয়ালা সহকারী', link: '/ai-agent-engineer/project-assistant' },
+            { text: '৪৭. Agent system design', link: '/ai-agent-engineer/agent-design' },
+            { text: '৪৮. Interview: প্রশ্ন ও উত্তর', link: '/ai-agent-engineer/interview' }
           ]
         }
       ],

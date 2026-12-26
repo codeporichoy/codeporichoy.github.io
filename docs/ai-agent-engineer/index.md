@@ -1,153 +1,77 @@
-# AI Agent Engineer
+# AI Agent Engineer: গল্পে গল্পে শেখা 🧭
 
-> **এক লাইনে:** এমন system বানান যেটি নিজে কয়েক ধাপ ভাবে, tool চালায়, ফল দেখে, আবার চেষ্টা করে, আর **থামতে জানে**।
->
-> **মানাবে যদি:** distributed system, workflow আর "ভুল হলে কী হবে" ভাবতে ভালো লাগে।
->
-> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), সাথে [AI Engineer](/ai-engineer/)-এর ধাপ ১ ও ২
+Chatbot কথা বলে। Agent **কাজ করে**: নিজে ধাপ ঠিক করে, tool চালায়, ফল দেখে, আবার চেষ্টা করে। বানানো সহজ, ২০ লাইন। কঠিন হলো তাকে থামতে শেখানো, ভুল ধরা, মাঝপথে মরলে আবার দাঁড় করানো, আর এমন বানানো যে তাকে কাজে রেখে আপনি ঘুমাতে পারেন। এই বই সেই কঠিন অংশটি নিয়ে।
 
-::: info বইটি লেখা হচ্ছে
-এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
-:::
+---
 
-## একদিনের কাজ
+## 📖 আপনার অগ্রগতি
 
-করিমের agent রাতে ৪০টি test ঠিক করার কথা। সকালে দেখলেন ৩৮টি সবুজ, আর বিল তিন গুণ। দুটি test-এ agent একই ভুল ৬০ বার করেছে। করিম model বদলালেন না। একই error তিনবার এলে থামার নিয়ম, আর বদলের পরে শুধু **ওই** test চালানোর tool যোগ করলেন। পরের রাতে ৪০টিই, অর্ধেক খরচে।
+<BookProgress section="/ai-agent-engineer/" />
 
-Model নয়, model-এর **চারপাশের যন্ত্রটি** (harness) বদলেছে। এই role-এর হৃৎপিণ্ড এটিই।
+প্রতিটি অধ্যায়ের শেষে "অধ্যায়টি পড়া শেষ" বোতামে চাপ দিন। ১, ৭ ও ৩০ দিন পরে এখানেই রিভিশনের কথা মনে করিয়ে দেওয়া হবে। হিসাবটি শুধু আপনার এই ব্রাউজারে জমা থাকে।
 
-## পথ
+## 🗺️ সূচিপত্র
 
-**১. Loop নিজে লেখা** → **২. Tool ও MCP** → **৩. Context ও memory** → **৪. Harness** → **৫. অনেক agent** → **৬. মাপা ও সীমা**
+৪৮টি অধ্যায়, ৮টি Part। প্রথম সাতটি Part-এর শেষে মিশ্র প্রশ্ন ও একটি ছোট project, শেষ Part পুরোটাই project, design ও interview।
 
-### ধাপ ১: Loop নিজে লিখুন
-
-কোনো framework-এর আগে। একটি agent আসলে এতটুকু:
-
-```python
-def fake_model(history):
-    seen = [text for role, text in history if role == "tool"]
-    if not seen:
-        return {"tool": "find_order", "args": {"user": "mitu"}}
-    if "order 7" in seen[-1]:
-        return {"tool": "status", "args": {"order": 7}}
-    return {"answer": f"Your order is {seen[-1]}."}
-
-TOOLS = {"find_order": lambda user: "order 7", "status": lambda order: "on the way"}
-
-def run(question, model, max_steps=5):
-    history = [("user", question)]
-    for step in range(1, max_steps + 1):
-        move = model(history)
-        if "answer" in move:
-            return move["answer"], step
-        tool = TOOLS.get(move["tool"])
-        try:
-            result = tool(**move["args"]) if tool else "error: no such tool"
-        except Exception as error:
-            result = f"error: {error}"
-        history.append(("tool", result))
-    return "I could not finish, a person will help you.", max_steps
-
-print(run("where is my tea?", fake_model))
-print(run("where is my tea?", lambda history: {"tool": "fly", "args": {}}))
-```
-
-```text [আউটপুট]
-('Your order is on the way.', 3)
-('I could not finish, a person will help you.', 5)
-```
-
-ভাবা, কাজ, দেখা, আবার। এর নাম **ReAct**। আর `max_steps` ছাড়া দ্বিতীয়টি কখনো থামত না।
-
-| কী শিখবেন | পেরেছেন যদি |
-| --- | --- |
-| ReAct, planning, নিজের ভুল শুধরানো | ওপরের loop আসল model দিয়ে চালান, framework ছাড়া |
-| Workflow আর agent-এর তফাত | পাঁচটি কাজ দিলে কোনটিতে agent লাগে না, বলেন |
-| Error-কে তথ্য হিসেবে ফেরানো | Tool ভাঙলে agent অন্য পথ নেয় |
-
-### ধাপ ২: Tool ও protocol
-
-| কী শিখবেন | পেরেছেন যদি |
-| --- | --- |
-| ভালো tool: কম সংখ্যা, স্পষ্ট নাম, ছোট ফল | ২০টি tool কমিয়ে ৬টি করেছেন, আর ফল ভালো হয়েছে |
-| [MCP](https://modelcontextprotocol.io/) server ও client | নিজের server লিখেছেন, login-সহ |
-| Agent থেকে agent (A2A) | MCP-র সঙ্গে তফাত বলেন |
-| Browser ও computer ব্যবহার | API থাকলে browser ব্যবহার **করেন না** |
-| Code চালানোর sandbox | Agent-এর লেখা code আপনার আসল computer ছোঁয় না |
-
-### ধাপ ৩: Context ও memory
-
-লম্বা কাজে সমস্যা বুদ্ধির নয়, **ভিড়ের**। ৫০ ধাপ পরে দরকারি কথাটি পুরোনো log-এর নিচে চাপা।
-
-| কী শিখবেন | পেরেছেন যদি |
-| --- | --- |
-| Compaction: পুরোনো কথার সারাংশ | ১০০ ধাপের কাজেও লক্ষ্য হারায় না |
-| স্বল্প আর দীর্ঘমেয়াদি memory | কী মনে রাখবে, কী ভুলবে, আর মানুষ কীভাবে মুছবেন, ঠিক করা |
-| দরকারে পড়া (skill, ফাইল) | সব নিয়ম শুরুতেই ঢেলে দেন না |
-| ফাইলে অগ্রগতি লেখা | মাঝপথে মরলে সেখান থেকেই শুরু হয় |
-
-### ধাপ ৪: Harness, loop আর graph
-
-২০২৬-এ সবচেয়ে বেশি আলোচিত দক্ষতা। **Agent = model + harness।** একই model, ভালো harness, অনেক ভালো ফল।
-
-| ভাবনা | মানে | পেরেছেন যদি |
+| Part | কী শিখবেন | অধ্যায় |
 | --- | --- | --- |
-| **Harness engineering** | নির্দেশ, tool, sandbox, hook, log, সীমা: model-এর চারপাশের সব | [ছয়টি অংশ](https://addyosmani.com/blog/agent-harness-engineering/) নিজের agent-এ দেখাতে পারেন |
-| **Loop engineering** | বদলাও, **যাচাই করো**, ভুল পড়ো, আবার; আর কখন থামবে | Agent "হয়ে গেছে" বললে test সেটি প্রমাণ করে |
-| **Graph engineering** | কাজকে ধাপ ও শাখায় আঁকা, মাঝে জমা রাখা | [LangGraph](/ai-engineering/06-agentic-langgraph)-এ মানুষের অনুমতির জায়গায় থেমে পরদিন চলে |
-| **Coding agent ব্যবহার** | Claude Code, Codex-এর মতো tool-কে নিয়ম, test আর ছোট কাজ দেওয়া | Agent-এর PR নিজে পড়ে ভুল ধরেন |
+| [Part 1: Loop](./first-agent) | প্রথম agent, কখন agent নয়, নিজের toolkit, সীমা, ভুল সামলানো, plan, নিজেকে যাচাই | ১–৮ |
+| [Part 2: Tool](./tool-design) | Tool নকশা, বড় ফল, অনেক tool, MCP, sandbox, browser, A2A | ৯–১৬ |
+| [Part 3: Context ও স্মৃতি](./context-budget) | ভিড় মাপা, compaction, কাজের খাতা, skill, লম্বা স্মৃতি, ভোলা | ১৭–২২ |
+| [Part 4: নিয়ন্ত্রণ](./patterns) | চেনা ছাঁচ, নিজের graph, LangGraph, মরে গিয়ে ফেরা, অনুমতি, পেছনে চলা | ২৩–২৮ |
+| [Part 5: অনেক agent](./one-or-many) | একজন না অনেক, subagent, handoff, একসাথে চলা, দল কীভাবে ভাঙে | ২৯–৩৩ |
+| [Part 6: মাপা](./fake-world) | নকল জগৎ, agent eval, বহুবার চালানো, trace, উন্নতি | ৩৪–৩৮ |
+| [Part 7: নিরাপদে চালু করা](./permissions) | ক্ষমতা, prompt injection, খরচ ও গতি, service, ধাপে ধাপে চালু | ৩৯–৪৩ |
+| [Part 8: Project ও Interview](./project-coding) | Coding agent, গবেষণা agent, স্মৃতিওয়ালা সহকারী, system design, ৩১টি প্রশ্ন | ৪৪–৪৮ |
 
-এই ধাপটির নিজের আলাদা বই আছে: [Harness Engineer](/harness-engineer/)।
+**কোথা থেকে শুরু করবেন?**
 
-### ধাপ ৫: একাধিক agent
+- **LLM-এর API ডাকতে পারেন:** [অধ্যায় ১](./first-agent) থেকে ক্রমে, দিনে একটি।
+- **LLM নতুন:** আগে [AI Engineer বই](/ai-engineer/)-এর Part 1 ও 2। Python নতুন হলে [Python বই](/python/)।
+- **Agent আছে, লম্বা কাজে পথ হারায়:** [Part 3](./context-budget)।
+- **Demo চমৎকার, আসল কাজে কখনো পারে কখনো পারে না:** [Part 6](./fake-world)। বেশিরভাগ দল এখানেই আটকায়।
+- **কাল চালু করতে হবে:** [Part 7](./permissions), বিশেষ করে [চালুর আগের তালিকা](./launch)।
+- **সামনে interview:** [প্রশ্ন ও দুই সপ্তাহের পরিকল্পনা](./interview)।
 
-| কী শিখবেন | পেরেছেন যদি |
+## 👩‍💻 AI Agent Engineer কী করেন
+
+Model-এর চারপাশে এমন system বানান যাতে সে **নির্ভরযোগ্যভাবে** লম্বা কাজ শেষ করে।
+
+করিমের agent রাতে ৪০টি test ঠিক করার কথা। সকালে দেখলেন ৩৮টি সবুজ, আর বিল তিন গুণ। দুটি test-এ সে একই ভুল ৬০ বার করেছে। করিম model বদলালেন না। একই error তিনবার এলে থামার নিয়ম, আর শুধু **ওই** test চালানোর একটি tool যোগ করলেন। পরের রাতে ৪০টিই সবুজ, অর্ধেক খরচে।
+
+| কাছাকাছি পেশা | তফাত |
 | --- | --- |
-| Subagent: আলাদা context-এ আলাদা কাজ | খোঁজার হাজার লাইন মূল agent-এর সামনে আসে না |
-| Orchestration, routing, handoff | কে কাকে কী দেয়, এক ছবিতে আঁকেন |
-| কখন **একটিই** যথেষ্ট | দুটি agent-এর লাভ খরচের সঙ্গে মেপে দেখান |
+| [AI Engineer](/ai-engineer/) | RAG, prompt, eval, app। Agent সেখানে একটি অংশ, এখানে পুরো বই |
+| [Harness Engineer](/harness-engineer/) | Agent-এর চারপাশের যন্ত্রটিই পণ্য, অন্যেরা তাতে agent চালান |
+| [Voice AI Engineer](/voice-ai-engineer/) | একই loop, তবে কানে শুনে, আর আধা সেকেন্ডে উত্তর |
 
-### ধাপ ৬: মাপা, সীমা, মানুষ
+বাকি পেশাগুলো ওপরের মেনুর **AI**-তে, আর কোনটি আপনার, তা মেলাতে [AI Roadmap](/ai-engineering/)।
 
-| কী শিখবেন | পেরেছেন যদি |
-| --- | --- |
-| শেষ ফল **ও** পথ, দুটোই মাপা | "সফল, কিন্তু ১৪ ধাপ বেশি" ধরা পড়ে |
-| একই কাজ বহুবার | ১০ বারে ৭ বার পারে, একবার দেখে খুশি হন না |
-| ধাপ, টাকা, সময়ের সীমা | সীমা code-এ, prompt-এ নয় |
-| ফেরানো যায় না এমন কাজে অনুমতি | Email, টাকা, মোছা: মানুষের হ্যাঁ |
+## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
-## এখন বাদ দিন
+গল্প → সহজ উপমা → কোডে দেখি → "বলুন তো" → সাধারণ ভুল → পাঁচ লাইনে সারাংশ → যাচাই → হাতে-কলমে → রিভিশন।
 
-- দশটি agent-এর "company" বানানো। আগে একটিকে নির্ভরযোগ্য করুন।
-- Framework-এর যুদ্ধ। Loop বুঝলে যেকোনোটি এক সপ্তাহে ধরা যায়।
+**সব নিজে বানাবেন, তারপর framework।** Loop, toolkit, স্মৃতি, graph, queue, tracer, eval, প্রতিটি ২০ থেকে ৫০ লাইনে। [LangGraph](./langgraph) আসবে নিজের graph লেখার **পরে**, তখন তার প্রতিটি নাম চেনা লাগবে।
 
-## তিনটি project
+## 💻 কোডগুলো যেভাবে চালাবেন
 
-1. **ছোট coding agent:** ফাইল পড়ে, বদলায়, test চালায়, sandbox-এ, খরচের সীমাসহ।
-2. **গবেষণা agent:** প্রশ্ন ভাঙে, খোঁজে, পড়ে, উদ্ধৃতিসহ লেখে, আর উদ্ধৃতি নিজে মেলায়।
-3. **স্মৃতিওয়ালা সহকারী:** মাসখানেকের কথা মনে রাখে, পুরোনো তথ্য বদলায়, "ভুলে যাও" মানে।
+- **টাকা বা API key লাগে না।** Model চলে আপনার নিজের computer-এ, [Ollama](https://ollama.com) দিয়ে:
 
-## নিজেকে যাচাই
+```bash
+ollama pull qwen3.5:4b
+ollama pull embeddinggemma
+```
 
-**১. প্রতি ধাপে ৯৫% ঠিক, ১০ ধাপের কাজ। সফলতা?**
+- **লাগবে:** Python 3.12 বা নতুন (আমরা 3.14), প্রায় ৪ GB খালি জায়গা, ৮ GB RAM। [Sandbox](./code-sandbox) আর [coding agent](./project-coding) অধ্যায়ে Docker।
+- **Agent অনেকবার model ডাকে,** তাই GPU ছাড়া একটি উদাহরণে এক থেকে পাঁচ মিনিটও লাগতে পারে। তাড়া থাকলে `llm.py`-তে তিনটি লাইন বদলে কোনো provider-এর model বসান, বাকি বই একই থাকে।
+- **ফাইলের নাম লেখা block** (যেমন `agent.py`, `toolkit.py`, `world.py`) সেই নামে রাখুন, পরের অধ্যায়গুলো import করে। নাম না থাকলে এক অধ্যায়ের কোডগুলো **ওপর থেকে নিচে** একই ফাইলে চালান।
+- **`script(...)`** একটি নকল model, যে আগে থেকে লেখা চাল দেয়। দেয়াল আর সীমা পরীক্ষা করি তা দিয়ে, কারণ সেগুলোর ফল প্রতিবার একই হওয়া চাই।
+- **"আউটপুট"** মানে আপনারও একই আসবে। **"নমুনা আউটপুট"** মানে সেখানে model বা ঘড়ি আছে: আমরা সত্যিই চালিয়ে এটি পেয়েছি, আপনারটি আলাদা হতে পারে।
+- **ছোট model হোঁচট খাবে, আর সেটিই ভালো।** যেখানে সে ভুল করেছে আমরা লুকাইনি। বড় model-ও একই ভুল করে, শুধু কম ঘন ঘন, আর তাই ধরা কঠিন।
 
-::: details উত্তর
-০.৯৫¹⁰, প্রায় ৬০%। তাই মাঝে যাচাই, আর ভুল হলে ফেরার পথ, বড় model-এর চেয়েও বেশি কাজে লাগে।
-:::
+Library-গুলো (`mcp`, `langgraph`, `a2a-sdk`, `playwright`...) দ্রুত বদলায়। এখানকার code ডিসেম্বর ২০২৬-এর version-এ চালানো। না চললে আগে সেই library-র চলতি docs দেখুন।
 
-**২. Agent একই ভুল বারবার করছে। তিনটি ওষুধ?**
+---
 
-::: details উত্তর
-একই কাজ N বার হলে থামা, error বার্তায় কী করা উচিত তা লেখা, আর নতুন context-এ সারাংশ দিয়ে আবার শুরু।
-:::
-
-**৩. Prompt-এ লিখলাম "কখনো database মুছবে না"। যথেষ্ট?**
-
-::: details উত্তর
-না। মোছার tool-ই দেবেন না, বা database-এর user-এর সেই অনুমতিই থাকবে না।
-:::
-
-## এরপর
-
-নিরাপত্তা এই role-এর অর্ধেক, তাই [AI Security](/ai-engineering/role-ai-security) পড়ুন। কথা বলা agent চাইলে [Voice AI Engineer](/voice-ai-engineer/)।
+**প্রস্তুত?** [অধ্যায় ১](./first-agent) দিয়ে শুরু করুন।

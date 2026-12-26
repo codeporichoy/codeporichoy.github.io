@@ -35,7 +35,7 @@
 | [ML Engineer](/ml-engineer/) | নিজের ডেটা থেকে model | বেশি | ✅ অঙ্ক ভালো লাগলে |
 | [Deep Learning Engineer](/deep-learning-engineer/) | Neural network বানানো আর শেখানো | বেশি | ML-এর পরে |
 
-বইগুলো একটি একটি করে লেখা হচ্ছে। **AI Engineer সম্পূর্ণ**; বাকিগুলোতে এখন পুরো পথটি আছে, অধ্যায় আসছে। সাথে সব role-এর জন্য দরকারি একটি পাতা: [AI Security ও Red Team](./role-ai-security)।
+বইগুলো একটি একটি করে লেখা হচ্ছে। **[AI Engineer](/ai-engineer/) আর [AI Agent Engineer](/ai-agent-engineer/) সম্পূর্ণ**; বাকিগুলোতে এখন পুরো পথটি আছে, অধ্যায় আসছে। সাথে সব role-এর জন্য দরকারি একটি পাতা: [AI Security ও Red Team](./role-ai-security)।
 
 ::: warning নামে ভুলবেন না
 একই কাজকে এক কোম্পানি বলে "LLM Engineer", আরেকটি "AI Engineer", তৃতীয়টি "GenAI Developer"। বিজ্ঞাপনের **নাম নয়, দায়িত্বের তালিকা** পড়ুন। "Train" আর "PyTorch" বেশি থাকলে model-এর দিক, "API", "RAG", "product" বেশি থাকলে app-এর দিক।
