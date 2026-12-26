@@ -4,7 +4,11 @@
 >
 > **মানাবে যদি:** ডেটা, পরিসংখ্যান আর অঙ্কে আগ্রহ আছে।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](./roadmap-core)-র ধাপ ১–৩
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core)-র ধাপ ১–৩
+
+::: info বইটি লেখা হচ্ছে
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+:::
 
 ## একদিনের কাজ
 
@@ -82,13 +86,15 @@ step 2000: sold = 300.6  -40.3 * rain   mean squared error       1.8
 | CNN, RNN, Transformer | কোন ডেটায় কোনটি, আর কেন |
 | Transfer, self-supervised, contrastive learning | ৫০০ ছবি দিয়েও ভালো model বানান |
 
+এই ধাপটির নিজের আলাদা বই আছে: [Deep Learning Engineer](/deep-learning-engineer/)।
+
 ### ধাপ ৫: একটি দিকে গভীরে
 
 সব নয়, একটি: **recommendation**, **computer vision**, **NLP**, **time series**, বা **reinforcement learning**।
 
 ### ধাপ ৬: চালু করা
 
-Model-কে API-তে দেওয়া, training আর চালানোর হিসাব হুবহু এক রাখা, drift দেখা। পুরোটা [MLOps](./role-mlops-engineer)-এ।
+Model-কে API-তে দেওয়া, training আর চালানোর হিসাব হুবহু এক রাখা, drift দেখা। পুরোটা [MLOps](/mlops-engineer/)-এ।
 
 ## Data Scientist হতে চাইলে
 
@@ -127,4 +133,4 @@ Leakage, এলোমেলো ভাগে ভবিষ্যতের ডে�
 
 ## এরপর
 
-ভাষার model-এ যেতে চাইলে [LLM Engineer](./role-llm-engineer), চালু রাখার দিকে [MLOps Engineer](./role-mlops-engineer)।
+ভাষার model-এ যেতে চাইলে [LLM Engineer](/llm-engineer/), চালু রাখার দিকে [MLOps Engineer](/mlops-engineer/)।

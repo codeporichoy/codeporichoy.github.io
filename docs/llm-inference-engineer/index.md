@@ -4,7 +4,11 @@
 >
 > **মানাবে যদি:** performance, hardware আর "সময়টা ঠিক কোথায় যাচ্ছে" খুঁজতে ভালো লাগে।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](./roadmap-core), Transformer-এর ধারণা ([LLM Engineer](./role-llm-engineer), ধাপ ১), Linux ও [Docker](/docker/)
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), Transformer-এর ধারণা ([LLM Engineer](/llm-engineer/), ধাপ ১), Linux ও [Docker](/docker/)
+
+::: info বইটি লেখা হচ্ছে
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+:::
 
 ## একদিনের কাজ
 
@@ -146,4 +150,4 @@ Decode আটকায় memory থেকে আনার গতিতে। �
 
 ## এরপর
 
-[MLOps ও AI Platform](./role-mlops-engineer) এই দক্ষতাকে পুরো কোম্পানির সেবা বানায়।
+[MLOps ও AI Platform](/mlops-engineer/) এই দক্ষতাকে পুরো কোম্পানির সেবা বানায়।

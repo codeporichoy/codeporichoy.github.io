@@ -13,9 +13,11 @@
 | Agent Engineer | [Hugging Face Agents Course](https://huggingface.co/learn/agents-course) | [AI Agents for Beginners](https://github.com/microsoft/ai-agents-for-beginners), [MCP-র docs](https://modelcontextprotocol.io/) |
 | LLM Engineer | [Zero to Hero](https://karpathy.ai/zero-to-hero.html) | [LLM Course](https://github.com/mlabonne/llm-course), [smol course](https://huggingface.co/learn/smol-course), [Stanford CS336](https://cs336.stanford.edu/) |
 | Inference Engineer | [vLLM docs](https://docs.vllm.ai/) | [SGLang docs](https://docs.sglang.io/), CS336-এর systems অংশ |
-| ML Engineer | [fast.ai](https://course.fast.ai/) | [Dive into Deep Learning](https://d2l.ai/) |
+| ML ও Deep Learning Engineer | [fast.ai](https://course.fast.ai/) | [Dive into Deep Learning](https://d2l.ai/) |
 | MLOps | [MLOps Zoomcamp](https://github.com/DataTalksClub/mlops-zoomcamp) | [MLflow docs](https://mlflow.org/) |
-| Voice ও Multimodal | [Voice stack-এর পরিচয়](https://www.assemblyai.com/blog/the-voice-ai-stack-for-building-agents) | [LiveKit](https://docs.livekit.io/agents/), [Pipecat](https://docs.pipecat.ai/), [Diffusion Course](https://huggingface.co/learn/diffusion-course) |
+| Harness Engineer | [Agent harness-এর পরিচয়](https://addyosmani.com/blog/agent-harness-engineering/) | Agent Engineer-এর কোর্সগুলো |
+| Voice AI | [Voice stack-এর পরিচয়](https://www.assemblyai.com/blog/the-voice-ai-stack-for-building-agents) | [LiveKit](https://docs.livekit.io/agents/), [Pipecat](https://docs.pipecat.ai/) |
+| Gen AI | [Diffusion Course](https://huggingface.co/learn/diffusion-course) | [Dive into Deep Learning](https://d2l.ai/) |
 | AI Security | [OWASP GenAI](https://genai.owasp.org/) | [PyRIT](https://github.com/microsoft/PyRIT), [garak](https://github.com/NVIDIA/garak) |
 | Reinforcement learning | [Deep RL Course](https://huggingface.co/learn/deep-rl-course) | [Spinning Up](https://spinningup.openai.com/) |
 

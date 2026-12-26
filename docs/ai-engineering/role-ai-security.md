@@ -130,4 +130,4 @@ NIST AI RMF, ISO/IEC 42001, EU AI Act-এর ধারণা, privacy, model car
 
 ## এরপর
 
-[Agent Engineer](./role-agent-engineer)-দের সঙ্গে কাজ করুন, সবচেয়ে বড় ঝুঁকি আর সুযোগ দুটোই সেখানে।
+[Agent Engineer](/ai-agent-engineer/)-দের সঙ্গে কাজ করুন, সবচেয়ে বড় ঝুঁকি আর সুযোগ দুটোই সেখানে।

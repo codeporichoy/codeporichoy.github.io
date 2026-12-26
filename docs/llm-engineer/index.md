@@ -4,7 +4,11 @@
 >
 > **মানাবে যদি:** PyTorch, পরীক্ষা-নিরীক্ষা আর একটি সংখ্যা ২% বাড়াতে তিন দিন দিতে আপত্তি নেই।
 >
-> **আগে জানা দরকার:** [সবার ভিত্তি](./roadmap-core), আর [ML Engineer](./role-ml-engineer)-এর deep learning ধাপ
+> **আগে জানা দরকার:** [সবার ভিত্তি](/ai-engineering/roadmap-core), আর [ML Engineer](/ml-engineer/)-এর deep learning ধাপ
+
+::: info বইটি লেখা হচ্ছে
+এই role-এর অধ্যায়গুলো এখনো আসেনি। আজ এখানে আছে **পুরো পথটি**: কী শিখবেন, কোন ক্রমে, আর কী করতে পারলে ধাপটি শেষ। প্রথম সম্পূর্ণ বই [AI Engineer](/ai-engineer/)।
+:::
 
 ## একদিনের কাজ
 
@@ -12,7 +16,7 @@
 
 দিনের কতটা গেল training-এ? সামান্য। **বাকিটা ডেটা দেখতে আর মাপতে।**
 
-চাকরির বিজ্ঞাপনে "LLM Engineer" কখনো কখনো [AI Engineer](./role-ai-engineer)-এরই আরেক নাম। নাম নয়, কাজের বর্ণনা পড়ুন।
+চাকরির বিজ্ঞাপনে "LLM Engineer" কখনো কখনো [AI Engineer](/ai-engineer/)-এরই আরেক নাম। নাম নয়, কাজের বর্ণনা পড়ুন।
 
 ## পথ
 
@@ -61,7 +65,7 @@ rank 64: train   524,288 instead of 16,777,216 numbers (3.1%)
 | কখন fine-tune **নয়** | আগে prompt আর RAG চেষ্টা করে সংখ্যা রেখেছেন |
 | ডেটা: পরিষ্কার, বৈচিত্র্য, chat template | ৫০টি উদাহরণ নিজে পড়ে তবে training চালান |
 | Synthetic data | Teacher-এর ভুলও যে শেখা হচ্ছে, তা ধরেন, আর licence পড়েছেন |
-| [LoRA, QLoRA, PEFT](./05-finetuning-local-llms) | Rank বদলে ফল তুলনা করেন |
+| [LoRA, QLoRA, PEFT](/ai-engineering/05-finetuning-local-llms) | Rank বদলে ফল তুলনা করেন |
 | Hugging Face Transformers, TRL, Unsloth | একটি tool ভালো করে |
 | Catastrophic forgetting | পুরোনো দক্ষতা কমল কি না, আলাদা test-এ দেখেন |
 
@@ -85,7 +89,7 @@ rank 64: train   524,288 instead of 16,777,216 numbers (3.1%)
 | Knowledge distillation, SLM | বড়টির "প্রায় ঠিক" উত্তর থেকেও ছোটটি কেন শেখে, বলেন |
 | Pruning, model merging | কখন কাজে লাগে, কখন জুয়া |
 
-চালানোর দিকটা পুরো আলাদা জগৎ: [Inference Engineer](./role-inference-engineer)।
+চালানোর দিকটা পুরো আলাদা জগৎ: [Inference Engineer](/llm-inference-engineer/)।
 
 ### ধাপ ৬: মাপা
 
@@ -135,4 +139,4 @@ PPO চালিয়ে উত্তর বানায়, reward model ন�
 
 ## এরপর
 
-[Inference Engineer](./role-inference-engineer) হলে নিজের model সস্তায় চালাতে পারবেন, গবেষণায় যেতে চাইলে paper ধরে ধরে ফল মেলান।
+[Inference Engineer](/llm-inference-engineer/) হলে নিজের model সস্তায় চালাতে পারবেন, গবেষণায় যেতে চাইলে paper ধরে ধরে ফল মেলান।
