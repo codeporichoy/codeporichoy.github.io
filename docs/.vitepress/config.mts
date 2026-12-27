@@ -74,6 +74,7 @@ export default withMermaid({
         text: 'Backend',
         items: [
           { text: 'Backend Guide', link: '/backend/' },
+          { text: 'Database', link: '/database/' },
           { text: 'Django', link: '/django/' },
           { text: 'FastAPI', link: '/fastapi/' },
           { text: 'DRF', link: '/django-rest-framework/' }
@@ -1547,6 +1548,136 @@ export default withMermaid({
             { text: '৬২. Project ৩: Chat, যেখানে Message হারায় না', link: '/nodejs/project-chat' },
             { text: '৬৩. Project ৪: দোকান, টাকা ও Stock-সহ', link: '/nodejs/project-shop' },
             { text: '৬৪. Interview: যা সত্যিই জিজ্ঞেস করে', link: '/nodejs/interview' },
+          ]
+        },
+      ],
+      '/database/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/database/' },
+        {
+          text: 'Part 1: প্রথম টেবিল',
+          collapsed: false,
+          items: [
+            { text: '১. Database কী, আর কেন খাতা নয়', link: '/database/why-database' },
+            { text: '২. PostgreSQL বসানো ও প্রথম টেবিল', link: '/database/first-table' },
+            { text: '৩. SELECT: দরকারি সারি ও ঘর', link: '/database/select' },
+            { text: '৪. সাজানো, LIMIT ও DISTINCT', link: '/database/sort-limit' },
+            { text: '৫. INSERT, UPDATE, DELETE', link: '/database/changing-data' },
+            { text: '৬. NULL: জানি না', link: '/database/nulls' },
+            { text: '৭. Data type: টাকা, তারিখ, লেখা', link: '/database/types' },
+            { text: '🛠 Project ও Revision', link: '/database/part1-review' },
+          ]
+        },
+        {
+          text: 'Part 2: প্রশ্ন করা',
+          collapsed: true,
+          items: [
+            { text: '৮. গোনা ও যোগ: GROUP BY', link: '/database/group-by' },
+            { text: '৯. JOIN: টেবিল জোড়া', link: '/database/joins' },
+            { text: '১০. LEFT JOIN: যারা নেই তারাও', link: '/database/outer-joins' },
+            { text: '১১. প্রশ্নের ভেতরে প্রশ্ন', link: '/database/subqueries' },
+            { text: '১২. WITH: ধাপে ধাপে, আর recursion', link: '/database/cte' },
+            { text: '১৩. Window function: সারি না হারিয়ে হিসাব', link: '/database/windows' },
+            { text: '১৪. লেখা, তারিখ ও CASE', link: '/database/text-dates' },
+            { text: '১৫. থাকলে বদলাও: UPSERT ও MERGE', link: '/database/upsert' },
+            { text: '🛠 Project ও Revision', link: '/database/part2-review' },
+          ]
+        },
+        {
+          text: 'Part 3: নকশা',
+          collapsed: true,
+          items: [
+            { text: '১৬. Primary key: সংখ্যা, না UUID?', link: '/database/keys' },
+            { text: '১৭. সম্পর্ক ও foreign key', link: '/database/relations' },
+            { text: '১৮. Constraint: ভুল ঢুকতেই না দেওয়া', link: '/database/constraints' },
+            { text: '১৯. Normalization: এক তথ্য এক জায়গায়', link: '/database/normalization' },
+            { text: '২০. ইচ্ছা করে copy রাখা', link: '/database/denormalization' },
+            { text: '২১. View ও materialized view', link: '/database/views' },
+            { text: '২২. JSONB: টেবিলের ভেতরে নমনীয় ঘর', link: '/database/jsonb' },
+            { text: '২৩. চলন্ত app-এ schema বদলানো', link: '/database/migrations' },
+            { text: '🛠 Project ও Revision', link: '/database/part3-review' },
+          ]
+        },
+        {
+          text: 'Part 4: গতি',
+          collapsed: true,
+          items: [
+            { text: '২৪. ভেতরে কী আছে: page ও cache', link: '/database/storage' },
+            { text: '২৫. Index: B-tree', link: '/database/btree' },
+            { text: '২৬. EXPLAIN পড়া', link: '/database/explain' },
+            { text: '২৭. কয়েক ঘরের index, আর ছোট index', link: '/database/index-design' },
+            { text: '২৮. GIN, GiST, BRIN, Hash', link: '/database/other-indexes' },
+            { text: '২৯. Planner কীভাবে আন্দাজ করে', link: '/database/planner' },
+            { text: '৩০. Join চালানোর তিন উপায়', link: '/database/join-algorithms' },
+            { text: '৩১. ধীর query খোঁজা ও সারানো', link: '/database/slow-queries' },
+            { text: '🛠 Project ও Revision', link: '/database/part4-review' },
+          ]
+        },
+        {
+          text: 'Part 5: একসাথে অনেকে',
+          collapsed: true,
+          items: [
+            { text: '৩২. Transaction: সব, নয়তো কিছুই না', link: '/database/transactions' },
+            { text: '৩৩. MVCC: এক সারির অনেক রূপ', link: '/database/mvcc' },
+            { text: '৩৪. Isolation: কে কী দেখে', link: '/database/isolation' },
+            { text: '৩৫. Lock: আগে আমি', link: '/database/locks' },
+            { text: '৩৬. Deadlock ও lock-এর লাইন', link: '/database/deadlocks' },
+            { text: '৩৭. VACUUM: ফেলে যাওয়া সারি', link: '/database/vacuum' },
+            { text: '৩৮. WAL: বিদ্যুৎ গেলেও', link: '/database/wal' },
+            { text: '🛠 Project ও Revision', link: '/database/part5-review' },
+          ]
+        },
+        {
+          text: 'Part 6: App ও Database',
+          collapsed: true,
+          items: [
+            { text: '৩৯. Python থেকে, আর SQL injection', link: '/database/from-app' },
+            { text: '৪০. Connection pool', link: '/database/pooling' },
+            { text: '৪১. ORM ও N+1 সমস্যা', link: '/database/orm' },
+            { text: '৪২. Function ও trigger', link: '/database/functions' },
+            { text: '৪৩. Role, GRANT ও row level security', link: '/database/security' },
+            { text: '৪৪. লেখার ভেতরে খোঁজা', link: '/database/search' },
+            { text: '৪৫. অর্থ ধরে খোঁজা: pgvector', link: '/database/vectors' },
+            { text: '🛠 Project ও Revision', link: '/database/part6-review' },
+          ]
+        },
+        {
+          text: 'Part 7: Production',
+          collapsed: true,
+          items: [
+            { text: '৪৬. Backup, আর সময়ে ফেরা', link: '/database/backup' },
+            { text: '৪৭. Replication: একই খাতার কপি', link: '/database/replication' },
+            { text: '৪৮. Failover: একজন পড়ে গেলে', link: '/database/failover' },
+            { text: '৪৯. Partitioning: এক টেবিল, অনেক ড্রয়ার', link: '/database/partitioning' },
+            { text: '৫০. Sharding: অনেক server-এ ভাগ', link: '/database/sharding' },
+            { text: '৫১. Monitoring: database-এর নাড়ি', link: '/database/monitoring' },
+            { text: '৫২. Tuning: কোন চাবি ঘোরাবেন', link: '/database/tuning' },
+            { text: '৫৩. Version বদল ও logical replication', link: '/database/upgrades' },
+            { text: '🛠 Project ও Revision', link: '/database/part7-review' },
+          ]
+        },
+        {
+          text: 'Part 8: SQL-এর বাইরে',
+          collapsed: true,
+          items: [
+            { text: '৫৪. Redis: স্মৃতিতে রাখা', link: '/database/redis' },
+            { text: '৫৫. MongoDB: document ধরে রাখা', link: '/database/mongodb' },
+            { text: '৫৬. Wide column: Cassandra আর DynamoDB', link: '/database/wide-column' },
+            { text: '৫৭. Analytics: column ধরে রাখা', link: '/database/analytics' },
+            { text: '৫৮. MySQL আর SQLite: পরিচিত প্রতিবেশী', link: '/database/mysql-sqlite' },
+            { text: '৫৯. কোন database কখন', link: '/database/choosing' },
+            { text: '🛠 Project ও Revision', link: '/database/part8-review' },
+          ]
+        },
+        {
+          text: 'Part 9: নিজে বানানো ও Interview',
+          collapsed: true,
+          items: [
+            { text: '৬০. নিজে বানাই: log আর hash index', link: '/database/build-log' },
+            { text: '৬১. নিজে বানাই: LSM tree', link: '/database/build-lsm' },
+            { text: '৬২. Project: রিনার দোকানের পুরো database', link: '/database/project-shop' },
+            { text: '৬৩. Project: টাকার খাতা', link: '/database/project-ledger' },
+            { text: '৬৪. SQL interview: ১২টি সমস্যা', link: '/database/sql-interview' },
+            { text: '৬৫. Interview: প্রশ্ন ও উত্তর', link: '/database/interview' },
           ]
         },
       ],

@@ -1,5 +1,9 @@
 # Database Design & Concepts (ডেটাবেস ডিজাইন ও ধারণা)
 
+::: tip পুরো বই এসেছে
+এই পাতাটি ছোট একটি সারাংশ। প্রথম টেবিল থেকে production পর্যন্ত, গল্প আর চালানো code-সহ ৬৫টি অধ্যায় আছে [Database বইয়ে](/database/)।
+:::
+
 ## Database Design কী?
 
 **Database Design** হলো data কীভাবে **organize, store ও relate** করবে তার পরিকল্পনা — ভালো design মানে fast query, কম redundancy, সহজ maintenance।
