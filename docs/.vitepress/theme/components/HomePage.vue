@@ -40,6 +40,11 @@ const steps = [
     title: 'AI Engineering',
     why: 'আগের সব দক্ষতা দিয়ে AI অ্যাপ ও agent বানানো।',
     guides: [['AI Roadmap: ১২টি পেশা', '/ai-engineering/'], ['AI Engineer', '/ai-engineer/'], ['AI Agent Engineer', '/ai-agent-engineer/']]
+  },
+  {
+    title: 'Project Management',
+    why: 'দল, সময় আর টাকা সামলে কাজটি সত্যিই শেষ করা।',
+    guides: [['Project Management Roadmap', '/project-management/']]
   }
 ]
 const sample = '/python/iter-gen'
@@ -71,7 +76,7 @@ onMounted(loadProgress)
         <h1>সফটওয়্যার ইঞ্জিনিয়ারিং, <span class="matra">বাংলায়</span></h1>
         <div class="open">
           <div class="intro">
-            <p class="lede"><strong>কোড পরিচয়</strong> বইয়ের মতো সাজানো, শুরু থেকে expert level পর্যন্ত। সাতটি ধাপ: প্রথমটিতে কম্পিউটার কীভাবে চলে, শেষটিতে AI Engineering।</p>
+            <p class="lede"><strong>কোড পরিচয়</strong> বইয়ের মতো সাজানো, শুরু থেকে expert level পর্যন্ত। আটটি ধাপ: প্রথমটিতে কম্পিউটার কীভাবে চলে, শেষ দুটিতে AI Engineering আর Project Management।</p>
             <p class="actions">
               <a class="primary" :href="withBase(resume?.link ?? '/python/')">{{ resume ? 'যেখানে থেমেছিলেন' : 'Python দিয়ে শুরু করুন' }}</a>
               <a class="plain" href="#path">পুরো পথটি দেখুন</a>

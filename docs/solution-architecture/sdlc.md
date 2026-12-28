@@ -13,3 +13,5 @@
 ::: tip
 আধুনিক সফটওয়্যার ডেভেলপমেন্টে এজাইল (Agile) মেথোডলজি জানা অত্যন্ত জরুরি।
 :::
+
+ততদিন পর্যন্ত Agile, Scrum, Kanban, user story আর software project চালানোর কথা পড়ুন [Project Management Roadmap-এ](/project-management/)।

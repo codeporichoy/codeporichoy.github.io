@@ -122,9 +122,43 @@ export default withMermaid({
           { text: 'ML Engineer', link: '/ml-engineer/' },
           { text: 'Deep Learning Engineer', link: '/deep-learning-engineer/' }
         ]
-      }
+      },
+      { text: 'Management', link: '/project-management/' }
     ],
     sidebar: {
+      '/project-management/': [
+        {
+          text: 'Project Management Roadmap',
+          collapsed: false,
+          items: [
+            { text: '📖 Project Management Roadmap: শূন্য থেকে expert', link: '/project-management/' }
+          ]
+        },
+        {
+          text: 'আট ধাপ',
+          collapsed: false,
+          items: [
+            { text: 'ধাপ ১: শুরু করা', link: '/project-management/start' },
+            { text: 'ধাপ ২: পরিকল্পনা', link: '/project-management/planning' },
+            { text: 'ধাপ ৩: Agile, Scrum ও Kanban', link: '/project-management/agile' },
+            { text: 'ধাপ ৪: চালানো ও নিয়ন্ত্রণ', link: '/project-management/control' },
+            { text: 'ধাপ ৫: মানুষ', link: '/project-management/people' },
+            { text: 'ধাপ ৬: Software project', link: '/project-management/software' },
+            { text: 'ধাপ ৭: Tool ও AI', link: '/project-management/tools-ai' },
+            { text: 'ধাপ ৮: Program, portfolio ও expert স্তর', link: '/project-management/expert' }
+          ]
+        },
+        {
+          text: 'হাতের কাছে',
+          collapsed: false,
+          items: [
+            { text: 'তৈরি template', link: '/project-management/templates' },
+            { text: 'অনুশীলনের সিঁড়ি', link: '/project-management/practice' },
+            { text: 'পেশা, certificate ও interview', link: '/project-management/career' },
+            { text: 'বই, ফ্রি কোর্স ও সূত্র', link: '/project-management/resources' }
+          ]
+        }
+      ],
       '/ai-engineer/': [
         {
           text: 'AI Engineer',
