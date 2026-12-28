@@ -101,7 +101,12 @@
 
   .VPNavBarMenuLink.VPNavBarMenuLink,
   .VPNavBarMenuGroup .button.button {
-    padding: 0 4px;
+    padding: 0 3px;
+  }
+
+  .VPNavBarMenuLink.VPNavBarMenuLink,
+  .VPNavBarMenuGroup .button.button .text {
+    font-size: 13px;
   }
 }
 
