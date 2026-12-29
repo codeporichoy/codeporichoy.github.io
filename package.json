@@ -14,6 +14,7 @@
     "docs:check-ts": "node scripts/check_ts.mjs",
     "docs:check-node": "python3 scripts/check_node.py",
     "docs:check-sql": "python3 scripts/check_sql.py",
+    "docs:check-net": "python3 scripts/check_net.py",
     "docs:check-ai": "python3 scripts/check_ai.py"
   },
   "keywords": [],

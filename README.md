@@ -20,7 +20,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 🦾 **AI Agent Engineer Book**: 48 chapters in 8 parts, from a 20-line agent loop to tools, MCP, sandboxes, memory, durable runs, multi-agent work, agent evals, permissions and a staged launch, with three projects.
 - 🧭 **AI Roadmap**: one common core, then twelve role books (AI Engineer, AI Agent Engineer, Harness Engineer, Voice AI Engineer and more). AI Engineer and AI Agent Engineer are complete; the other ten show the full learning path while they are being written.
 - 📋 **Project Management Roadmap**: 8 steps from the first charter to programs and portfolios, with Scrum, Kanban, critical path, Monte Carlo dates and earned value worked out on one bakery project, plus templates, practice projects, certificates and interview questions.
-- 🌐 **Networking Essentials**: OSI Model, TCP/IP, Routing, and Security.
+- 🌐 **Networking Book** (Part 1 of 9 written): every chapter starts from a real complaint and ends with proof, in a Docker lab that holds a whole shop network: switch, router, ISP, DNS and web server.
 - 📐 **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
 - 🌓 **Premium UI/UX**: High-contrast dark mode, Anek Bangla headings, Inter and Noto Sans Bengali text, and mobile responsive design.
@@ -80,7 +80,7 @@ To run this project on your local machine, follow these steps:
   - `ai-engineering/`: AI roadmap.
   - `ai-engineer/`, `ai-agent-engineer/`: AI Engineer and AI Agent Engineer books. The other AI role books have their own folders next to it.
   - `project-management/`: Project management roadmap.
-  - `networking/`: Networking roadmap contents.
+  - `networking/`: Networking book, being rewritten part by part. Its lab is in `public/networking/`.
   - `design-patterns/`: Design patterns contents.
   - `solution-architecture/`: Architecture contents.
 - `.github/workflows/`: CI/CD pipeline for automated GitHub Pages deployment.
@@ -94,7 +94,7 @@ These were listed in the sidebar before they were written. Add the sidebar entry
 - **Design Patterns:** Singleton, Factory Method, Builder
 - **Networking:** Network Components
 
-New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python, DSA or System Design chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them. `npm run docs:check-sql -- <file>` runs a Database chapter against PostgreSQL 19 in a container of its own; `-- --down` removes it. `npm run docs:check-ai -- <chapter>` runs a chapter of an AI role book against local models (see the top of `scripts/check_ai.py`).
+New chapters follow `templates/chapter.md`. Run `npm run docs:check-python -- <file>` to check a Python, DSA or System Design chapter's code against its printed output, and `npm run docs:check-git -- <file>` for a Git chapter. `npm run docs:check-docker -- <file>` does the same for a Docker chapter inside a separate Docker-in-Docker container; `-- --down` removes that container. `npm run docs:check-ts -- <file>` type-checks and runs a TypeScript chapter's code. `npm run docs:check-node -- <file>` runs a Node.js chapter, with the databases it needs, in containers; `-- --down` removes them. `npm run docs:check-sql -- <file>` runs a Database chapter against PostgreSQL 19 in a container of its own; `-- --down` removes it. `npm run docs:check-net -- <file>` runs a Networking chapter inside its lab container. `npm run docs:check-ai -- <chapter>` runs a chapter of an AI role book against local models (see the top of `scripts/check_ai.py`).
 
 ---
 
