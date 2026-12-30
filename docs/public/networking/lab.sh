@@ -24,7 +24,8 @@ timed() {
   spy "$machine" "$card" "-tttt $what" "$@" | sed -E \
     -e 's/^ ?00:00:([0-9]{2}\.[0-9]{3})[0-9]{3} IP /\1  /' \
     -e 's/nop,nop,TS val [0-9]+ ecr [0-9]+,?//; s/TS val [0-9]+ ecr [0-9]+,//; s/, options \[\]//; s/\[nop,nop,sack/[sack/' \
-    -e 's/192\.168\.1\.10\./counter./g; s/192\.168\.1\.11\./kitchen./g; s/192\.168\.1\.12\./laptop./g; s/198\.51\.100\.80\./web./g; s/203\.0\.113\.10\./router./g'
+    -e 's/192\.168\.1\.10\./counter./g; s/192\.168\.1\.11\./kitchen./g; s/192\.168\.1\.12\./laptop./g; s/198\.51\.100\.80\./web./g; s/203\.0\.113\.10\./router./g' \
+    -e 's/198\.51\.100\.4\./root./g; s/198\.51\.100\.5\./tld./g; s/198\.51\.100\.6\./oldhost./g; s/198\.51\.100\.7\./newhost./g'
 }
 
 # --- building blocks ---
@@ -362,6 +363,184 @@ _plan_quic() {
   on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; on web nginx -c /etc/lab/nginx.conf
 }
 
+# --- Part 4 ---
+
+# _names: give the name server a new list of "address name" lines (from stdin)
+_names() {
+  kill "$(cat /run/dns.pid)" 2>/dev/null; sleep 0.2; cat >/etc/lab/names
+  on dns dnsmasq --no-resolv --no-hosts --log-facility=/var/log/dns.log --log-queries --pid-file=/run/dns.pid \
+    --addn-hosts=/etc/lab/names --local=/example/ --local-ttl=300
+}
+
+# the internet's real way of keeping names: a root server, a server for ".example", and the name servers of two
+# hosting companies. The provider's name server (198.51.100.53) has no list of its own any more. It has to go and ask.
+_plan_names() {
+  _plan_shop >/dev/null
+  kill "$(cat /run/dns.pid)" 2>/dev/null
+  _new root tld oldhost newhost newweb
+  local row name
+  for row in root:4 tld:5 oldhost:6 newhost:7 newweb:90; do
+    name=${row%:*}
+    _plug dc $name eth0 "02:00:00:00:03:$(printf %02x ${row#*:})" 198.51.100.${row#*:}/24
+    ip -n $name route add default via 198.51.100.1
+    on $name tc qdisc add dev eth0 root netem delay 30ms
+  done
+  rm -rf /etc/names; mkdir -p /etc/names /srv/newshop
+  cat >/etc/names/root.zone <<'ZONE'
+$ORIGIN .
+$TTL 86400
+@                    SOA  a.root-servers.net. keeper.root-servers.net. 1 3600 900 604800 900
+@                    NS   a.root-servers.net.
+a.root-servers.net.  A    198.51.100.4
+example.             NS   a.nic.example.
+a.nic.example.       A    198.51.100.5
+ZONE
+  cat >/etc/names/tld.zone <<'ZONE'
+$ORIGIN example.
+$TTL 3600
+@             SOA  a.nic keeper.nic 1 3600 900 604800 900
+@             NS   a.nic
+a.nic         A    198.51.100.5
+ns1.oldhost   A    198.51.100.6
+ns1.newhost   A    198.51.100.7
+rinacafe      NS   ns1.oldhost
+ZONE
+  cat >/etc/names/oldhost.zone <<'ZONE'
+$ORIGIN rinacafe.example.
+$TTL 86400
+@      SOA    ns1.oldhost.example. rina.rinacafe.example. 1 3600 900 604800 900
+@      NS     ns1.oldhost.example.
+@      A      198.51.100.80
+www    CNAME  rinacafe.example.
+@      MX     10 mail.rinacafe.example.
+mail   A      198.51.100.80
+@      TXT    "v=spf1 mx -all"
+ZONE
+  sed 's/oldhost/newhost/' /etc/names/oldhost.zone >/etc/names/newhost.zone
+  for row in root:. tld:example oldhost:rinacafe.example newhost:rinacafe.example; do
+    name=${row%%:*}
+    cat >/etc/names/$name.conf <<CONF
+server:
+  username: ""
+  chroot: ""
+  server-count: 1
+  hide-version: yes
+  logfile: /var/log/$name.log
+  pidfile: /run/$name.pid
+  xfrdfile: ""
+  zonelistfile: /run/$name.list
+remote-control:
+  control-enable: no
+zone:
+  name: ${row#*:}
+  zonefile: /etc/names/$name.zone
+CONF
+    on $name nsd -c /etc/names/$name.conf 2>/dev/null
+  done
+  echo ". 86400 IN NS a.root-servers.net.
+a.root-servers.net. 86400 IN A 198.51.100.4" >/etc/names/root.hints
+  cat >/etc/names/resolver.conf <<'CONF'
+server:
+  interface: 198.51.100.53
+  access-control: 0.0.0.0/0 allow
+  do-ip6: no
+  num-threads: 1
+  username: ""
+  chroot: ""
+  pidfile: /run/dns.pid
+  logfile: /var/log/dns.log
+  module-config: "iterator"
+  root-hints: /etc/names/root.hints
+  qname-minimisation: no
+  prefetch: no
+remote-control:
+  control-enable: yes
+  control-interface: /run/resolver.ctl
+  control-use-cert: no
+CONF
+  on dns unbound -c /etc/names/resolver.conf 2>/dev/null
+  echo '<h1>Rina Cafe, new server</h1>' >/srv/newshop/index.html
+  sed -e 's/shop/newshop/g' /etc/lab/nginx.conf >/etc/lab/newweb.conf
+  on newweb nginx -c /etc/lab/newweb.conf
+  sleep 0.5
+  cat <<'MAP'
+the shop as before, and in the data centre:
+  dns      198.51.100.53   the provider's resolver. It knows nothing by heart, except where the root is
+  root     198.51.100.4    knows who keeps .example
+  tld      198.51.100.5    knows who keeps rinacafe.example
+  oldhost  198.51.100.6    name server of the old hosting company
+  newhost  198.51.100.7    name server of the new hosting company
+  web      198.51.100.80   the old web server
+  newweb   198.51.100.90   the new web server
+MAP
+}
+# publish <root|tld|oldhost|newhost>: that name server reads its zone file again
+publish() { local n; for n in "$@"; do nsd-checkzone "$(awk '$1 == "name:" {print $2}' "/etc/names/$n.conf")" "/etc/names/$n.zone" >/tmp/zone.err 2>&1 || grep -i error /tmp/zone.err; kill -HUP "$(cat "/run/$n.pid")"; done; sleep 0.5; }
+# forget: the provider's resolver forgets everything it has learned
+forget() { on dns unbound-control -c /etc/names/resolver.conf flush_zone . >/dev/null; }
+
+# the shop with a second signature in the chain: root authority -> issuing authority -> website
+_plan_certs() {
+  _plan_shop >/dev/null
+  mkdir -p /etc/certs; rm -f /etc/certs/*
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=Practice Issuing CA 1" -keyout /etc/certs/issuer.key -out /tmp/issuer.csr 2>/dev/null
+  printf 'basicConstraints=critical,CA:TRUE\nkeyUsage=critical,keyCertSign,cRLSign' >/tmp/issuer.ext
+  openssl x509 -req -in /tmp/issuer.csr -CA /etc/lab/ca.crt -CAkey /etc/lab/ca.key -days 1800 -extfile /tmp/issuer.ext -out /etc/certs/issuer.crt 2>/dev/null
+  issue rinacafe.example,www.rinacafe.example -60 30
+  cat /etc/certs/issuer.crt >>/etc/certs/site.crt
+  sed -i -e 's#/etc/lab/web.crt#/etc/certs/site.crt#; s#/etc/lab/web.key#/etc/certs/site.key#' /etc/lab/nginx.conf
+  on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; on web nginx -c /etc/lab/nginx.conf
+  echo "the shop. Its certificate is /etc/certs/site.crt, signed by Practice Issuing CA 1, which is signed by Practice Lab CA."
+}
+# issue <name,name...> <starts, in days from now> <ends, in days from now>: the authority signs /etc/certs/site.crt
+issue() {
+  local first=${1%%,*}
+  openssl req -newkey rsa:2048 -nodes -subj "/CN=$first" -keyout /etc/certs/site.key -out /tmp/site.csr 2>/dev/null
+  echo "subjectAltName=DNS:${1//,/,DNS:}" >/tmp/site.ext
+  openssl x509 -req -in /tmp/site.csr -CA /etc/certs/issuer.crt -CAkey /etc/certs/issuer.key -extfile /tmp/site.ext -out /etc/certs/site.crt \
+    -not_before "$(date -u -d "$2 days" +%Y%m%d%H%M%SZ)" -not_after "$(date -u -d "$3 days" +%Y%m%d%H%M%SZ)" 2>/dev/null
+}
+
+# one address for several websites: "web" is empty, the programs behind it are ours to start
+_plan_front() {
+  _plan_shop >/dev/null
+  on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null
+  printf '%s\n' "198.51.100.80 rinacafe.example" "198.51.100.80 www.rinacafe.example" "198.51.100.80 bookshop.example" | _names
+  _new home
+  _wire isp home 02:00:00:00:06:03 home eth0 02:00:00:00:06:50
+  ip -n isp addr add 192.0.2.1/25 dev home; ip -n home addr add 192.0.2.50/25 dev eth0; _gate 192.0.2.1 home
+  echo "the shop, and a customer at home (192.0.2.50). On web (198.51.100.80) nothing runs yet."
+  echo "Two names point to it: rinacafe.example and bookshop.example"
+}
+# front <file>: (re)start nginx on web with this configuration. Without a file: read /etc/lab/front.conf again
+front() {
+  local nginx="nginx -e /var/log/nginx/shop-errors.log -c /etc/lab/front.conf"
+  [ -z "$1" ] || cp "$1" /etc/lab/front.conf; on web $nginx -t -q || return
+  if [ -f /run/nginx/front.pid ] && kill -0 "$(cat /run/nginx/front.pid)" 2>/dev/null; then on web $nginx -s reload 2>/dev/null; else on web $nginx; fi
+  sleep 0.5
+}
+
+# three servers behind one
+_plan_farm() {
+  _plan_front >/dev/null
+  _new app1 app2 app3
+  local n
+  for n in 1 2 3; do _plug dc app$n eth0 02:00:00:00:03:8$n 198.51.100.8$n/24; ip -n app$n route add default via 198.51.100.1; done
+  echo "web (198.51.100.80) is the door. Behind it: app1 .81, app2 .82, app3 .83. Nothing runs on them yet."
+}
+
+# a far-away website, and a helper of a CDN close to the shop
+_plan_cdn() {
+  _plan_front >/dev/null
+  _new edge
+  _wire isp edge 02:00:00:00:06:01 edge eth0 02:00:00:00:06:10
+  ip -n isp addr add 192.0.2.129/25 dev edge; ip -n edge addr add 192.0.2.200/25 dev eth0; ip -n edge route add default via 192.0.2.129
+  on web tc qdisc add dev eth0 root netem delay 180ms
+  printf '%s\n' "192.0.2.200 rinacafe.example" "198.51.100.80 origin.rinacafe.example" | _names; _dns edge
+  echo "the website (origin.rinacafe.example, 198.51.100.80) is 200 ms away. A CDN's server, edge (192.0.2.200), is next door."
+  echo "The name rinacafe.example now leads to edge."
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -457,6 +636,102 @@ table inet guard {
 }
 NFT
   echo "Case 18. Laptop: one app never reaches our site (try: curl --http3-only https://rinacafe.example/). The browser is fine."
+}
+
+# Broken shops for the review of Part 4.
+_plan_case19() {
+  _plan_names >/dev/null
+  sed -i 's/^www .*/www    CNAME  rinacafe.oldhost.example./' /etc/names/oldhost.zone; publish oldhost
+  echo "Case 19. Customers: www.rinacafe.example does not open. Without www it does."
+}
+_plan_case20() {
+  _plan_certs >/dev/null
+  issue rinacafe.example,www.rinacafe.example -90 -1; cat /etc/certs/issuer.crt >>/etc/certs/site.crt
+  on web nginx -c /etc/lab/nginx.conf -s reload 2>/dev/null; sleep 0.4
+  issue rinacafe.example,www.rinacafe.example -1 89; cat /etc/certs/issuer.crt >>/etc/certs/site.crt
+  echo "Case 20. Everybody: a red page since this morning. The certificate file was renewed last night."
+}
+_shopfront() {  # _shopfront <what nginx should do for a visitor>
+  cat >/etc/lab/front.conf <<CONF
+pid /run/nginx/front.pid;
+events {}
+http {
+  access_log /var/log/nginx/shop.log;
+  upstream kitchens { server 198.51.100.81:3000; server 198.51.100.82:3000; server 198.51.100.83:3000; }
+  server {
+    listen 80; listen 443 ssl;
+    server_name rinacafe.example;
+    ssl_certificate /etc/lab/web.crt; ssl_certificate_key /etc/lab/web.key;
+    location / {
+      $1
+    }
+  }
+}
+CONF
+  front
+}
+# _program <machine> <port> <price of tea> [only-https]
+_program() {
+  cat >/tmp/shop-program.py <<'CODE'
+import sys
+from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
+
+
+class Shop(BaseHTTPRequestHandler):
+    def do_GET(self):
+        locked = self.headers.get("X-Forwarded-Proto") == "https"
+        redirect = "only-https" in sys.argv and not locked
+        body = b"" if redirect else f"tea {sys.argv[2]}\n".encode()
+        self.send_response(301 if redirect else 200)
+        if redirect:
+            self.send_header("Location", "https://rinacafe.example" + self.path)
+        self.send_header("Content-Length", str(len(body)))
+        self.end_headers()
+        self.wfile.write(body)
+
+    def log_message(self, *args):
+        pass
+
+
+ThreadingHTTPServer(("", int(sys.argv[1])), Shop).serve_forever()
+CODE
+  local machine=$1; shift
+  (ip netns exec "$machine" python3 /tmp/shop-program.py "$@" >/dev/null 2>&1 &); sleep 0.4
+}
+_plan_case21() {
+  _plan_front >/dev/null; _program web 3001 25; _shopfront 'proxy_pass http://127.0.0.1:3000;'
+  echo "Case 21. Everybody: 502 Bad Gateway since last night's update. Restarting nginx did not help."
+}
+_plan_case22() {
+  _plan_farm >/dev/null; _program app1 3000 25; _program app2 3000 20; _program app3 3000 25
+  _shopfront 'proxy_pass http://kitchens;'
+  echo "Case 22. Customers: the price of tea is 25, then 20, then 25 again, on the same page."
+}
+_plan_case23() {
+  _plan_cdn >/dev/null; mkdir -p /srv/shop; echo "tea 20" >/srv/shop/menu; _shopfront 'root /srv/shop;'
+  cat >/etc/lab/edge.conf <<'CONF'
+pid /run/nginx/edge.pid;
+events {}
+http {
+  access_log off;
+  proxy_cache_path /tmp/edge keys_zone=shelf:1m;
+  server {
+    listen 80;
+    location / {
+      proxy_pass http://198.51.100.80; proxy_set_header Host $host;
+      proxy_cache shelf; proxy_cache_valid 200 1d;
+      add_header X-Cache $upstream_cache_status;
+    }
+  }
+}
+CONF
+  rm -rf /tmp/edge; on edge nginx -e /tmp/edge.err -c /etc/lab/edge.conf; sleep 0.3
+  on home curl -s -o /dev/null http://rinacafe.example/menu; echo "tea 25" >/srv/shop/menu
+  echo "Case 23. Customers: tea still costs 20 on http://rinacafe.example/menu. In the file on the server it costs 25."
+}
+_plan_case24() {
+  _plan_front >/dev/null; _program web 3000 25 only-https; _shopfront 'proxy_pass http://127.0.0.1:3000;'
+  echo "Case 24. Everybody: \"too many redirects\" since the program was told to insist on https."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.
