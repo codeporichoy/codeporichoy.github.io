@@ -1143,10 +1143,26 @@ export default withMermaid({
           ]
         },
         {
+          text: 'Part 4: নাম ও web',
+          collapsed: false,
+          items: [
+            { text: '২৩. DNS: নাম থেকে ঠিকানা, কে কাকে জিজ্ঞেস করে', link: '/networking/dns-basics' },
+            { text: '২৪. DNS-এর স্মৃতি: TTL আর বাসা বদল', link: '/networking/dns-ttl' },
+            { text: '২৫. HTTP: চিঠির ভেতরের ভাষা', link: '/networking/http-basics' },
+            { text: '২৬. HTTP/2: এক লাইনে একশো চাওয়া', link: '/networking/http2' },
+            { text: '২৭. TLS: খোলা রাস্তায় তালা দেওয়া কথা', link: '/networking/tls' },
+            { text: '২৮. Certificate: পরিচয়পত্রে সই কার', link: '/networking/certificates' },
+            { text: '২৯. Reverse proxy: সামনের মানুষটি', link: '/networking/reverse-proxy' },
+            { text: '৩০. Load balancer: এক দরজা, অনেক রান্নাঘর', link: '/networking/load-balancer' },
+            { text: '৩১. HTTP cache: কে কতক্ষণ মনে রাখবে', link: '/networking/http-cache' },
+            { text: '৩২. CDN: ক্রেতার পাশের গুদাম', link: '/networking/cdn' },
+            { text: '🛠 Project ও Revision', link: '/networking/part4-review' },
+          ]
+        },
+        {
           text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
           collapsed: true,
           items: [
-            { text: 'DNS Basics', link: '/networking/dns-basics' },
             { text: 'Switching Concepts', link: '/networking/switching' },
             { text: 'VLANs & Trunking', link: '/networking/vlans' },
             { text: 'Spanning Tree (STP)', link: '/networking/stp' },
