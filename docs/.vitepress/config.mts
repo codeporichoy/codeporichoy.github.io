@@ -1115,13 +1115,22 @@ export default withMermaid({
           ]
         },
         {
+          text: 'Part 2: ঠিকানার হিসাব',
+          collapsed: false,
+          items: [
+            { text: '৯. Subnetting: এক পাড়াকে চার ঘরে ভাগ', link: '/networking/subnetting' },
+            { text: '১০. VLSM: সমান ভাগ নয়, মাপমতো ভাগ', link: '/networking/advanced-subnetting' },
+            { text: '১১. DHCP: ঠিকানা বিলির খাতা', link: '/networking/dhcp-basics' },
+            { text: '১২. NAT: এক ঠিকানায় পুরো দোকান', link: '/networking/nat' },
+            { text: '১৩. Port forwarding: বাইরে থেকে ভেতরে', link: '/networking/port-forwarding' },
+            { text: '১৪. IPv6: ঠিকানার অভাব যেখানে নেই', link: '/networking/ipv6' },
+            { text: '🛠 Project ও Revision', link: '/networking/part2-review' },
+          ]
+        },
+        {
           text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
           collapsed: true,
           items: [
-            { text: 'Subnetting Basics', link: '/networking/subnetting' },
-            { text: 'Advanced Subnetting', link: '/networking/advanced-subnetting' },
-            { text: 'DHCP Basics', link: '/networking/dhcp-basics' },
-            { text: 'IPv6 Deep-Dive', link: '/networking/ipv6' },
             { text: 'Network Ports', link: '/networking/ports' },
             { text: 'DNS Basics', link: '/networking/dns-basics' },
             { text: 'Switching Concepts', link: '/networking/switching' },
