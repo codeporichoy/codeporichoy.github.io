@@ -1098,29 +1098,32 @@ export default withMermaid({
         },
       ],
       '/networking/': [
+        { text: '📖 বই পরিচিতি ও সূচিপত্র', link: '/networking/' },
         {
-          text: 'Level 1: Beginner',
+          text: 'Part 1: প্রথম network',
+          collapsed: false,
           items: [
-            { text: 'Networking Introduction', link: '/networking/' },
-            { text: 'Networking Basics', link: '/networking/basics' },
-            { text: 'Cables & Standards', link: '/networking/cables' },
-            { text: 'OSI Model Deep-Dive', link: '/networking/osi-model' },
-            { text: 'TCP/IP Model', link: '/networking/tcp-ip-model' },
-            { text: 'IPv4 Addressing', link: '/networking/ipv4' },
-            { text: 'Subnetting Basics', link: '/networking/subnetting' },
-            { text: 'MAC Addressing', link: '/networking/mac-addressing' },
-            { text: 'Network Commands', link: '/networking/commands' },
-            { text: 'Network Ports', link: '/networking/ports' },
-            { text: 'DNS Basics', link: '/networking/dns-basics' },
-            { text: 'DHCP Basics', link: '/networking/dhcp-basics' },
+            { text: '১. Network কী: রান্নাঘরে অর্ডার পৌঁছায় না কেন', link: '/networking/basics' },
+            { text: '২. একটি click-এর পুরো যাত্রা', link: '/networking/one-click' },
+            { text: '৩. OSI model: ভুলটি কোন তলায়', link: '/networking/osi-model' },
+            { text: '৪. TCP/IP: খামের ভেতর খাম', link: '/networking/tcp-ip-model' },
+            { text: '৫. তার, fiber আর Wi-Fi: সংকেত যেভাবে যায়', link: '/networking/cables' },
+            { text: '৬. MAC address ও ARP: এই ঘরে কে কোনজন', link: '/networking/mac-addressing' },
+            { text: '৭. IPv4: ঠিকানা, আর তার দুই ভাগ', link: '/networking/ipv4' },
+            { text: '৮. তদন্তের যন্ত্রপাতি: ping থেকে tcpdump', link: '/networking/commands' },
+            { text: '🛠 Project ও Revision', link: '/networking/part1-review' },
           ]
         },
         {
-          text: 'Level 2: Intermediate',
-          collapsed: false,
+          text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
+          collapsed: true,
           items: [
+            { text: 'Subnetting Basics', link: '/networking/subnetting' },
             { text: 'Advanced Subnetting', link: '/networking/advanced-subnetting' },
+            { text: 'DHCP Basics', link: '/networking/dhcp-basics' },
             { text: 'IPv6 Deep-Dive', link: '/networking/ipv6' },
+            { text: 'Network Ports', link: '/networking/ports' },
+            { text: 'DNS Basics', link: '/networking/dns-basics' },
             { text: 'Switching Concepts', link: '/networking/switching' },
             { text: 'VLANs & Trunking', link: '/networking/vlans' },
             { text: 'Spanning Tree (STP)', link: '/networking/stp' },
@@ -1131,7 +1134,7 @@ export default withMermaid({
             { text: 'Path Vector (BGP)', link: '/networking/bgp-basics' },
             { text: 'Access Control Lists (ACL)', link: '/networking/acls' },
           ]
-        }
+        },
       ],
       '/design-patterns/': [
         {
