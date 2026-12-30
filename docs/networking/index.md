@@ -14,12 +14,12 @@
 
 ## 🗺️ সূচিপত্র
 
-বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
+বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 আর Part 2 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
 
 | Part | কী শিখবেন | অবস্থা |
 | --- | --- | --- |
 | [Part 1: প্রথম network](./basics) | Packet, একটি click-এর যাত্রা, OSI, খামের ভেতর খাম, তার ও Wi-Fi, MAC ও ARP, IPv4, তদন্তের কমান্ড | ✅ তৈরি |
-| Part 2: ঠিকানার হিসাব | Subnetting হাতে-কলমে, VLSM, DHCP, NAT ও port forwarding, IPv6 | লেখা হবে |
+| [Part 2: ঠিকানার হিসাব](./subnetting) | Subnetting হাতে-কলমে, VLSM ও শাখার ঠিকানার খাতা, DHCP, NAT, port forwarding, IPv6 | ✅ তৈরি |
 | Part 3: ভরসার আলাপ | Port, UDP, TCP-র handshake, হারানো packet, গতি নিয়ন্ত্রণ, `TIME_WAIT`, socket code, QUIC | লেখা হবে |
 | Part 4: নাম ও web | DNS নিজে বানানো, HTTP/1 থেকে HTTP/3, TLS ও certificate, proxy, load balancer, CDN | লেখা হবে |
 | Part 5: অফিসের ভেতর | Switch, VLAN, STP, link জোড়া, বড় অফিসের Wi-Fi | লেখা হবে |
@@ -34,8 +34,8 @@
 
 - **একদম নতুন:** [অধ্যায় ১](./basics) থেকে ক্রমে, দিনে একটি। প্রতিটি পড়তে আর হাতে চালাতে এক ঘণ্টার মতো রাখুন।
 - **Programmer, network সব সময় ঝাপসা লাগে:** [একটি click-এর যাত্রা](./one-click), তারপর [খামের ভেতর খাম](./tcp-ip-model)।
-- **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands)।
-- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
+- **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands), তারপর [DHCP](./dhcp-basics) আর [port forwarding](./port-forwarding)।
+- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
 
 ## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
@@ -56,6 +56,8 @@ curl -O https://codeporichoy.github.io/networking/lab.sh
 docker build -t netlab .
 ```
 
+(Part 1-এর সময় ল্যাবটি বানিয়ে থাকলে Part 2 শুরুর আগে এই একই চার লাইন আরেকবার চালান। নতুন দোকানগুলো তাতে যোগ হয়েছে।)
+
 তারপর প্রতিবার ঢুকুন এভাবে:
 
 ```bash
@@ -72,6 +74,7 @@ docker run -it --rm --name netlab --hostname lab \
 | `lab shop` | পুরোনো সব মুছে নতুন দোকান বানায় (`lab two` শুধু দুটি যন্ত্র) |
 | `on counter ping 192.168.1.1` | কাউন্টারের কম্পিউটারে বসে কমান্ডটি চালায় |
 | `spy counter eth0 "icmp" on counter ping -c 1 192.168.1.1` | কাজটি চালায়, আর তারে কী গেল তা দেখায় |
+| `dhcp counter` | কাউন্টার ঘরে ঢুকে ঠিকানা চায়, যেমন phone করে (Part 2 থেকে) |
 | `lab off` | সব মুছে দেয় |
 
 - `[আউটপুট]` আপনারও হুবহু আসবে। `[নমুনা আউটপুট]`-এ সময় বা এলোমেলো নম্বর আলাদা হবে।

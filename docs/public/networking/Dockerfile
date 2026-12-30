@@ -3,7 +3,7 @@ FROM debian:13-slim
 RUN apt-get update && apt-get install -y --no-install-recommends \
     iproute2 iputils-ping iputils-arping traceroute mtr-tiny tcpdump \
     dnsutils curl ca-certificates openssl netcat-openbsd nmap iperf3 ethtool \
-    nftables conntrack dnsmasq python3 procps less nginx-light frr wireguard-tools \
+    nftables conntrack dnsmasq udhcpc python3 procps less nginx-light frr wireguard-tools \
  && rm -rf /var/lib/apt/lists/*
 
 # The certificate of our practice shop, signed by a practice authority that only this lab trusts.
