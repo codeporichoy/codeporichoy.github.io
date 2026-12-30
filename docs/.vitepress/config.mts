@@ -1128,10 +1128,24 @@ export default withMermaid({
           ]
         },
         {
+          text: 'Part 3: ভরসার আলাপ',
+          collapsed: false,
+          items: [
+            { text: '১৫. Port: এক ঠিকানায় অনেক দরজা', link: '/networking/ports' },
+            { text: '১৬. UDP: ছুড়ে দেওয়া চিঠি', link: '/networking/udp' },
+            { text: '১৭. TCP handshake: আলাপের আগে সম্মতি', link: '/networking/tcp-handshake' },
+            { text: '১৮. হারানো packet: TCP কীভাবে টের পায়', link: '/networking/tcp-loss' },
+            { text: '১৯. TCP-র গতি: জানালা আর ভিড়', link: '/networking/tcp-speed' },
+            { text: '২০. বিদায় বলা: TIME_WAIT আর ফুরানো port', link: '/networking/tcp-close' },
+            { text: '২১. Socket code: TCP-তে বার্তার সীমা নেই', link: '/networking/sockets' },
+            { text: '২২. QUIC: একটি হারালে সবাই থামবে না', link: '/networking/quic' },
+            { text: '🛠 Project ও Revision', link: '/networking/part3-review' },
+          ]
+        },
+        {
           text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
           collapsed: true,
           items: [
-            { text: 'Network Ports', link: '/networking/ports' },
             { text: 'DNS Basics', link: '/networking/dns-basics' },
             { text: 'Switching Concepts', link: '/networking/switching' },
             { text: 'VLANs & Trunking', link: '/networking/vlans' },
