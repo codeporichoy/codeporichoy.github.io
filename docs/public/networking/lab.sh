@@ -17,6 +17,16 @@ spy() {
   grep . /tmp/spy.out
 }
 
+# timed: the same as spy, but every line starts with a clock (seconds since the first packet), our machines
+# are called by their names, and the parts of the TCP options that we do not discuss are left out
+timed() {
+  local machine=$1 card=$2 what=$3; shift 3
+  spy "$machine" "$card" "-tttt $what" "$@" | sed -E \
+    -e 's/^ ?00:00:([0-9]{2}\.[0-9]{3})[0-9]{3} IP /\1  /' \
+    -e 's/nop,nop,TS val [0-9]+ ecr [0-9]+,?//; s/TS val [0-9]+ ecr [0-9]+,//; s/, options \[\]//; s/\[nop,nop,sack/[sack/' \
+    -e 's/192\.168\.1\.10\./counter./g; s/192\.168\.1\.11\./kitchen./g; s/192\.168\.1\.12\./laptop./g; s/198\.51\.100\.80\./web./g; s/203\.0\.113\.10\./router./g'
+}
+
 # --- building blocks ---
 
 _new() {
@@ -51,7 +61,7 @@ _dns() { local name; for name in "$@"; do mkdir -p "/etc/netns/$name"; echo "nam
 _off() {
   local name pids
   for name in $(ip netns list | awk '{print $1}'); do
-    pids=$(ip netns pids "$name"); [ -z "$pids" ] || kill $pids 2>/dev/null
+    pids=$(ip netns pids "$name"); [ -z "$pids" ] || { kill $pids; kill -CONT $pids; } 2>/dev/null
     ip netns del "$name"
   done
   rm -rf /etc/netns /run/dhcp.pid; _port=0
@@ -337,6 +347,21 @@ _plan_six() {
   echo "the shop, now with IPv6 too: 2001:db8:1::/64 inside, web 2001:db8:80::80"
 }
 
+# --- Part 3 ---
+
+# the shop, and a website that also speaks HTTP/3 (QUIC, on UDP port 443)
+_plan_quic() {
+  _plan_shop
+  # the laptop also has a mobile connection of its own. It is used when the shop's network (eth0) is gone.
+  _wire isp mobile 02:00:00:00:06:01 laptop mobile 02:00:00:00:06:12
+  ip -n isp addr add 192.0.2.1/24 dev mobile; ip -n laptop addr add 192.0.2.50/24 dev mobile
+  ip -n laptop route add default via 192.0.2.1 metric 100
+  echo "laptop   192.0.2.50, its mobile data --- isp"
+  sed -i -e 's/listen 443 ssl;/listen 443 ssl; listen 443 quic reuseport;/' \
+    -e "s/root .srv.shop;/&\n    add_header Alt-Svc 'h3=\":443\"; ma=86400';/" /etc/lab/nginx.conf
+  on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; on web nginx -c /etc/lab/nginx.conf
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -393,6 +418,45 @@ NFT
 _plan_case12() {
   _plan_six >/dev/null; sed -i 's/::80 rina/::99 rina/' /etc/lab/names; kill -HUP "$(cat /run/dns.pid)"; sleep 0.3
   echo "Case 12. Laptop: our site opens at once in one program, after a long pause in another."
+}
+
+# Broken shops for the review of Part 3. You know the rule by now.
+_plan_case13() {
+  _plan_shop >/dev/null
+  (ip netns exec kitchen nc -lk 127.0.0.1 9000 >/tmp/kitchen-orders 2>/dev/null &); sleep 0.3
+  echo "Case 13. Counter: no order reaches the kitchen (port 9000) since its program was installed again."
+}
+_plan_case14() { _plan_shop >/dev/null; pkill -STOP -f 'nginx: worker'; echo "Case 14. Everybody: ping answers, the website opens for ever and never arrives."; }
+_plan_case15() {
+  _plan_shop >/dev/null
+  on counter sh -c 'echo "50000 50009" >/proc/sys/net/ipv4/ip_local_port_range'
+  cat >/tmp/loyalty-points.py <<'CODE'
+import socket, time
+lines = [socket.create_connection(("198.51.100.80", 80)) for _ in range(10)]
+time.sleep(600)
+CODE
+  (ip netns exec counter python3 /tmp/loyalty-points.py >/dev/null 2>&1 &); sleep 0.6
+  echo "Case 15. Counter: our site does not open, with a strange message. The laptop beside it is fine."
+}
+_plan_case16() { _plan_shop >/dev/null; on sw tc qdisc add dev laptop root netem loss 25%; echo "Case 16. Laptop: everything opens, but in jerks. Others are fine."; }
+_plan_case17() {
+  _plan_shop >/dev/null
+  on router tc qdisc add dev wan root tbf rate 10mbit burst 16kb limit 600kb
+  on web iperf3 -s -D >/dev/null; sleep 0.3
+  (ip netns exec kitchen iperf3 -c 198.51.100.80 -t 600 >/dev/null 2>&1 &); sleep 2
+  echo "Case 17. Laptop: video calls break up every night at nine. Nothing is lost, nothing is down."
+}
+_plan_case18() {
+  _plan_quic >/dev/null
+  on router nft -f - <<'NFT'
+table inet guard {
+  chain through {
+    type filter hook forward priority filter
+    udp dport 443 drop
+  }
+}
+NFT
+  echo "Case 18. Laptop: one app never reaches our site (try: curl --http3-only https://rinacafe.example/). The browser is fine."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.
