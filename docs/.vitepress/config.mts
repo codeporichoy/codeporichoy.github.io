@@ -1160,13 +1160,23 @@ export default withMermaid({
           ]
         },
         {
+          text: 'Part 5: অফিসের ভেতর',
+          collapsed: false,
+          items: [
+            { text: '৩৩. Switch: পাঁচ মিনিট পরে সবাই ধীর কেন', link: '/networking/switching' },
+            { text: '৩৪. VLAN: এক switch, কয়েকটি ঘর', link: '/networking/vlans' },
+            { text: '৩৫. ঘর থেকে ঘরে: inter-VLAN routing', link: '/networking/inter-vlan' },
+            { text: '৩৬. STP: একটি বাড়তি তার, পুরো দোকান অচল', link: '/networking/stp' },
+            { text: '৩৭. EtherChannel ও LACP: দুটি তার, একটি দড়ি', link: '/networking/etherchannel' },
+            { text: '৩৮. Wi-Fi-র বাতাস: যন্ত্র বাড়ালাম, গতি কমল', link: '/networking/wifi-air' },
+            { text: '৩৯. Wi-Fi-তে হাঁটা: সিঁড়িতে কল কেটে যায়', link: '/networking/wifi-roaming' },
+            { text: '🛠 Project ও Revision', link: '/networking/part5-review' },
+          ]
+        },
+        {
           text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
           collapsed: true,
           items: [
-            { text: 'Switching Concepts', link: '/networking/switching' },
-            { text: 'VLANs & Trunking', link: '/networking/vlans' },
-            { text: 'Spanning Tree (STP)', link: '/networking/stp' },
-            { text: 'Link Aggregation (LACP)', link: '/networking/etherchannel' },
             { text: 'Routing Fundamentals', link: '/networking/routing-basics' },
             { text: 'Distance Vector (RIP/EIGRP)', link: '/networking/routing-distance-vector' },
             { text: 'Link-State (OSPF)', link: '/networking/routing-link-state' },
