@@ -1014,6 +1014,179 @@ twins() {
 }
 exchange() { local to=up; [ "$1" = on ] || to=down; ip -n isp1 link set dev isp2 $to; sleep 4; }
 
+# --- Part 7 ---
+
+# try <machine> <url>: does it open?
+try() { on "$1" curl -s -m 2 -o /dev/null "$2" && echo "$1 -> $2 yes" || echo "$1 -> $2 no"; }
+
+# the office, a yard in front of it (the DMZ) with the public website, and the internet
+_plan_yard() {
+  _switch sw
+  _new counter db site home router
+  _plug sw counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug sw db eth0 02:00:00:00:01:60 192.168.1.60/24
+  _plug sw router lan 02:00:00:00:01:01 192.168.1.1/24
+  _wire site eth0 02:00:00:00:01:80 router dmz 02:00:00:00:01:02
+  ip -n site addr add 192.168.50.80/24 dev eth0; ip -n router addr add 192.168.50.1/24 dev dmz
+  _internet
+  _gate 192.168.1.1 counter db; _gate 192.168.50.1 site
+  _wire isp home 02:00:00:00:06:03 home eth0 02:00:00:00:06:50
+  ip -n isp addr add 192.0.2.1/25 dev home; ip -n home addr add 192.0.2.50/25 dev eth0; _gate 192.0.2.1 home
+  on router nft -f - <<'NFT'
+add chain ip nat in { type nat hook prerouting priority dstnat; }
+add rule ip nat in iifname "wan" tcp dport 80 dnat to 192.168.50.80
+NFT
+  mkdir -p /srv/site /srv/files; echo '<h1>Order online</h1>' >/srv/site/index.html; echo 'Mitu 22000, Bhola 25000' >/srv/files/salaries.txt
+  (on site python3 -m http.server 80 -d /srv/site >/dev/null 2>&1 &)
+  (on db python3 -m http.server 5432 -d /srv/site >/dev/null 2>&1 &)   # stands for the database
+  (on db python3 -m http.server 8080 -d /srv/files >/dev/null 2>&1 &)  # the shared folder, on the same machine
+  sleep 0.5
+  cat <<'MAP'
+office  192.168.1.0/24    counter .10, db .60 (orders on port 5432, a shared folder on port 8080)
+yard    192.168.50.0/24   site .80 (the public website; port 80 of 203.0.113.10 leads to it)
+home    192.0.2.50        a customer, somewhere on the internet
+MAP
+}
+
+# liar on|off: in this lab only, the laptop tells the counter "I am the router" and tells the router "I am the counter"
+liar() {
+  pkill -f /etc/lab/liar.py; [ "$1" = on ] || { sleep 0.3; return; }
+  on laptop sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.eth0.send_redirects=0
+  cat >/etc/lab/liar.py <<'CODE'
+import socket
+import time
+
+def mac(text):
+    return bytes.fromhex(text.replace(":", ""))
+
+me = mac("02:00:00:00:01:12")
+lies = [("192.168.1.1", "192.168.1.10", mac("02:00:00:00:01:10")), ("192.168.1.10", "192.168.1.1", mac("02:00:00:00:01:01"))]
+card = socket.socket(socket.AF_PACKET, socket.SOCK_RAW)
+card.bind(("eth0", 0))
+while True:
+    for pretend, victim, victim_mac in lies:
+        card.send(victim_mac + me + bytes.fromhex("08060001080006040002") + me + socket.inet_aton(pretend) + victim_mac + socket.inet_aton(victim))
+    time.sleep(1)
+CODE
+  (on laptop python3 /etc/lab/liar.py >/dev/null 2>&1 &); sleep 1.5
+}
+
+# a server on the internet with a login on port 2222, its owner at home, and a stranger
+_plan_porch() {
+  _plan_front >/dev/null
+  _new stranger
+  _wire isp stranger 02:00:00:00:06:05 stranger eth0 02:00:00:00:06:66
+  ip -n isp addr add 192.0.2.129/25 dev stranger; ip -n stranger addr add 192.0.2.200/25 dev eth0; _gate 192.0.2.129 stranger
+  cat >/etc/lab/login.py <<'CODE'
+import socketserver
+import time
+
+class Login(socketserver.StreamRequestHandler):
+    def handle(self):
+        self.wfile.write(b"password: ")
+        word = self.rfile.readline().strip()
+        good = word == b"seven-cups-of-tea"
+        with open("/var/log/login.log", "a") as log:
+            print(time.strftime("%H:%M:%S"), "accepted" if good else "failed", "password for rina from", self.client_address[0], file=log)
+        self.wfile.write(b"welcome, Rina\n" if good else b"no\n")
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True
+
+Server(("", 2222), Login).serve_forever()
+CODE
+  : >/var/log/login.log; (on web python3 /etc/lab/login.py >/dev/null 2>&1 &); sleep 0.5
+  echo "web (198.51.100.80) is Rina's server. Port 2222 asks for a password and writes /var/log/login.log."
+  echo "Rina is at home (192.0.2.50). A stranger is at 192.0.2.200."
+}
+# login <machine> <password>: try to log in once
+login() { local answer; answer=$( { sleep 0.05; echo "$2"; } | on "$1" timeout 2 nc -N 198.51.100.80 2222 2>/dev/null); echo "${answer:-no answer}" | sed 's/^password: //'; }
+
+# a small shop window on web, and a crowd that starts conversations and never finishes them
+_plan_crowd() {
+  _plan_front >/dev/null
+  _new crowd
+  _wire isp crowd 02:00:00:00:06:05 crowd eth0 02:00:00:00:06:66
+  ip -n isp addr add 192.0.2.129/25 dev crowd; ip -n crowd addr add 192.0.2.200/25 dev eth0; _gate 192.0.2.129 crowd
+  # the crowd never hears the answer, so it never says the third word of the handshake
+  on crowd nft 'table ip deaf { chain i { type filter hook input priority -300; tcp flags & (syn | ack) == syn | ack drop; }; }'
+  on web sysctl -qw net.ipv4.tcp_syncookies=0 net.ipv4.tcp_max_syn_backlog=64 net.core.somaxconn=64
+  (on web python3 -c 'import http.server, socketserver
+class Window(http.server.SimpleHTTPRequestHandler):
+    def log_message(self, *a): pass
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True; request_queue_size = 64
+import os; os.chdir("/srv/shop"); Server(("", 80), Window).serve_forever()' >/dev/null 2>&1 &)
+  sleep 0.5
+  echo "web (198.51.100.80) has a waiting bench for 64 half-open conversations. home (192.0.2.50) is a customer."
+}
+# crowd <seconds>: 100 conversations are begun and left half-open
+crowd() {
+  (on crowd python3 -c 'import socket, sys, time
+friends = []
+for _ in range(100):
+    s = socket.socket(); s.setblocking(False); s.connect_ex(("198.51.100.80", 80)); friends.append(s)
+time.sleep(float(sys.argv[1]))' "$1" >/dev/null 2>&1 &); sleep 1
+}
+
+# two offices and a house, each behind its own router and NAT. Between them only the internet, which knows no private address
+_plan_tunnel() {
+  _routers dhaka ctg flat isp; _new counter karim rina web
+  _house dhaka 10.47.0.1/24 counter 10.47.0.10/24
+  _house ctg 10.47.1.1/24 karim 10.47.1.10/24
+  _house flat 192.168.0.1/24 rina 192.168.0.20/24
+  _line dhaka 203.0.113.10/24 isp 203.0.113.1/24 50mbit 5ms
+  _line ctg 192.0.2.10/25 isp 192.0.2.1/25 50mbit 5ms
+  _line flat 192.0.2.130/25 isp 192.0.2.129/25 50mbit 5ms
+  _wire isp web 02:00:00:00:03:01 web eth0 02:00:00:00:03:80
+  ip -n isp addr add 198.51.100.1/24 dev web; ip -n web addr add 198.51.100.80/24 dev eth0; ip -n web route add default via 198.51.100.1
+  local r; ip -n dhaka route add default via 203.0.113.1; ip -n ctg route add default via 192.0.2.1; ip -n flat route add default via 192.0.2.129
+  for r in dhaka ctg flat; do on $r nft 'table ip nat { chain out { type nat hook postrouting priority srcnat; oifname "isp" masquerade; }; }'; done
+  on isp nft 'table ip rules { chain f { type filter hook forward priority 0; ip saddr { 10.0.0.0/8, 192.168.0.0/16 } drop; ip daddr { 10.0.0.0/8, 192.168.0.0/16 } reject; }; }'
+  _web; mkdir -p /srv/orders /etc/wg; rm -f /etc/wg/*; echo "today: 214 orders" >/srv/orders/index.html
+  head -c 200000 /dev/zero | tr '\0' x >/srv/orders/big.txt
+  (on counter python3 -m http.server 8080 -d /srv/orders >/dev/null 2>&1 &); sleep 0.5
+  cat <<'MAP'
+counter 10.47.0.10   --- dhaka (203.0.113.10) ---\
+karim   10.47.1.10   --- ctg   (192.0.2.10)   ---- isp --- web 198.51.100.80
+rina    192.168.0.20 --- flat  (192.0.2.130)  ---/
+MAP
+}
+# keys <name>...: a secret and a public key for each, in /etc/wg
+keys() { local n; for n in "$@"; do (umask 077; wg genkey >/etc/wg/$n.key); wg pubkey </etc/wg/$n.key >/etc/wg/$n.pub; done; }
+# tunnel <machine> <address/mask> <file>: a wg0 card with these settings, and a route for everything that AllowedIPs names.
+# In the file, SECRET(name) and PUBLIC(name) stand for the keys
+tunnel() {
+  local n net; cp "$3" /tmp/$1.wg
+  for n in $(ls /etc/wg/*.key | xargs -n 1 basename | sed 's/.key//'); do sed -i "s#SECRET($n)#$(cat /etc/wg/$n.key)#; s#PUBLIC($n)#$(cat /etc/wg/$n.pub)#" /tmp/$1.wg; done
+  ip -n "$1" link del wg0 2>/dev/null; ip -n "$1" link add wg0 type wireguard; on "$1" wg setconf wg0 /tmp/$1.wg
+  ip -n "$1" addr add "$2" dev wg0; ip -n "$1" link set wg0 mtu 1420 up
+  for net in $(on "$1" wg show wg0 allowed-ips | cut -f2-); do [ "$net" = 0.0.0.0/0 ] || ip -n "$1" route replace "$net" dev wg0; done
+}
+
+# the shop with its certificates, a staff page on web that is ours to guard, and Rina at home
+_plan_badges() {
+  _plan_certs >/dev/null
+  on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null
+  _new home
+  _wire isp home 02:00:00:00:06:03 home eth0 02:00:00:00:06:50
+  ip -n isp addr add 192.0.2.1/25 dev home; ip -n home addr add 192.0.2.50/25 dev eth0; _gate 192.0.2.1 home
+  openssl req -x509 -newkey rsa:2048 -nodes -days 1800 -subj "/CN=Rina Cafe Staff" -addext "keyUsage=critical,keyCertSign,cRLSign" -keyout /etc/certs/staff.key -out /etc/certs/staff.crt 2>/dev/null
+  mkdir -p /srv/staff; echo "salaries: Mitu 22000, Bhola 25000" >/srv/staff/salaries; echo "today: 214 orders" >/srv/staff/orders
+  echo "the shop, with the staff pages (/orders and /salaries) in /srv/staff on web. Nothing guards them yet, and nothing runs."
+}
+# badge <name> <team> [ends, in days]: the shop signs a badge (a client certificate): /etc/certs/<name>.crt and .key
+badge() {
+  openssl req -newkey rsa:2048 -nodes -subj "/O=$2/CN=$1" -keyout /etc/certs/$1.key -out /tmp/$1.csr 2>/dev/null
+  openssl x509 -req -in /tmp/$1.csr -CA /etc/certs/staff.crt -CAkey /etc/certs/staff.key \
+    -not_before "$(date -u -d '-60 days' +%Y%m%d%H%M%SZ)" -not_after "$(date -u -d "${3:-30} days" +%Y%m%d%H%M%SZ)" -out /etc/certs/$1.crt 2>/dev/null
+}
+# visit <machine> <badge, or -> <page>: open a staff page with this badge
+visit() {
+  local who=(); [ "$2" = - ] || who=(--cert "/etc/certs/$2.crt" --key "/etc/certs/$2.key")
+  on "$1" curl -s -m 3 "${who[@]}" -w '%{http_code}\n' "https://rinacafe.example$3" | sed 's/<[^>]*>//g' | grep -v '^[[:space:]]*$' | grep -v '^nginx' | tail -n 2 | tr '\r\n' '  '; echo
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -1279,6 +1452,98 @@ _plan_case35() {
 _plan_case36() {
   _plan_world >/dev/null; ip -n shop route del blackhole 198.18.0.0/22 metric 4000; sleep 3
   echo "Case 36. The whole world has lost the shop (198.18.1.80). Inside the shop everything works. Last night somebody tidied up the routes of the shop's router."
+}
+
+# Broken shops for the review of Part 7
+_plan_case37() {
+  _plan_rooms >/dev/null
+  on router nft -f - <<'NFT'
+table ip rooms {
+  chain between {
+    type filter hook forward priority filter; policy accept;
+    iifname "guest" ip daddr 192.168.1.0/24 counter drop comment "guests stay out of our rooms"
+    iifname "guest" ip saddr 192.168.1.130 ip daddr 192.168.1.20 tcp dport 9100 counter accept comment "the accountant may print"
+  }
+}
+NFT
+  echo "Case 37. The accountant sits in the guest room today (guest, 192.168.1.130) and must print (192.168.1.20, port 9100). Rafi added a rule for it. Nothing is printed."
+}
+_plan_case38() {
+  _plan_shop >/dev/null
+  on router nft -f - <<'NFT'
+table inet shop {
+  chain between {
+    type filter hook forward priority filter; policy drop;
+    iifname "lan" ct state established,related counter accept
+    iifname "lan" oifname "wan" ct state new counter accept
+  }
+}
+NFT
+  echo "Case 38. Last night the firewall on the router was made stricter. Since then no site opens, for anybody. The line of the company is fine."
+}
+_plan_case39() {
+  _plan_shop >/dev/null
+  on sw nft -f - <<'NFT'
+table bridge inspect {
+  set book {
+    type ifname . ipv4_addr . ether_addr
+    elements = { "router" . 192.168.1.1 . 02:00:00:00:01:01, "counter" . 192.168.1.10 . 02:00:00:00:01:10,
+                 "kitchen" . 192.168.1.11 . 02:00:00:00:01:11, "laptop" . 192.168.1.12 . 02:00:00:00:01:12 }
+  }
+  chain f {
+    type filter hook forward priority filter; policy accept;
+    ether type arp iifname . arp saddr ip . arp saddr ether != @book counter drop comment "lies"
+  }
+}
+NFT
+  ip -n router link set lan address 02:00:00:00:01:99
+  local m; for m in counter kitchen laptop router; do ip -n $m neigh flush all; done
+  echo "Case 39. The old router died and a new one took its place, with exactly the same settings. Nobody has internet. Counter and kitchen still reach each other."
+}
+_plan_case40() {
+  _plan_front >/dev/null; on web nginx -c /etc/lab/nginx.conf
+  on web nft -f - <<'NFT'
+table inet patience {
+  set tired_of { type ipv4_addr; flags timeout; timeout 1h; }
+  set visits { type ipv4_addr; flags dynamic, timeout; timeout 1m; }
+  chain in {
+    type filter hook input priority filter; policy accept;
+    ip saddr @tired_of counter drop
+    tcp dport 80 ct state new update @visits { ip saddr limit rate over 30/minute burst 10 packets } add @tired_of { ip saddr } drop
+  }
+}
+NFT
+  cat >/etc/lab/order_screen.sh <<'CODE'
+while true; do curl -s -m 1 -o /dev/null http://198.51.100.80/; sleep 0.2; done
+CODE
+  (on kitchen bash /etc/lab/order_screen.sh >/dev/null 2>&1 &); sleep 5
+  echo "Case 40. Since the kitchen got a new screen that shows the orders, our own site opens for nobody in the shop. Customers at home (home) open it at once."
+}
+_plan_case41() {
+  _plan_tunnel >/dev/null; keys dhaka ctg
+  printf '%s\n' '[Interface]' 'PrivateKey = SECRET(dhaka)' 'ListenPort = 51820' '[Peer]' 'PublicKey = PUBLIC(ctg)' 'Endpoint = 192.0.2.10:51820' 'AllowedIPs = 10.9.0.2/32, 10.47.1.0/24' >/tmp/dhaka.conf
+  printf '%s\n' '[Interface]' 'PrivateKey = SECRET(ctg)' 'ListenPort = 51820' '[Peer]' 'PublicKey = PUBLIC(dhaka)' 'Endpoint = 203.0.113.10:51820' 'AllowedIPs = 10.9.0.1/32, 10.47.0.0/24' >/tmp/ctg.conf
+  tunnel ctg 10.9.0.2/24 /tmp/ctg.conf; keys dhaka; tunnel dhaka 10.9.0.1/24 /tmp/dhaka.conf
+  echo "Case 41. The router in Dhaka was set up again after a broken disk. Since then Karim (karim) does not reach the orders (10.47.0.10:8080). Both routers have internet."
+}
+_plan_case42() {
+  _plan_badges >/dev/null; badge mitu office -1; badge bhola kitchen
+  cat >/tmp/staff.conf <<'CONF'
+pid /run/nginx/front.pid;
+events {}
+http {
+  map $ssl_client_s_dn $team { default nobody; ~O=office office; ~O=kitchen kitchen; }
+  server {
+    listen 443 ssl;
+    ssl_certificate /etc/certs/site.crt; ssl_certificate_key /etc/certs/site.key;
+    ssl_client_certificate /etc/certs/staff.crt; ssl_verify_client on;
+    root /srv/staff; default_type text/plain;
+    location = /salaries { if ($team != office) { return 403; } }
+  }
+}
+CONF
+  front /tmp/staff.conf
+  echo "Case 42. Since this morning Mitu (badge mitu) opens no staff page, from the counter or from home. Bhola (badge bhola) sees the orders. Nobody changed anything."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.

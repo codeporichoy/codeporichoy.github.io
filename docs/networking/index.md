@@ -14,7 +14,7 @@
 
 ## 🗺️ সূচিপত্র
 
-বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 থেকে Part 6 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
+বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 থেকে Part 7 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
 
 | Part | কী শিখবেন | অবস্থা |
 | --- | --- | --- |
@@ -24,11 +24,9 @@
 | [Part 4: নাম ও web](./dns-basics) | DNS-এর পুরো পথ ও TTL, HTTP ও HTTP/2, TLS ও certificate, reverse proxy, load balancer, cache, CDN | ✅ তৈরি |
 | [Part 5: অফিসের ভেতর](./switching) | Switch, VLAN ও তার মাঝের পাহারা, STP, জোড়া তার, Wi-Fi-র বাতাস ও roaming | ✅ তৈরি |
 | [Part 6: দূরের পথ](./routing-basics) | Routing, দুটি internet লাইন, বাড়তি রাউটার (VRRP), RIP, OSPF, BGP ও ঠিকানা চুরি, internet আসলে কীভাবে জোড়া | ✅ তৈরি |
-| Part 7: নিরাপত্তা | ACL, firewall, আক্রমণ চেনা ও ঠেকানো, VPN, zero trust | লেখা হবে |
+| [Part 7: নিরাপত্তা](./acls) | ACL, firewall, DMZ, ARP-এর মিথ্যা, খোলা দরজা ও password, DDoS, VPN, zero trust | ✅ তৈরি |
 | Part 8: Linux, cloud ও বড় system | Namespace, Docker ও Kubernetes-এর network, VPC, VXLAN, QoS, গতি বাড়ানো, monitoring, eBPF | লেখা হবে |
 | Part 9: Project ও Interview | নিজের রাউটার, নিজের DNS server, পুরো একটি কোম্পানির network, interview | লেখা হবে |
-
-তত দিন পাশের তালিকার "পুরোনো নোট"-এ বাকি বিষয়গুলোর ছোট সারাংশ আছে। একেকটি Part তৈরি হলে নতুন অধ্যায় সেগুলোর জায়গা নেবে।
 
 **কোথা থেকে শুরু করবেন?**
 
@@ -36,7 +34,8 @@
 - **Programmer, network সব সময় ঝাপসা লাগে:** [একটি click-এর যাত্রা](./one-click), তারপর [খামের ভেতর খাম](./tcp-ip-model), তারপর পুরো [Part 3](./ports) আর [Part 4](./dns-basics)।
 - **নিজের website চালান:** সোজা [Part 4](./dns-basics): নাম, certificate, proxy, CDN।
 - **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands), তারপর [DHCP](./dhcp-basics), [port forwarding](./port-forwarding) আর পুরো [Part 5](./switching)। দুটি লাইন বা কয়েকটি শাখা থাকলে সাথে [অধ্যায় ৪০ থেকে ৪৪](./routing-basics)।
-- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review), [বিকল দরজাগুলো](./part4-review), [বিকল অফিসগুলো](./part5-review) আর [হারানো পথগুলো](./part6-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
+- **নিরাপত্তার জন্য এসেছেন:** আগে [subnetting](./subnetting), [port](./ports) আর [handshake](./tcp-handshake), তারপর পুরো [Part 7](./acls)।
+- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review), [বিকল দরজাগুলো](./part4-review), [বিকল অফিসগুলো](./part5-review), [হারানো পথগুলো](./part6-review) আর [ভাঙা পাহারাগুলো](./part7-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
 
 ## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
@@ -82,6 +81,8 @@ docker run -it --rm --name netlab --hostname lab \
 | `doors ground` | switch-এর কোন port খোলা, কোনটি ঘুমিয়ে (Part 5 থেকে) |
 | `way counter 10.47.1.10` | পথে কোন কোন রাউটার পড়ে, এক লাইনে (Part 6 থেকে) |
 | `ask dhaka "show ip route"`, `tell dhaka "..."` | রাউটারের routing program-কে প্রশ্ন করে, বা নতুন নিয়ম দেয় (Part 6 থেকে) |
+| `try counter http://rinacafe.example/` | ওই যন্ত্র থেকে ঠিকানাটি খোলে কি না, এক শব্দে (Part 7 থেকে) |
+| `keys dhaka ctg`, `tunnel dhaka 10.9.0.1/24 dhaka.conf` | WireGuard-এর চাবি বানায়, আর একটি VPN-এর মুখ বসায় (Part 7 থেকে) |
 | `lab off` | সব মুছে দেয় |
 
 - `[আউটপুট]` আপনারও হুবহু আসবে। `[নমুনা আউটপুট]`-এ সময় বা এলোমেলো নম্বর আলাদা হবে।
