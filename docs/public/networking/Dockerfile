@@ -7,6 +7,9 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     unbound nsd keepalived \
  && rm -rf /var/lib/apt/lists/*
 
+# Newer Ubuntu hosts forbid a program called /usr/bin/wg to read our files, even in here. A copy elsewhere may.
+RUN cp /usr/bin/wg /usr/local/bin/wg
+
 # The certificate of our practice shop, signed by a practice authority that only this lab trusts.
 RUN mkdir -p /etc/lab && cd /etc/lab \
  && openssl req -x509 -newkey rsa:2048 -nodes -days 3650 -subj "/CN=Practice Lab CA" -addext "keyUsage=critical,keyCertSign,cRLSign" -keyout ca.key -out ca.crt \

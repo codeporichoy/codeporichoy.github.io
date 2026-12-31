@@ -1189,10 +1189,19 @@ export default withMermaid({
           ]
         },
         {
-          text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
-          collapsed: true,
+          text: 'Part 7: নিরাপত্তা',
+          collapsed: false,
           items: [
-            { text: 'Access Control Lists (ACL)', link: '/networking/acls' },
+            { text: '৪৮. ACL: তালিকা পড়া হয় উপর থেকে', link: '/networking/acls' },
+            { text: '৪৯. Firewall: যে পাহারাদার মনে রাখেন', link: '/networking/firewall' },
+            { text: '৫০. DMZ: দোকানের সামনের উঠান', link: '/networking/dmz' },
+            { text: '৫১. ARP spoofing: মাঝখানের মানুষ', link: '/networking/arp-spoofing' },
+            { text: '৫২. খোলা দরজায় টোকা: scan, password আর খাতা', link: '/networking/exposed-doors' },
+            { text: '৫৩. DDoS: হাজার ভুয়া ক্রেতা', link: '/networking/ddos' },
+            { text: '৫৪. VPN: দুই শহরের মাঝে সুড়ঙ্গ', link: '/networking/vpn' },
+            { text: '৫৫. বাইরে থেকে অফিস: রিনার laptop-এর VPN', link: '/networking/vpn-remote' },
+            { text: '৫৬. Zero trust: ভেতরে থাকাই পরিচয় নয়', link: '/networking/zero-trust' },
+            { text: '🛠 Project ও Revision', link: '/networking/part7-review' },
           ]
         },
       ],

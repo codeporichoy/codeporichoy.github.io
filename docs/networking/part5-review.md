@@ -162,10 +162,11 @@ doors core floor1 floor2 | grep blocking
 floor1   floor2     blocking
 ```
 
-কয়েক সেকেন্ড পরে, switch-রা পুরোনো খাতা ভুলে গেলে, আবার মাপি:
+Switch-দের খাতায় এখনো পুরোনো পথের MAC লেখা। নিজে থেকে ভুলতে তারা আধা মিনিট বা তার বেশি নেয়, আর ততক্ষণ চিঠি ভুল দরজায় যায়। আমরা অপেক্ষা না করে খাতা মুছে দিই (`fdb_flush`), তারপর আবার মাপি:
 
 ```bash
-sleep 6; speed
+for s in core floor1 floor2; do ip -n $s link set dev br0 type bridge fdb_flush; done
+speed
 ```
 
 ```text [নমুনা আউটপুট]
