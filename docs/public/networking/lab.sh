@@ -65,7 +65,8 @@ _off() {
     pids=$(ip netns pids "$name"); [ -z "$pids" ] || { kill $pids; kill -CONT $pids; } 2>/dev/null
     ip netns del "$name"
   done
-  rm -rf /etc/netns /run/dhcp.pid; _port=0
+  pkill -9 -f /opt/routing/ 2>/dev/null; pkill -9 keepalived 2>/dev/null
+  rm -rf /etc/netns /run/dhcp.pid /var/run/frr/* /run/vrrp /etc/lab/r?.vrrp; _port=0
 }
 
 _web() {
@@ -774,6 +775,245 @@ walk() {
   on phone udhcpc -i "$1" -n -q -t 3 -T 1 -s /etc/lab/dhcp-client.sh 2>&1 | sed -n 's/^udhcpc: lease of \([0-9.]*\).*/phone on '"$1"': \1/p'
 }
 
+# --- Part 6 ---
+
+# _routers <name>...: machines that pass letters on
+_routers() { local r; _new "$@"; for r in "$@"; do on "$r" sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.rp_filter=0 net.ipv4.conf.default.rp_filter=0; done; }
+# _line <router> <address/mask> <router> <address/mask> [speed] [delay each way]: a line between two cities.
+# The card is called by the name of the other end.
+_line() {
+  _port=$((_port + 2))
+  _wire "$1" "$3" "02:00:00:00:06:$(printf %02x $((_port - 1)))" "$3" "$1" "02:00:00:00:06:$(printf %02x $_port)"
+  ip -n "$1" addr add "$2" dev "$3"; ip -n "$3" addr add "$4" dev "$1"
+  on "$1" tc qdisc add dev "$3" root netem delay "${6:-5ms}" rate "${5:-50mbit}" limit 1000
+  on "$3" tc qdisc add dev "$1" root netem delay "${6:-5ms}" rate "${5:-50mbit}" limit 1000
+}
+# _house <router> <router's address/mask> <machine> <its address/mask>: the network behind a router, with one computer
+_house() {
+  _port=$((_port + 2))
+  _wire "$1" lan "02:00:00:00:07:$(printf %02x $((_port - 1)))" "$3" eth0 "02:00:00:00:07:$(printf %02x $_port)"
+  ip -n "$1" addr add "$2" dev lan; ip -n "$3" addr add "$4" dev eth0; ip -n "$3" route add default via "${2%/*}"
+}
+# speak <router> <daemon>...: that router starts to speak a routing protocol. Its settings come from stdin
+speak() {
+  local r=$1 d; shift
+  mkdir -p "/etc/frr/$r" "/var/run/frr/$r" /var/log/frr; { echo "hostname $r"; echo "log file /var/log/frr/$r.log"; cat; } >"/etc/frr/$r/frr.conf"
+  chown -R frr:frr /etc/frr /var/run/frr /var/log/frr
+  # Some hosts guard programs by their path, even inside a container. Ours run from a place of their own.
+  [ -d /opt/routing ] || cp -r /usr/lib/frr /opt/routing
+  touch "/etc/frr/$r/vtysh.conf"
+  for d in mgmtd zebra "$@"; do on "$r" "/opt/routing/$d" -d -N "$r" >/dev/null 2>&1; done
+  on "$r" vtysh -N "$r" -b >/dev/null 2>&1
+}
+# ask <router> <question>: for example: ask dhaka "show ip route"
+ask() { on "$1" vtysh -N "$1" -c "$2" 2>/dev/null | grep -v '^$'; }
+# tell <router> <line>...: change its settings, line by line
+tell() { local r=$1 l; shift; { echo "configure terminal"; for l in "$@"; do echo "$l"; done; } | on "$r" vtysh -N "$r" 2>&1 | grep '^%'; }
+
+# way <machine> <address>: the routers on the way, one after another
+way() { on "$1" traceroute -n -q 1 -w 1 -m "${3:-12}" "$2" | awk 'NR > 1 {printf "%s%s", (NR > 2 ? " > " : ""), $2} END {print ""}'; }
+
+# three offices and three lines between them. No router knows more than its own cables
+_plan_branches() {
+  _routers dhaka ctg syl; _new counter karim shiuli
+  _house dhaka 10.47.0.1/24 counter 10.47.0.10/24
+  _house ctg 10.47.1.1/24 karim 10.47.1.10/24
+  _house syl 10.47.2.1/24 shiuli 10.47.2.10/24
+  _line dhaka 10.47.255.1/30 ctg 10.47.255.2/30
+  _line dhaka 10.47.255.5/30 syl 10.47.255.6/30
+  _line ctg 10.47.255.9/30 syl 10.47.255.10/30
+  cat <<'MAP'
+dhaka  10.47.0.0/24  counter .10     dhaka .1 --- .2 ctg     (10.47.255.0/30)
+ctg    10.47.1.0/24  karim   .10     dhaka .5 --- .6 syl     (10.47.255.4/30)
+syl    10.47.2.0/24  shiuli  .10     ctg   .9 --- .10 syl    (10.47.255.8/30)
+MAP
+}
+
+# _ospf <router>...: these routers speak OSPF on every line, and not in the office (lan). The lab is impatient
+# (it does not wait 40 seconds to notice a dead neighbour, it waits 3)
+_ospf() {
+  local r c
+  for r in "$@"; do
+    { echo "router ospf"; echo " ospf router-id $(ip -n "$r" -o -4 addr show dev lan | awk '{sub("/.*", "", $4); print $4}')"; echo " network 10.47.0.0/16 area 0"; echo " passive-interface lan"
+      for c in $(ip -n "$r" -o link show | sed -n 's/^[0-9]*: \([a-z0-9]*\)@.*/\1/p'); do
+        [ "$c" = lan ] || printf 'interface %s\n ip ospf network point-to-point\n ip ospf hello-interval 1\n ip ospf dead-interval 3\n' "$c"
+      done; } | speak "$r" ospfd
+  done
+}
+# friends <router> <how many>: wait until this router has that many neighbours in full agreement
+friends() { local i; for i in $(seq 60); do [ "$(ask "$1" "show ip ospf neighbor" | grep -c Full)" -ge "$2" ] && return; sleep 0.3; done; echo "$1: no agreement"; }
+
+# the same three offices, but the line between dhaka and ctg is an old radio line: 3 Mbps
+_plan_slowline() {
+  _plan_branches >/dev/null
+  on dhaka tc qdisc change dev ctg root netem delay 5ms rate 3mbit limit 100; on ctg tc qdisc change dev dhaka root netem delay 5ms rate 3mbit limit 100
+  echo "dhaka --- ctg is a radio line of 3 Mbps. dhaka --- syl and syl --- ctg are fibre, 50 Mbps."
+}
+# _rip <router>...: these routers speak RIP, with quicker clocks than usual (5, 15 and 10 seconds)
+_rip() {
+  local r
+  for r in "$@"; do printf 'router rip\n timers basic 5 15 10\n network 10.47.0.0/16\n passive-interface lan\n' | speak "$r" ripd; done
+  for r in $(seq 40); do [ "$(ip -n "$1" route | grep -c 'proto rip')" -ge 3 ] && break; sleep 0.25; done
+}
+
+# the shop with two lines to the internet, from two providers
+_plan_twolines() {
+  _routers router isp1 isp2 big; _new counter web home
+  _house router 192.168.1.1/24 counter 192.168.1.10/24
+  _line router 203.0.113.10/24 isp1 203.0.113.1/24 50mbit 2ms
+  _line router 192.0.2.10/25 isp2 192.0.2.1/25 10mbit 10ms
+  _line isp1 10.99.1.1/30 big 10.99.1.2/30 1000mbit 3ms
+  _line isp2 10.99.2.1/30 big 10.99.2.2/30 1000mbit 3ms
+  _switch dc
+  _plug dc big dc 02:00:00:00:03:01 198.51.100.1/24
+  _plug dc web eth0 02:00:00:00:03:80 198.51.100.80/24; ip -n web route add default via 198.51.100.1
+  _wire big home 02:00:00:00:06:91 home eth0 02:00:00:00:06:92
+  ip -n big addr add 192.0.2.129/25 dev home; ip -n home addr add 192.0.2.150/25 dev eth0; ip -n home route add default via 192.0.2.129
+  ip -n isp1 route add default via 10.99.1.2; ip -n isp2 route add default via 10.99.2.2
+  ip -n big route add 203.0.113.0/24 via 10.99.1.1; ip -n big route add 192.0.2.0/25 via 10.99.2.1
+  on router nft 'table ip nat { chain out { type nat hook postrouting priority srcnat; oifname { "isp1", "isp2" } masquerade; }; }'
+  # like real providers: a letter with somebody else's sender address does not get through
+  on isp1 nft 'table ip guard { chain in { type filter hook forward priority 0; iifname "router" ip saddr != 203.0.113.0/24 drop; }; }'
+  on isp2 nft 'table ip guard { chain in { type filter hook forward priority 0; iifname "router" ip saddr != 192.0.2.0/25 drop; }; }'
+  ip -n router route add default via 203.0.113.1 metric 100
+  _web
+  cat <<'MAP'
+counter 192.168.1.10 --- router --- isp1 (203.0.113.1, 50 Mbps) --- big --- web 198.51.100.80
+                                \-- isp2 (192.0.2.1, 10 Mbps) ---/   \-- home 192.0.2.150
+The second line (192.0.2.10) is plugged in, but no route uses it yet.
+MAP
+}
+
+# provider <isp1|isp2> <dead|alive>: this provider swallows everything, but its light stays on
+provider() { on $1 nft delete table ip dead 2>/dev/null; [ "$2" = alive ] || on $1 nft 'table ip dead { chain f { type filter hook forward priority -5; policy drop; }; }'; }
+
+# two routers for one shop. Both have a line to the internet, and both know the address 192.168.1.1
+_plan_pair() {
+  _switch sw; _routers r1 r2 isp; _new counter
+  _plug sw counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug sw r1 lan 02:00:00:00:01:02 192.168.1.2/24
+  _plug sw r2 lan 02:00:00:00:01:03 192.168.1.3/24
+  _line r1 203.0.113.10/30 isp 203.0.113.9/30 50mbit 5ms; ip -n isp link set dev r1 down; ip -n isp link set dev r1 up
+  _line r2 203.0.113.14/30 isp 203.0.113.13/30 50mbit 5ms
+  _switch dc; _new web
+  _plug dc isp dc 02:00:00:00:03:01 198.51.100.1/24
+  _plug dc web eth0 02:00:00:00:03:80 198.51.100.80/24; ip -n web route add default via 198.51.100.1
+  _web
+  ip -n r1 route add default via 203.0.113.9; ip -n r2 route add default via 203.0.113.13
+  local r; for r in r1 r2; do on $r nft 'table ip nat { chain out { type nat hook postrouting priority srcnat; oifname "isp" masquerade; }; }'; done
+  ip -n counter route add default via 192.168.1.1
+  echo "counter --- sw --- r1 (192.168.1.2) and r2 (192.168.1.3) --- isp --- web 198.51.100.80"
+  echo "The counter's gateway is 192.168.1.1. Nobody has that address yet."
+}
+# share <r1|r2> <priority>: start VRRP on this router (settings in /etc/lab/<router>.vrrp)
+share() {
+  local r=$1; mkdir -p /run/vrrp
+  [ -f /etc/lab/$r.vrrp ] && [ -z "$2" ] || cat >/etc/lab/$r.vrrp <<CONF
+vrrp_instance shop {
+  interface lan
+  virtual_router_id 10
+  priority $2
+  advert_int 1
+  virtual_ipaddress {
+    192.168.1.1/24
+  }
+}
+CONF
+  # the old one says goodbye first, and only then the new one starts
+  if [ -f /run/vrrp/$r.pid ]; then kill "$(cat /run/vrrp/$r.pid)" 2>/dev/null; for _ in $(seq 40); do pgrep -f "/etc/lab/$r.vrrp" >/dev/null || break; sleep 0.1; done; fi
+  on $r keepalived -f /etc/lab/$r.vrrp -p /run/vrrp/$r.pid -r /run/vrrp/$r.vrrp.pid -l -g /var/log/$r.vrrp.log 2>/dev/null
+}
+# dies <r1|r2>: somebody pulls the plug of this router. wakes <r1|r2>: and puts it back
+dies() { local r=$1; kill -9 "$(cat /run/vrrp/$r.pid)" "$(cat /run/vrrp/$r.vrrp.pid)" 2>/dev/null; rm -f /run/vrrp/$r.*; ip -n $r link set dev lan down; ip -n $r addr del 192.168.1.1/24 dev lan 2>/dev/null; }
+wakes() { ip -n $1 link set dev lan up; share $1; }
+# owner: which router has 192.168.1.1 right now?
+owner() { local r; for r in r1 r2; do ip -n $r addr show dev lan | grep -q '192.168.1.1/' && echo -n "$r has 192.168.1.1  "; done; echo; }
+
+# _bgp <router> <its AS number> <its prefix, or -> <neighbour's address>:<neighbour's AS number>...
+_bgp() {
+  local r=$1 as=$2 prefix=$3 n; shift 3
+  [ "$prefix" = - ] || ip -n "$r" route add blackhole "$prefix" metric 4000
+  { echo "router bgp $as"; echo " bgp router-id $(ip -n "$r" -o -4 addr show scope global | awk '{sub("/.*", "", $4); print $4; exit}')"
+    echo " no bgp ebgp-requires-policy"; echo " bgp bestpath compare-routerid"; echo " no bgp default ipv4-unicast"; echo " timers bgp 1 3"
+    for n in "$@"; do printf ' neighbor %s remote-as %s\n neighbor %s timers connect 1\n neighbor %s advertisement-interval 0\n' "${n%:*}" "${n#*:}" "${n%:*}" "${n%:*}"; done
+    echo " address-family ipv4 unicast"; [ "$prefix" = - ] || echo "  network $prefix"
+    for n in "$@"; do echo "  neighbor ${n%:*} activate"; done; } | speak "$r" bgpd
+}
+# knows <router> <prefix>: wait until this router has a path to that prefix
+knows() { local i; for i in $(seq 80); do ask "$1" "show ip bgp $2" | grep -q 'best' && return; sleep 0.25; done; echo "$1 knows no path to $2"; }
+
+# a small internet: six companies, each with its own number (AS) and its own addresses
+_plan_world() {
+  _routers shop isp1 isp2 big far other; _new web home stranger rafi game
+  _house shop 198.18.1.1/24 web 198.18.1.80/24
+  _house far 198.18.64.1/24 home 198.18.64.50/24
+  _house other 198.18.128.1/24 stranger 198.18.128.50/24
+  _house isp1 198.18.32.1/24 rafi 198.18.32.50/24
+  _house isp2 198.18.36.1/24 game 198.18.36.80/24
+  _line shop 10.99.1.1/30 isp1 10.99.1.2/30 50mbit 2ms
+  _line shop 10.99.2.1/30 isp2 10.99.2.2/30 50mbit 2ms
+  _line isp1 10.99.3.1/30 big 10.99.3.2/30 100mbit 5ms
+  _line isp2 10.99.4.1/30 big 10.99.4.2/30 100mbit 15ms
+  _line far 10.99.5.1/30 big 10.99.5.2/30 100mbit 5ms
+  _line other 10.99.6.1/30 big 10.99.6.2/30 100mbit 5ms
+  _bgp shop 64496 198.18.0.0/22 10.99.1.2:64501 10.99.2.2:64502
+  _bgp isp1 64501 198.18.32.0/22 10.99.1.1:64496 10.99.3.2:64500
+  _bgp isp2 64502 198.18.36.0/22 10.99.2.1:64496 10.99.4.2:64500
+  _bgp big 64500 198.18.48.0/22 10.99.3.1:64501 10.99.4.1:64502 10.99.5.1:64510 10.99.6.1:64511
+  _bgp far 64510 198.18.64.0/22 10.99.5.2:64500
+  _bgp other 64511 198.18.128.0/22 10.99.6.2:64500
+  _web; knows far 198.18.0.0/22; knows shop 198.18.64.0/22; knows shop 198.18.128.0/22; sleep 1
+  cat <<'MAP'
+shop   AS64496  198.18.0.0/22     web .1.80      --- isp1 and isp2
+isp1   AS64501  198.18.32.0/22    rafi .32.50    --- big
+isp2   AS64502  198.18.36.0/22    game .36.80    --- big
+big    AS64500  198.18.48.0/22                   (carries letters for everybody)
+far    AS64510  198.18.64.0/22    home .64.50    --- big
+other  AS64511  198.18.128.0/22   stranger .128.50 --- big
+MAP
+}
+
+# two providers in one city. Their only common road goes through another country, 40 milliseconds away
+_plan_city() {
+  _routers isp1 isp2 abroad cdn1 cdn2; _new rafi game
+  _house isp1 198.18.32.1/24 rafi 198.18.32.50/24
+  _house isp2 198.18.36.1/24 game 198.18.36.80/24
+  _line isp1 10.99.1.1/30 abroad 10.99.1.2/30 100mbit 20ms
+  _line isp2 10.99.2.1/30 abroad 10.99.2.2/30 100mbit 20ms
+  # the two are in one building already, but nobody has connected them (exchange on, exchange off)
+  _line isp1 10.99.3.1/30 isp2 10.99.3.2/30 1000mbit 1ms
+  ip -n isp1 link set dev isp2 down
+  _line cdn1 10.99.4.1/30 abroad 10.99.4.2/30 100mbit 1ms
+  _line cdn2 10.99.5.1/30 isp2 10.99.5.2/30 100mbit 1ms
+  _bgp isp1 64501 198.18.32.0/22 10.99.1.2:64500 10.99.3.2:64502
+  _bgp isp2 64502 198.18.36.0/22 10.99.2.2:64500 10.99.3.1:64501 10.99.5.1:64520
+  _bgp abroad 64500 198.18.48.0/22 10.99.1.1:64501 10.99.2.1:64502 10.99.4.1:64520
+  # over the cable in the building each one names only itself and its own customers
+  tell isp1 "ip prefix-list ours permit 198.18.32.0/22" "router bgp 64501" "address-family ipv4 unicast" "neighbor 10.99.3.2 prefix-list ours out"
+  tell isp2 "ip prefix-list ours permit 198.18.36.0/22" "ip prefix-list ours permit 198.18.52.0/22" "router bgp 64502" "address-family ipv4 unicast" "neighbor 10.99.3.1 prefix-list ours out"
+  knows isp1 198.18.36.0/22; knows isp2 198.18.32.0/22; sleep 1
+  cat <<'MAP'
+rafi (198.18.32.50) --- isp1 --- abroad --- isp2 --- game (198.18.36.80)
+isp1 and isp2 have routers in the same building. The cable between them is not plugged in.
+MAP
+}
+# fakeshop: the stranger builds a page that looks like the shop, at the same address. twins: two warehouses with one address
+fakeshop() {
+  ip -n stranger addr add 198.18.1.80/32 dev lo; ip -n other route add 198.18.1.0/24 via 198.18.128.50
+  mkdir -p /tmp/fake; echo '<h1>Rina Cafe</h1> <p>Please type your card number again</p>' >/tmp/fake/index.html
+  (on stranger python3 -m http.server 80 -d /tmp/fake >/dev/null 2>&1 &); sleep 1
+}
+twins() {
+  local c
+  for c in cdn1 cdn2; do
+    ip -n $c addr add 198.18.52.1/24 dev lo; mkdir -p /tmp/$c; echo "a picture from $c" >/tmp/$c/index.html
+    (on $c python3 -m http.server 80 -d /tmp/$c >/dev/null 2>&1 &)
+  done
+  _bgp cdn1 64520 198.18.52.0/22 10.99.4.2:64500; _bgp cdn2 64520 198.18.52.0/22 10.99.5.2:64502
+  knows isp1 198.18.52.0/22; knows isp2 198.18.52.0/22; sleep 4
+}
+exchange() { local to=up; [ "$1" = on ] || to=down; ip -n isp1 link set dev isp2 $to; sleep 4; }
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -1004,6 +1244,41 @@ _plan_case30() {
   ip -n ground link set dev br0 type bridge stp_state 1; ip -n desk link set dev br0 type bridge stp_state 1
   _join ground desk; on ground bridge link set dev desk guard on; sleep 2.5; settled ground
   echo "Case 30. The manager put a small switch (desk) between the wall and the computer, to get a second socket. Since then the manager has no network at all."
+}
+
+_static() { # the three offices with the usual hand-written routes
+  ip -n dhaka route add 10.47.1.0/24 via 10.47.255.2; ip -n dhaka route add 10.47.2.0/24 via 10.47.255.6
+  ip -n ctg route add 10.47.0.0/24 via 10.47.255.1; ip -n ctg route add 10.47.2.0/24 via 10.47.255.10
+  ip -n syl route add 10.47.0.0/24 via 10.47.255.5; ip -n syl route add 10.47.1.0/24 via 10.47.255.9
+}
+_plan_case31() {
+  _plan_branches >/dev/null; _static
+  ip -n karim addr add 10.47.1.100/24 dev eth0; ip -n dhaka route add 10.47.1.0/28 via 10.47.255.6; ip -n syl route add blackhole 10.47.1.0/28
+  echo "Case 31. From Dhaka (counter) the Chattogram printer (10.47.1.100) answers, but Karim (10.47.1.10), in the same room, does not."
+}
+_plan_case32() {
+  _plan_branches >/dev/null; _static
+  ip -n ctg route replace 10.47.2.0/24 via 10.47.255.1; ip -n dhaka route replace 10.47.2.0/24 via 10.47.255.2
+  echo "Case 32. Nobody in Dhaka or Chattogram reaches Sylhet (shiuli, 10.47.2.10). The lines to Sylhet are fine."
+}
+_plan_case33() {
+  _plan_pair >/dev/null; on sw nft 'table bridge guard { chain f { type filter hook forward priority 0; ether daddr 01:00:5e:00:00:12 drop; }; }'
+  share r1 150; share r2 100; sleep 5
+  echo "Case 33. Since the switch got a new rule against \"useless multicast\", connections of the shop break at random. Both routers are healthy."
+}
+_plan_case34() {
+  _plan_branches >/dev/null; _ospf dhaka ctg
+  { echo "router ospf"; echo " network 10.47.0.0/16 area 1"; echo " passive-interface lan"; for c in dhaka ctg; do printf 'interface %s\n ip ospf network point-to-point\n ip ospf hello-interval 1\n ip ospf dead-interval 3\n' $c; done; } | speak syl ospfd
+  friends dhaka 1; sleep 2
+  echo "Case 34. Sylhet got a new router (syl) last night. The lines are up, but Dhaka knows no way to Sylhet."
+}
+_plan_case35() {
+  _plan_twolines >/dev/null; ip -n router route add default via 192.0.2.1 metric 50
+  echo "Case 35. The shop pays for 50 Mbps (isp1) and for a small spare line (isp2). Since the spare line was connected, everything is slow."
+}
+_plan_case36() {
+  _plan_world >/dev/null; ip -n shop route del blackhole 198.18.0.0/22 metric 4000; sleep 3
+  echo "Case 36. The whole world has lost the shop (198.18.1.80). Inside the shop everything works. Last night somebody tidied up the routes of the shop's router."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.
