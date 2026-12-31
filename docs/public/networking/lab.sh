@@ -100,23 +100,24 @@ _plan_two() {
 }
 
 # _internet: everything beyond the shop's router: the provider (isp), the web server and the name server.
-# "router" must exist already. Its outside card is "wan".
+# "router" must exist already. Its outside card is "wan". (Or: _internet <machine> <card>, a machine without NAT)
 _internet() {
+  local door=${1:-router} card=${2:-wan}
   _new isp web dns
-  _wire router wan 02:00:00:00:02:10 isp shop 02:00:00:00:02:01
+  _wire $door $card 02:00:00:00:02:10 isp shop 02:00:00:00:02:01
   _switch dc
   _plug dc isp dc 02:00:00:00:03:01 198.51.100.1/24
   _plug dc web eth0 02:00:00:00:03:80 198.51.100.80/24
   _plug dc dns eth0 02:00:00:00:03:53 198.51.100.53/24
-  ip -n router addr add 203.0.113.10/24 dev wan
+  ip -n $door addr add 203.0.113.10/24 dev $card
   ip -n isp addr add 203.0.113.1/24 dev shop
   local name
   for name in web dns; do ip -n "$name" route add default via 198.51.100.1; done
-  ip -n router route add default via 203.0.113.1
-  on router sysctl -qw net.ipv4.ip_forward=1; on isp sysctl -qw net.ipv4.ip_forward=1
+  ip -n $door route add default via 203.0.113.1
+  on $door sysctl -qw net.ipv4.ip_forward=1; on isp sysctl -qw net.ipv4.ip_forward=1
   # the data centre is 10 milliseconds away, in each direction
   on isp tc qdisc add dev dc root netem delay 10ms; on isp tc qdisc add dev shop root netem delay 10ms
-  on router nft -f - <<'NFT'
+  [ -n "$1" ] || on router nft -f - <<'NFT'
 table ip nat {
   chain out {
     type nat hook postrouting priority srcnat
@@ -124,7 +125,7 @@ table ip nat {
   }
 }
 NFT
-  _dns router web isp
+  _dns $door web isp
   on dns dnsmasq --no-resolv --no-hosts --log-facility=/var/log/dns.log --log-queries --pid-file=/run/dns.pid \
     --host-record=rinacafe.example,198.51.100.80 --cname=www.rinacafe.example,rinacafe.example --local=/example/ --local-ttl=300
   _web
@@ -1187,6 +1188,294 @@ visit() {
   on "$1" curl -s -m 3 "${who[@]}" -w '%{http_code}\n' "https://rinacafe.example$3" | sed 's/<[^>]*>//g' | grep -v '^[[:space:]]*$' | grep -v '^nginx' | tail -n 2 | tr '\r\n' '  '; echo
 }
 
+# --- Part 8 ---
+
+# somebody at home, on the internet
+_home() {
+  _new home
+  _wire isp home 02:00:00:00:06:03 home eth0 02:00:00:00:06:50
+  ip -n isp addr add 192.0.2.1/25 dev home; ip -n home addr add 192.0.2.50/25 dev eth0; _gate 192.0.2.1 home
+}
+# _says <machine> <port> <words> [address to listen on]: a program that answers every web request with these words
+_says() {
+  cat >/etc/lab/says.py <<'CODE'
+import http.server
+import sys
+
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200); self.end_headers(); self.wfile.write(sys.argv[2].encode() + b"\n")
+    def log_message(self, *a): pass
+
+http.server.ThreadingHTTPServer((sys.argv[3], int(sys.argv[1])), Page).serve_forever()
+CODE
+  (on "$1" python3 /etc/lab/says.py "$2" "$3" "${4:-0.0.0.0}" >/dev/null 2>&1 &)
+}
+# box <server> <bridge> <name> <address/mask>: a room on this server, with a cable to the bridge. The bridge is its way out
+box() {
+  local door; door=$(ip -n "$1" -4 -br addr show dev "$2" | awk '{sub("/.*", "", $3); print $3}')
+  _new "$3"; ip -n "$1" link add "$3" type veth peer name eth0 netns "$3"
+  on "$1" ethtool -K "$3" tx off tso off gso off gro off >/dev/null 2>&1; on "$3" ethtool -K eth0 tx off tso off gso off gro off >/dev/null 2>&1
+  ip -n "$1" link set "$3" master "$2" up; ip -n "$3" link set eth0 up; ip -n "$3" addr add "$4" dev eth0
+  [ -z "$door" ] || ip -n "$3" route add default via "$door"
+}
+
+# one server on the internet, with nothing on it
+_plan_server() {
+  _new server; _internet server eth0; on server sysctl -qw net.ipv4.ip_forward=0; _home
+  echo "server 203.0.113.10 --- isp --- web 198.51.100.80, dns 198.51.100.53, home 192.0.2.50"
+}
+
+# the same server, with the things Docker makes: a bridge, two containers, NAT, and two published ports
+_plan_docker() {
+  _plan_server >/dev/null; on server sysctl -qw net.ipv4.ip_forward=1
+  ip -n server link add docker0 type bridge; ip -n server addr add 172.17.0.1/16 dev docker0; ip -n server link set docker0 up
+  box server docker0 site 172.17.0.2/16; box server docker0 db 172.17.0.3/16
+  _says site 80 "Order online"; _says db 5432 "customers: 4120 names and phone numbers"
+  on server nft -f - <<'NFT'
+table ip docker {
+  chain published {
+    type nat hook prerouting priority dstnat; policy accept;
+    ip daddr 203.0.113.10 tcp dport 80 counter dnat to 172.17.0.2:80
+    ip daddr 203.0.113.10 tcp dport 5432 counter dnat to 172.17.0.3:5432
+  }
+  chain leaving {
+    type nat hook postrouting priority srcnat; policy accept;
+    ip saddr 172.17.0.0/16 oifname != "docker0" masquerade
+  }
+}
+table inet firewall {
+  chain in {
+    type filter hook input priority filter; policy drop;
+    iifname "lo" accept
+    ct state established,related accept
+    tcp dport { 22, 80 } counter accept
+    tcp dport 5432 counter drop
+  }
+}
+NFT
+  sleep 0.5
+  cat <<'MAP'
+server 203.0.113.10    docker0 172.17.0.1
+  site 172.17.0.2      port 80,   published as 80
+  db   172.17.0.3      port 5432, published as 5432
+home   192.0.2.50      somebody on the internet
+MAP
+}
+
+# two servers in two racks, a router between them. On each a room of the same network, 172.20.0.0/24
+_plan_racks() {
+  _new s1 s2 core
+  _wire s1 eth0 02:00:00:00:07:11 core rack1 02:00:00:00:07:01; _wire s2 eth0 02:00:00:00:07:12 core rack2 02:00:00:00:07:02
+  ip -n s1 addr add 10.0.1.11/24 dev eth0; ip -n core addr add 10.0.1.1/24 dev rack1; ip -n s1 route add default via 10.0.1.1
+  ip -n s2 addr add 10.0.2.12/24 dev eth0; ip -n core addr add 10.0.2.1/24 dev rack2; ip -n s2 route add default via 10.0.2.1
+  on core sysctl -qw net.ipv4.ip_forward=1
+  local n; for n in s1 s2; do ip -n $n link add br0 type bridge mcast_snooping 0; ip -n $n link set br0 up; done
+  box s1 br0 site 172.20.0.11/24; box s2 br0 db 172.20.0.12/24
+  ip -n site link set eth0 address 02:00:00:00:20:11; ip -n db link set eth0 address 02:00:00:00:20:12
+  mkdir -p /srv/db; echo "tables: 12" >/srv/db/small; head -c 60000 /dev/zero | tr '\0' x >/srv/db/menu
+  (on db python3 -m http.server 8080 -d /srv/db >/dev/null 2>&1 &); sleep 0.5
+  cat <<'MAP'
+s1 10.0.1.11 (inside: site 172.20.0.11) --- core --- s2 10.0.2.12 (inside: db 172.20.0.12, port 8080)
+MAP
+}
+
+# pod <node> <name> <address>: a pod that answers on port 8080 with its own name. Its node knows a road to this one address
+pod() {
+  _new "$2"; ip -n "$1" link add "$2" type veth peer name eth0 netns "$2"; ip -n "$1" link set "$2" up; ip -n "$2" link set eth0 up
+  on "$1" sysctl -qw net.ipv4.conf.$2.proxy_arp=1 net.ipv4.neigh.$2.proxy_delay=0; ip -n "$1" route add "$3" dev "$2"
+  ip -n "$2" addr add "$3/32" dev eth0; ip -n "$2" route add 169.254.1.1 dev eth0 scope link; ip -n "$2" route add default via 169.254.1.1
+  _says "$2" 8080 "hello from $2"; mkdir -p /etc/netns/$2
+  printf '%s\n' "search default.svc.cluster.local svc.cluster.local cluster.local" "nameserver 10.96.0.10" "options ndots:5" >/etc/netns/$2/resolv.conf
+}
+# service <name> <address:port> <pod address:port>...: on every node, whoever calls this address reaches one of these pods
+service() {
+  local name=$1 vip=${2%:*} port=${2#*:} n i=0 map= own= to; shift 2
+  for to in "$@"; do map="$map${map:+, }$i : ${to%:*} . ${to#*:}"; own="$own${own:+, }${to%:*} . ${to%:*}"; i=$((i + 1)); done
+  for n in n1 n2; do
+    { echo "table ip svc_$name"; echo "delete table ip svc_$name"; [ $i -eq 0 ] || cat <<NFT
+table ip svc_$name {
+  chain pick { meta l4proto { tcp, udp } dnat ip to numgen random mod $i map { $map }
+  }
+  chain from_pods { type nat hook prerouting priority dstnat; ip daddr $vip meta l4proto { tcp, udp } th dport $port jump pick
+  }
+  chain from_node { type nat hook output priority dstnat; ip daddr $vip meta l4proto { tcp, udp } th dport $port jump pick
+  }
+  chain to_itself { type nat hook postrouting priority srcnat; ip saddr . ip daddr { $own } masquerade
+  }
+}
+NFT
+    } | on $n nft -f -
+  done
+}
+# a very small cluster: two nodes, a client pod, three pods of one shop, and the name server of the cluster
+_plan_cluster() {
+  _switch lan; _new n1 n2
+  _plug lan n1 eth0 02:00:00:00:08:11 10.0.0.11/24; _plug lan n2 eth0 02:00:00:00:08:12 10.0.0.12/24
+  local n; for n in 1 2; do
+    on n$n sysctl -qw net.ipv4.ip_forward=1; ip -n n$n route add default via 10.0.0.1
+    ip -n n$n route add 10.244.$((3 - n)).0/24 via 10.0.0.1$((3 - n))
+  done
+  pod n1 client 10.244.1.50; pod n1 web1 10.244.1.11; pod n2 web2 10.244.2.12; pod n2 web3 10.244.2.13
+  pod n1 names 10.244.1.53
+  : >/var/log/cluster-dns.log
+  on names dnsmasq --no-resolv --no-hosts --log-facility=/var/log/cluster-dns.log --log-queries --pid-file=/run/cluster-dns.pid \
+    --local=/cluster.local/ --local=/example/ --host-record=shop.default.svc.cluster.local,10.96.0.20 --host-record=api.bkash.example,198.51.100.90
+  service names 10.96.0.10:53 10.244.1.53:53
+  service shop 10.96.0.20:80 10.244.1.11:8080 10.244.2.12:8080 10.244.2.13:8080
+  sleep 0.6
+  cat <<'MAP'
+node n1 10.0.0.11: client 10.244.1.50, web1 10.244.1.11, names 10.244.1.53
+node n2 10.0.0.12: web2 10.244.2.12, web3 10.244.2.13
+service "shop" 10.96.0.20:80 --> web1, web2, web3 (port 8080)
+MAP
+}
+# gone <pod>: the pod is dead and its address with it
+gone() { local p; p=$(ip netns pids "$1"); [ -z "$p" ] || kill $p; ip netns del "$1"; rm -rf /etc/netns/$1; sleep 0.2; }
+
+# a rented network (VPC) with a public and a private room, an internet gateway, a NAT machine, and a second VPC beside it
+_plan_cloud() {
+  _new vpc igw nat site db vpc2 reports; _internet igw wan; _home
+  _switch room; _plug room vpc priv 02:00:00:00:09:02 10.20.2.1/24; _plug room db eth0 02:00:00:00:09:60 10.20.2.60/24
+  _switch front; _plug front vpc pub 02:00:00:00:09:01 10.20.1.1/24
+  _plug front site eth0 02:00:00:00:09:80 10.20.1.80/24; _plug front nat eth0 02:00:00:00:09:05 10.20.1.5/24
+  _wire vpc igw 02:00:00:00:09:11 igw vpc 02:00:00:00:09:12; ip -n vpc addr add 169.254.1.1/30 dev igw; ip -n igw addr add 169.254.1.2/30 dev vpc
+  _wire vpc peer 02:00:00:00:09:21 vpc2 peer 02:00:00:00:09:22; ip -n vpc addr add 169.254.2.1/30 dev peer; ip -n vpc2 addr add 169.254.2.2/30 dev peer
+  _wire vpc2 priv 02:00:00:00:09:31 reports eth0 02:00:00:00:09:40; ip -n vpc2 addr add 10.30.1.1/24 dev priv; ip -n reports addr add 10.30.1.10/24 dev eth0
+  _gate 10.20.1.1 site nat; _gate 10.20.2.1 db; _gate 10.30.1.1 reports
+  local m; for m in vpc vpc2 nat igw; do on $m sysctl -qw net.ipv4.ip_forward=1 net.ipv4.conf.all.send_redirects=0 net.ipv4.conf.all.rp_filter=0; done
+  on nat sysctl -qw net.ipv4.conf.eth0.send_redirects=0; on vpc sysctl -qw net.ipv4.conf.pub.send_redirects=0
+  ip -n igw route add 10.20.0.0/16 via 169.254.1.1
+  ip -n igw addr add 203.0.113.80/24 dev wan; ip -n igw addr add 203.0.113.5/24 dev wan
+  on igw nft -f - <<'NFT'
+table ip gateway {
+  chain in  { type nat hook prerouting priority dstnat; ip daddr 203.0.113.80 dnat to 10.20.1.80; ip daddr 203.0.113.5 dnat to 10.20.1.5
+  }
+  chain out { type nat hook postrouting priority srcnat; ip saddr 10.20.1.80 oifname "wan" snat to 203.0.113.80; ip saddr 10.20.1.5 oifname "wan" snat to 203.0.113.5
+  }
+  chain f   { type filter hook forward priority filter; iifname "vpc" ip saddr != { 10.20.1.80, 10.20.1.5 } drop
+  }
+}
+NFT
+  on nat nft 'table ip nat { chain o { type nat hook postrouting priority srcnat; oifname "eth0" masquerade; }; }'
+  ip -n vpc rule add iif pub lookup 101; ip -n vpc rule add iif priv lookup 102; ip -n vpc2 rule add iif priv lookup 103
+  : >/etc/lab/tables
+  cloudroute public 10.20.0.0/16 local; cloudroute public 0.0.0.0/0 igw; cloudroute private 10.20.0.0/16 local; cloudroute reports 10.30.0.0/16 local
+  _says site 80 "Order online"; _says db 5432 "orders: 214"; sleep 0.5
+  cat <<'MAP'
+VPC 10.20.0.0/16   public  10.20.1.0/24: site .80 (public address 203.0.113.80), nat .5 (public address 203.0.113.5)
+                   private 10.20.2.0/24: db .60 (port 5432)
+VPC 10.30.0.0/16   reports 10.30.1.10
+MAP
+}
+# cloudroute <public|private|reports> <network> <local|igw|nat|peer|none>: one line of a route table. cloudroute alone shows them all
+cloudroute() {
+  local r=vpc t via
+  [ -n "$1" ] || { sort -s -k1,1 /etc/lab/tables | awk '{printf "%-8s %-14s %s\n", $1, $2, $3}'; return; }
+  case "$1" in public) t=101;; private) t=102;; reports) t=103; r=vpc2;; esac
+  grep -v "^$1 $2 " /etc/lab/tables >/tmp/tables; [ "$3" = none ] || echo "$1 $2 $3" >>/tmp/tables; cp /tmp/tables /etc/lab/tables
+  if [ "$3" = local ]; then
+    if [ $r = vpc ]; then ip -n vpc route add 10.20.1.0/24 dev pub table $t; ip -n vpc route add 10.20.2.0/24 dev priv table $t; else ip -n vpc2 route add 10.30.1.0/24 dev priv table $t; fi; return
+  fi
+  case "$3" in igw) via="169.254.1.2 dev igw";; nat) via="10.20.1.5 dev pub";; peer) [ $r = vpc ] && via="169.254.2.2 dev peer" || via="169.254.2.1 dev peer";; none) ip -n $r route del "$2" table $t; return;; esac
+  ip -n $r route replace "$2" via $via table $t
+}
+
+# Friday evening: one line of 10 Mbps for the card machine (counter), the calls (laptop) and forty guests
+_plan_friday() {
+  _plan_shop >/dev/null; _new guest; _plug sw guest eth0 02:00:00:00:01:50 192.168.1.50/24; _gate 192.168.1.1 guest
+  on router tc qdisc replace dev wan root tbf rate 10mbit burst 16kb limit 300kb
+  on web iperf3 -s -p 5202 -D >/dev/null 2>&1
+  cat >/etc/lab/bank.py <<'CODE'
+import http.server
+
+class Bank(http.server.BaseHTTPRequestHandler):
+    def do_POST(self):
+        self.rfile.read(int(self.headers["Content-Length"]))
+        self.send_response(200); self.end_headers(); self.wfile.write(b"paid\n")
+    def log_message(self, *a): pass
+
+http.server.ThreadingHTTPServer(("", 9000), Bank).serve_forever()
+CODE
+  (on web python3 /etc/lab/bank.py >/dev/null 2>&1 &); head -c 60000 /dev/zero | tr '\0' x >/tmp/receipt; sleep 0.5
+  local m; for m in counter laptop guest; do on $m ping -c 1 -W 1 198.51.100.80 >/dev/null; done
+  echo "The shop's line carries 10 Mbps upwards. counter: the card machine. laptop: calls. guest: forty phones, uploading videos."
+}
+# crowded <seconds>: the guests upload over forty conversations at once
+crowded() { (on guest iperf3 -c 198.51.100.80 -p 5202 -P 40 -t "$1" >/dev/null 2>&1 &); sleep 3; }
+# pay: the card machine sends one payment (60 KB with the signature) to the bank. How long does the customer wait?
+pay() { on counter curl -s -o /dev/null -m 20 -w '%{time_total}' --data-binary @/tmp/receipt http://198.51.100.80:9000/ | awk '{printf "paid after %.1f seconds\n", $1}'; }
+
+# an app in Dhaka and its database 40 milliseconds away (there and back)
+_plan_apart() {
+  _switch lan; _new app db
+  _plug lan app eth0 02:00:00:00:01:10 10.0.0.10/24; _plug lan db eth0 02:00:00:00:01:60 10.0.0.60/24
+  on db tc qdisc add dev eth0 root netem delay 40ms limit 10000
+  cat >/etc/lab/db.py <<'CODE'
+import socketserver
+
+class Line(socketserver.StreamRequestHandler):
+    def handle(self):
+        for line in self.rfile:                      # one question on every line
+            ids = line.decode().split()[1].split(",")
+            self.wfile.write((" ".join(f"order{i}:ok" for i in ids) + "\n").encode())
+
+class Server(socketserver.ThreadingTCPServer):
+    allow_reuse_address = True; request_queue_size = 128
+
+Server(("", 5432), Line).serve_forever()
+CODE
+  (on db python3 /etc/lab/db.py >/dev/null 2>&1 &); on db iperf3 -s -D >/dev/null 2>&1; sleep 0.5; on app ping -c 1 10.0.0.60 >/dev/null
+  echo "app 10.0.0.10 --- 40 ms there and back --- db 10.0.0.60 (port 5432: ask \"get 7\" or \"get 7,8,9\")"
+}
+
+# the shop, with a website that is slow for a few visitors, and a line that has short rushes
+_plan_watch() {
+  _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3
+  cat >/etc/lab/uneven.py <<'CODE'
+import http.server
+import itertools
+import time
+
+turn = itertools.count(1)
+
+class Page(http.server.BaseHTTPRequestHandler):
+    def do_GET(self):
+        n = next(turn)
+        time.sleep(0.9 if n % 25 == 0 else 0.01)     # one visitor in 25 waits
+        self.send_response(200); self.end_headers(); self.wfile.write(b"menu\n")
+    def log_message(self, *a): pass
+
+http.server.ThreadingHTTPServer(("", 80), Page).serve_forever()
+CODE
+  (on web python3 /etc/lab/uneven.py >/dev/null 2>&1 &); sleep 0.5
+  on router tc qdisc add dev wan root tbf rate 20mbit burst 16kb limit 60kb
+  (on web nc -luk 9999 >/dev/null 2>&1 &)
+  echo "the shop. Its line carries 20 Mbps upwards. The website on web is slow for some visitors."
+}
+# rushes <times>: every 2 seconds the camera sends a clip, as fast as it can (0.2 seconds at 60 Mbps)
+rushes() {
+  (on kitchen python3 -c 'import socket, sys, time
+s = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+for _ in range(int(sys.argv[1])):
+    begin = time.time()
+    for n in range(1250):
+        s.sendto(bytes(1172), ("198.51.100.80", 9999))
+        time.sleep(max(0, begin + n * 0.00016 - time.time()))
+    time.sleep(max(0, begin + 2 - time.time()))' "$1" >/dev/null 2>&1 &)
+}
+
+# compile <file.c>: turn a small C program into eBPF. attach <machine> <card> <file.o>, detach <machine> <card>
+compile() { bpf-gcc -O2 -gbtf -mcpu=v3 -isystem /usr/include -isystem "/usr/include/$(uname -m)-linux-gnu" -c "$1" -o "${1%.c}.o"; }
+attach() { ip -n "$1" link set dev "$2" xdp obj "$3" sec xdp 2>&1 | grep -v 'missing .BTF.ext'; }
+detach() { ip -n "$1" link set dev "$2" xdp off; }
+# counted <map>: the addresses in this map of an eBPF program, with their numbers
+counted() {
+  bpftool -j map dump name "$1" | python3 -c 'import json, socket, struct, sys
+rows = [(r["formatted"]["value"], r["formatted"]["key"]) if "formatted" in r else (r["value"], r["key"]) for r in json.load(sys.stdin)]
+for value, key in sorted(rows, reverse=True): print(f"{socket.inet_ntoa(struct.pack("=I", key)):<16}{value}")'
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -1544,6 +1833,97 @@ http {
 CONF
   front /tmp/staff.conf
   echo "Case 42. Since this morning Mitu (badge mitu) opens no staff page, from the counter or from home. Bhola (badge bhola) sees the orders. Nobody changed anything."
+}
+
+# Broken things for the review of Part 8
+_plan_case43() {
+  _plan_docker >/dev/null
+  ip -n server link add reports0 type bridge; ip -n server addr add 172.19.0.1/16 dev reports0; ip -n server link set reports0 up
+  box server reports0 report 172.19.0.2/16
+  echo "Case 43. A new container (report, 172.19.0.2) was put on the server, in a network of its own. It gets nothing from the internet (198.51.100.80). The old ones, site and db, do."
+}
+_plan_case44() {
+  _plan_racks >/dev/null
+  ip -n s1 link add vx42 type vxlan id 42 dstport 4789 local 10.0.1.11 remote 10.0.2.12 dev eth0; ip -n s2 link add vx42 type vxlan id 42 dstport 4789 local 10.0.2.12 remote 10.0.1.11 dev eth0
+  local n; for n in s1 s2; do ip -n $n link set vx42 master br0 up; done; for n in site db; do ip -n $n link set eth0 mtu 1450; done
+  on core nft -f - <<'NFT'
+table ip rules {
+  chain between {
+    type filter hook forward priority filter; policy drop;
+    ct state established,related accept
+    ip protocol icmp accept
+    tcp dport { 22, 443 } accept
+    counter comment "everything else"
+  }
+}
+NFT
+  (on s2 nc -lk 22 >/dev/null 2>&1 &); sleep 0.3
+  echo "Case 44. The router between the racks (core) got a strict list last night. The servers s1 and s2 reach each other (ping, ssh). The containers site (172.20.0.11) and db (172.20.0.12) do not."
+}
+_plan_case45() {
+  _plan_cluster >/dev/null
+  on n1 nft -f - <<'NFT'
+table ip netpolicy {
+  chain client_out {
+    type filter hook forward priority filter; policy accept;
+    iifname "client" ct state established,related accept
+    iifname "client" ip daddr { 10.244.1.11, 10.244.2.12, 10.244.2.13 } tcp dport 8080 counter accept
+    iifname "client" counter drop
+  }
+}
+NFT
+  echo "Case 45. The pod client got a policy: it may only talk to the shop. Since then it does not open http://shop any more. The three shop pods are ready."
+}
+_plan_case46() {
+  _plan_cloud >/dev/null
+  cloudroute private 0.0.0.0/0 nat; cloudroute reports 10.20.0.0/16 peer; cloudroute private 10.30.0.0/16 peer; cloudroute private 10.30.1.0/24 nat
+  echo "Case 46. The machine reports (10.30.1.10) must read the orders of db (10.20.2.60:5432). The bridge between the two VPCs is active, and both sides have written their road. Still nothing."
+}
+_plan_case47() {
+  _plan_friday >/dev/null
+  on isp tc qdisc change dev dc root netem delay 10ms rate 10mbit limit 200
+  on router tc qdisc replace dev wan root handle 1: htb default 30
+  on router tc class add dev wan parent 1: classid 1:1 htb rate 9500kbps 2>/dev/null
+  on router tc class add dev wan parent 1:1 classid 1:20 htb rate 3000kbps ceil 9500kbps prio 1 2>/dev/null
+  on router tc class add dev wan parent 1:1 classid 1:30 htb rate 6500kbps ceil 9500kbps prio 2 2>/dev/null
+  local c; for c in 20 30; do on router tc qdisc add dev wan parent 1:$c fq_codel; done
+  on router nft -f - <<'NFT'
+table ip sorting {
+  chain p {
+    type filter hook postrouting priority mangle; policy accept;
+    oifname "wan" ip saddr 192.168.1.10 meta priority set 1:20 counter comment "money"
+  }
+}
+NFT
+  echo "Case 47. The shop's line carries 10 Mbps. Rafi gave the card machine a class of its own on the router. When the guests come (crowded 25), paying (pay) is as slow as before."
+}
+_plan_case48() {
+  _plan_shop >/dev/null
+  cat >/tmp/shield.c <<'CODE'
+#include <linux/bpf.h>
+#include <linux/if_ether.h>
+#include <linux/ip.h>
+#include <bpf/bpf_helpers.h>
+#include <bpf/bpf_endian.h>
+struct { __uint(type, BPF_MAP_TYPE_HASH); __uint(max_entries, 1024); __type(key, __u32); __type(value, __u64); } banned SEC(".maps");
+SEC("xdp")
+int shield(struct xdp_md *ctx)
+{
+    void *data = (void *)(long)ctx->data, *end = (void *)(long)ctx->data_end;
+    struct ethhdr *eth = data;
+    struct iphdr *ip = data + sizeof(*eth);
+    if ((void *)(ip + 1) > end || eth->h_proto != bpf_htons(ETH_P_IP)) return XDP_PASS;
+    __u32 from = ip->saddr;
+    __u64 *count = bpf_map_lookup_elem(&banned, &from);
+    if (!count) return XDP_PASS;
+    __sync_fetch_and_add(count, 1);
+    return XDP_DROP;
+}
+char LICENSE[] SEC("license") = "GPL";
+CODE
+  compile /tmp/shield.c; attach router wan /tmp/shield.o
+  bpftool map update name banned key 192 0 2 200 value 0 0 0 0 0 0 0 0; bpftool map update name banned key 198 51 100 80 value 0 0 0 0 0 0 0 0
+  echo "Case 48. Our own website (198.51.100.80) opens for nobody in the shop. The name server beside it (198.51.100.53) answers. The company says: the answers of the website do reach your router."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.

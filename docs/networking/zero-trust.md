@@ -178,7 +178,7 @@ Bhola:             today: 214 orders 200
 
 মানুষের জন্য browser-এ certificate বসানো ঝামেলার, তাই সাধারণত সামনে একজন **দারোয়ান-proxy** থাকেন: তিনি login করান (password আর দ্বিতীয় প্রমাণ), যন্ত্রটি অফিসের আর update করা কি না দেখেন, তারপর ভেতরের পাতাটি দেখান। ভেতরের পাতা নিজে internet-এ নেই। এই জিনিসের নাম পাবেন ZTNA বা identity-aware proxy।
 
-যন্ত্রের সাথে যন্ত্রের কথায় কিন্তু mTLS-ই রাজা। Order-এর program বেতনের program-কে ডাকলে দুজনেই card দেখায়। Kubernetes-এর service mesh এই card বিলি আর বদল নিজে নিজে করে, program-গুলো টেরও পায় না। সেটি Part ৮-এ।
+যন্ত্রের সাথে যন্ত্রের কথায় কিন্তু mTLS-ই রাজা। Order-এর program বেতনের program-কে ডাকলে দুজনেই card দেখায়। Kubernetes-এর service mesh এই card বিলি আর বদল নিজে নিজে করে, program-গুলো টেরও পায় না। Kubernetes নিজে কীভাবে চলে, তা [অধ্যায় ৬০](./kubernetes-network)-এ।
 
 ## তাহলে firewall ফেলে দেব?
 

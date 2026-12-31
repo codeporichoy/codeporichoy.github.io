@@ -1204,6 +1204,22 @@ export default withMermaid({
             { text: '🛠 Project ও Revision', link: '/networking/part7-review' },
           ]
         },
+        {
+          text: 'Part 8: Linux, cloud ও বড় system',
+          collapsed: false,
+          items: [
+            { text: '৫৭. Namespace: এক যন্ত্রের ভেতরে অনেক ঘর', link: '/networking/namespaces' },
+            { text: '৫৮. Docker-এর network: firewall বন্ধ, দরজা খোলা', link: '/networking/docker-network' },
+            { text: '৫৯. VXLAN: দুই দালান, এক ঘর', link: '/networking/vxlan' },
+            { text: '৬০. Kubernetes-এর network: ঠিকানা বদলায়, নাম থাকে', link: '/networking/kubernetes-network' },
+            { text: '৬১. VPC: ভাড়া বাড়ির নকশা', link: '/networking/vpc' },
+            { text: '৬২. QoS: সবাই একসাথে গেলে কে আগে', link: '/networking/qos' },
+            { text: '৬৩. দ্রুত server, ধীর পাতা: গতির আসল হিসাব', link: '/networking/performance' },
+            { text: '৬৪. Monitoring: গ্রাহকের আগে জানা', link: '/networking/monitoring' },
+            { text: '৬৫. eBPF: kernel-এর ভেতরে ছোট পাহারাদার', link: '/networking/ebpf' },
+            { text: '🛠 Project ও Revision', link: '/networking/part8-review' },
+          ]
+        },
       ],
       '/design-patterns/': [
         {
