@@ -541,6 +541,239 @@ _plan_cdn() {
   echo "The name rinacafe.example now leads to edge."
 }
 
+# --- Part 5 ---
+
+# _office <name>...: managed switches. They know VLANs (everything is in VLAN 1 at first) and STP (off at first).
+_office() {
+  local name
+  for name in "$@"; do
+    _new "$name"
+    ip -n "$name" link add br0 type bridge mcast_snooping 0 vlan_filtering 1 forward_delay 400 hello_time 100 max_age 800
+    ip -n "$name" link set dev br0 up
+  done
+}
+# _join <switch> <switch> [speed]: a cable between two switches. The port is called by the name of the other end.
+# These cables are slow on purpose: if a loop appears, it fills the cable and not your computer.
+_join() {
+  _port=$((_port + 2)); local a b
+  a="02:00:00:00:00:$(printf %02x $((_port - 1)))" b="02:00:00:00:00:$(printf %02x $_port)"
+  _wire "$1" "$2" "$a" "$2" "$1" "$b"
+  on "$1" tc qdisc add dev "$2" root tbf rate "${3:-8mbit}" burst 8k limit 40k
+  on "$2" tc qdisc add dev "$1" root tbf rate "${3:-8mbit}" burst 8k limit 40k
+  ip -n "$1" link set dev "$2" master br0; ip -n "$2" link set dev "$1" master br0
+}
+# access <switch> <port> <vlan>: whoever sits behind this port lives in this VLAN and does not know it
+access() {
+  on "$1" sh -c "bridge vlan show dev $2 | grep -oE '[0-9]+( PVID| Egress|\$)' | grep -oE '[0-9]+' | while read v; do bridge vlan del dev $2 vid \$v; done" 2>/dev/null
+  on "$1" bridge vlan add dev "$2" vid "$3" pvid untagged
+}
+# trunk <switch> <port> <vlan>...: these VLANs cross this cable, each frame with its number on it
+trunk() {
+  local machine=$1 port=$2 vlan; shift 2
+  on "$machine" bridge vlan del dev "$port" vid 1 2>/dev/null
+  for vlan in "$@"; do on "$machine" bridge vlan add dev "$port" vid "$vlan"; done
+}
+# doors <switch>...: what STP has decided about every port
+doors() {
+  local s
+  for s in "$@"; do on "$s" bridge link | sed 's/@[^:]*//' | awk -v s="$s" '{sub(/:$/, "", $2); for (i = 1; i < NF; i++) if ($i == "state") printf "%-8s %-10s %s\n", s, $2, $(i + 1)}'; done
+}
+# settled <switch>...: wait until no port of these switches is listening or learning
+settled() { sleep 1; until ! doors "$@" | grep -qE "listening|learning"; do sleep 0.2; done; }
+
+# one big switch. The recorder of the cameras sits on it too, and says nothing unless it is asked.
+_plan_recorder() {
+  _switch sw
+  _new counter laptop camera recorder
+  _plug sw counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug sw laptop eth0 02:00:00:00:01:12 192.168.1.12/24
+  _plug sw camera eth0 02:00:00:00:01:90 192.168.1.90/24
+  _plug sw recorder eth0 02:00:00:00:01:95 192.168.1.95/24
+  # an old 10 Mbps port for the laptop
+  on sw tc qdisc add dev laptop root tbf rate 10mbit burst 4k limit 100k
+  cat >/etc/lab/camera.py <<'CODE'
+import socket
+import time
+
+film = socket.socket(socket.AF_INET, socket.SOCK_DGRAM)
+while True:
+    for _ in range(4):
+        film.sendto(bytes(1200), ("192.168.1.95", 5000))
+    time.sleep(0.0028)  # about 13 million bits a second
+CODE
+  (ip netns exec recorder python3 -c 'import socket
+box = socket.socket(socket.AF_INET, socket.SOCK_DGRAM); box.bind(("", 5000))
+while True: box.recv(2000)' >/dev/null 2>&1 &)
+  echo "one switch: counter .10, laptop .12, camera .90, recorder .95. The camera is still off (film on, film off)."
+}
+# film on|off: the camera sends its picture to the recorder
+film() {
+  if [ "$1" = off ]; then pkill -f /etc/lab/camera.py; sleep 0.2; return; fi
+  # like many simple devices, this camera asks for a MAC address once and then keeps it for ever
+  on camera ping -c 1 -W 1 192.168.1.95 >/dev/null
+  ip -n camera neigh replace 192.168.1.95 lladdr 02:00:00:00:01:95 dev eth0 nud permanent
+  (ip netns exec camera python3 /etc/lab/camera.py >/dev/null 2>&1 &)
+}
+
+# two floors, one switch on each, and one cable between them
+_plan_floors() {
+  _office ground upper
+  _new counter camera guest manager visitor
+  _plug ground counter eth0 02:00:00:00:01:10 192.168.10.10/24
+  _plug ground camera eth0 02:00:00:00:01:90 192.168.40.90/24
+  _plug ground guest eth0 02:00:00:00:01:50 192.168.30.50/24
+  _plug upper manager eth0 02:00:00:00:01:20 192.168.10.20/24
+  _plug upper visitor eth0 02:00:00:00:01:60 192.168.30.60/24
+  _join ground upper
+  _camera; sleep 0.5
+  cat <<'MAP'
+upper    manager 192.168.10.20    visitor 192.168.30.60
+  |      (one cable)
+ground   counter 192.168.10.10    guest 192.168.30.50    camera 192.168.40.90
+MAP
+}
+_paint_floors() {
+  access ground counter 10; access upper manager 10
+  access ground guest 30; access upper visitor 30
+  access ground camera 40
+  trunk ground upper 10 30 40; trunk upper ground 10 30 40
+}
+
+# the same two floors with their VLANs in place, a router on one port of the ground floor, and the internet
+_plan_stick() {
+  _plan_floors >/dev/null; _paint_floors
+  _new router
+  _plug ground router lan 02:00:00:00:01:01
+  on ground tc qdisc add dev router root tbf rate 20mbit burst 8k limit 100k
+  on router tc qdisc add dev lan root tbf rate 20mbit burst 8k limit 100k
+  trunk ground router 10 30 40
+  _internet
+  local name
+  for name in counter manager; do ip -n $name route add default via 192.168.10.1; done
+  for name in guest visitor; do ip -n $name route add default via 192.168.30.1; done
+  ip -n camera route add default via 192.168.40.1
+  _dns counter manager guest visitor camera
+  cat <<'MAP'
+upper    manager 10.20    visitor 30.60
+  |
+ground   counter 10.10    guest 30.50    camera 40.90
+  |      (one cable: VLAN 10, 30 and 40)
+router --- isp --- the internet            (every address starts with 192.168.)
+MAP
+}
+# _legs: the three legs of the router, one per VLAN
+_legs() {
+  local v
+  for v in 10 30 40; do
+    ip -n router link add link lan name lan.$v type vlan id $v
+    ip -n router addr add 192.168.$v.1/24 dev lan.$v; ip -n router link set dev lan.$v up
+  done
+}
+
+# two switches joined by one cable, and a second cable lying on the floor (spare in, spare out). STP is off.
+_plan_loop() {
+  _office ground upper
+  _new counter kitchen
+  _plug ground counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug upper kitchen eth0 02:00:00:00:01:11 192.168.1.11/24
+  _join ground upper
+  _wire ground spare 02:00:00:00:00:71 upper spare 02:00:00:00:00:72
+  local s; for s in ground upper; do ip -n $s link set dev spare down; ip -n $s link set dev spare master br0; on $s tc qdisc add dev spare root tbf rate 8mbit burst 8k limit 40k; done
+  echo "counter --- ground --- upper --- kitchen. A second cable between the switches lies on the floor."
+}
+spare() {
+  local s to=up; [ "$1" = in ] || to=down
+  for s in ground upper; do ip -n $s link set dev spare $to; done
+  # a switch needs a moment to notice that a cable has been plugged in
+  [ $to = down ] || until ! doors ground upper | grep spare | grep -q disabled; do sleep 0.1; done
+}
+
+# three floors in a ring: every switch has a cable to the two others. STP is on.
+_plan_ring() {
+  _office core floor1 floor2
+  _new counter kitchen manager
+  _plug core counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug floor1 kitchen eth0 02:00:00:00:01:11 192.168.1.11/24
+  _plug floor2 manager eth0 02:00:00:00:01:20 192.168.1.20/24
+  # floor2 has the oldest switch, with the smallest MAC address
+  ip -n core link set dev br0 address 02:00:00:00:cc:30; ip -n floor1 link set dev br0 address 02:00:00:00:cc:20; ip -n floor2 link set dev br0 address 02:00:00:00:cc:10
+  local s; for s in core floor1 floor2; do ip -n $s link set dev br0 type bridge stp_state 1; done
+  _join core floor1; _join core floor2; _join floor1 floor2
+  echo "core, floor1 and floor2: a ring of three switches. counter is on core, kitchen on floor1, manager on floor2."
+}
+
+# a backup server with two cables to the switch, 20 Mbps each, and four computers
+_plan_team() {
+  _switch sw
+  _new nas pc1 pc2 pc3 pc4
+  local n; for n in 1 2 3 4; do _plug sw pc$n eth0 02:00:00:00:01:1$n 192.168.1.1$n/24; done
+  for n in 1 2; do
+    _wire nas cable$n 02:00:00:00:02:0$n sw cable$n 02:00:00:00:00:8$n
+    on nas tc qdisc add dev cable$n root tbf rate 20mbit burst 16k limit 60k; on sw tc qdisc add dev cable$n root tbf rate 20mbit burst 16k limit 60k
+  done
+  echo "nas has two cables to sw (cable1 and cable2, 20 Mbps each). pc1 to pc4 are 192.168.1.11 to .14. Nothing is teamed yet."
+}
+# team <mode> <hash>: make one logical cable (bond0) of the two, on both sides
+team() {
+  local m c
+  for m in nas sw; do
+    ip -n $m link del bond0 2>/dev/null
+    ip -n $m link add bond0 type bond mode "$1" miimon 100 xmit_hash_policy "$2"
+    [ "$1" != 802.3ad ] || ip -n $m link set dev bond0 type bond lacp_rate fast
+    for c in cable1 cable2; do ip -n $m link set dev $c down; ip -n $m link set dev $c master bond0; done
+    ip -n $m link set dev bond0 up
+  done
+  ip -n sw link set dev bond0 master br0
+  ip -n nas addr add 192.168.1.9/24 dev bond0
+  pkill iperf3; sleep 0.2; for c in 5201 5202 5203 5204; do on nas iperf3 -s -p $c -D >/dev/null; done
+  sleep 2.5
+}
+# copy <pc>...: all these computers send a file to the server at the same time
+copy() {
+  local n; for n in "$@"; do (ip netns exec "$n" iperf3 -c 192.168.1.9 -p 520${n#pc} -t 3 -f m 2>&1 | awk -v n="$n" '/receiver/ {printf "%s %.0f Mbps\n", n, $(NF - 2)} /error/ {print n, "no connection"}' >/tmp/copy.$n &) ; done
+  sleep 4.5; for n in "$@"; do cat /tmp/copy.$n; done
+}
+
+# two floors with an access point on each. The phone has a radio for each of them, and uses one at a time.
+_plan_roam() {
+  _office ground upper
+  _new counter phone router ap1 ap2
+  _plug ground counter eth0 02:00:00:00:01:10 192.168.10.10/24
+  _plug ground router lan 02:00:00:00:01:01
+  _plug ground ap1 lan 02:00:00:00:01:31
+  _plug upper ap2 lan 02:00:00:00:01:32
+  _join ground upper
+  local a; for a in ap1 ap2; do
+    ip -n $a link add br0 type bridge mcast_snooping 0; ip -n $a link set dev br0 up; ip -n $a link set dev lan master br0
+    _wire $a air 02:00:00:00:0a:0${a#ap} phone $a 02:00:00:00:01:77
+    ip -n $a link set dev air master br0; ip -n phone link set dev $a down
+  done
+  access ground counter 10; access ground ap1 10; access upper ap2 10
+  trunk ground upper 10 30; trunk upper ground 10 30; trunk ground router 10 30
+  _internet
+  local v; for v in 10 30; do ip -n router link add link lan name lan.$v type vlan id $v; ip -n router addr add 192.168.$v.1/24 dev lan.$v; ip -n router link set dev lan.$v up; done
+  cat >/etc/lab/dhcp.conf <<'CONF'
+port=0
+interface=lan.10
+interface=lan.30
+dhcp-range=192.168.10.100,192.168.10.150,12h
+dhcp-range=192.168.30.100,192.168.30.150,12h
+dhcp-option=option:dns-server,198.51.100.53
+dhcp-sequential-ip
+dhcp-authoritative
+no-ping
+CONF
+  dhcpd
+  _dns phone; _gate 192.168.10.1 counter
+  echo "ap1 is on the ground floor, ap2 upstairs. The phone is switched off (walk ap1, walk ap2)."
+}
+# walk <ap>: the phone leaves the access point it is using and joins this one, then asks for an address
+walk() {
+  local a; for a in ap1 ap2; do [ $a = "$1" ] || { ip -n phone addr flush dev $a; ip -n phone link set dev $a down; }; done
+  ip -n phone link set dev "$1" up
+  on phone udhcpc -i "$1" -n -q -t 3 -T 1 -s /etc/lab/dhcp-client.sh 2>&1 | sed -n 's/^udhcpc: lease of \([0-9.]*\).*/phone on '"$1"': \1/p'
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -732,6 +965,45 @@ CONF
 _plan_case24() {
   _plan_front >/dev/null; _program web 3000 25 only-https; _shopfront 'proxy_pass http://127.0.0.1:3000;'
   echo "Case 24. Everybody: \"too many redirects\" since the program was told to insist on https."
+}
+
+_plan_case25() {
+  _plan_stick >/dev/null; _legs; access ground counter 30
+  echo "Case 25. Mitu moved her desk to the window this morning. The light of her socket is on, but nothing opens."
+}
+_plan_case26() {
+  _plan_loop >/dev/null; on counter ping -c 1 -W 1 192.168.1.11 >/dev/null
+  spare in; on counter arping -q -c 1 -w 1 -I eth0 192.168.1.11
+  echo "Case 26. Everybody, both floors: it all stopped in the same second. Somebody was tidying up under the desk."
+}
+_plan_case27() {
+  _office core floor1 floor2; _new counter kitchen
+  _plug core counter eth0 02:00:00:00:01:10 192.168.1.10/24; _plug floor1 kitchen eth0 02:00:00:00:01:11 192.168.1.11/24
+  ip -n core link set dev br0 address 02:00:00:00:cc:30; ip -n floor1 link set dev br0 address 02:00:00:00:cc:20; ip -n floor2 link set dev br0 address 02:00:00:00:cc:10
+  local s; for s in core floor1 floor2; do ip -n $s link set dev br0 type bridge stp_state 1; done
+  _join core floor1; _join core floor2 2mbit; _join floor1 floor2 2mbit; settled core floor1 floor2
+  echo "Case 27. The kitchen (floor1) copies files from the counter (core) four times slower, since an old switch (floor2) was added for a third floor."
+}
+_plan_case28() {
+  _plan_team >/dev/null; team balance-xor layer2
+  local m; for m in nas sw; do on $m tc qdisc replace dev cable2 root netem loss 100%; done
+  echo "Case 28. pc2 and pc4 cannot find the backup server (nas, 192.168.1.9). pc1 and pc3 can. All the lights are on."
+}
+_plan_case29() {
+  _plan_stick >/dev/null; _legs
+  on router nft 'table inet rooms { chain between { type filter hook forward priority filter; policy drop; ct state established,related accept; iifname { "lan.10", "lan.30" } oifname "wan" accept; iifname "lan.10" oifname "lan.40" accept; }; }'
+  _wire ground port7 02:00:00:00:00:77 ground port8 02:00:00:00:00:78
+  local x; for x in port7 port8; do ip -n ground link set dev $x master br0; on ground tc qdisc add dev $x root tbf rate 8mbit burst 8k limit 40k; done
+  access ground port7 30; access ground port8 40
+  ip -n guest addr add 192.168.40.66/24 dev eth0; sleep 1
+  echo "Case 29. The rules on the router are right, and still a guest opened the camera's page. The laptop of the guest has a second address now, 192.168.40.66."
+}
+_plan_case30() {
+  _office ground desk; _new counter manager
+  _plug ground counter eth0 02:00:00:00:01:10 192.168.1.10/24; _plug desk manager eth0 02:00:00:00:01:20 192.168.1.20/24
+  ip -n ground link set dev br0 type bridge stp_state 1; ip -n desk link set dev br0 type bridge stp_state 1
+  _join ground desk; on ground bridge link set dev desk guard on; sleep 2.5; settled ground
+  echo "Case 30. The manager put a small switch (desk) between the wall and the computer, to get a second socket. Since then the manager has no network at all."
 }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.

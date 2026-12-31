@@ -14,7 +14,7 @@
 
 ## 🗺️ সূচিপত্র
 
-বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 থেকে Part 4 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
+বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 থেকে Part 5 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
 
 | Part | কী শিখবেন | অবস্থা |
 | --- | --- | --- |
@@ -22,7 +22,7 @@
 | [Part 2: ঠিকানার হিসাব](./subnetting) | Subnetting হাতে-কলমে, VLSM ও শাখার ঠিকানার খাতা, DHCP, NAT, port forwarding, IPv6 | ✅ তৈরি |
 | [Part 3: ভরসার আলাপ](./ports) | Port, UDP, TCP-র handshake, হারানো packet, গতি নিয়ন্ত্রণ, `TIME_WAIT`, socket code, QUIC | ✅ তৈরি |
 | [Part 4: নাম ও web](./dns-basics) | DNS-এর পুরো পথ ও TTL, HTTP ও HTTP/2, TLS ও certificate, reverse proxy, load balancer, cache, CDN | ✅ তৈরি |
-| Part 5: অফিসের ভেতর | Switch, VLAN, STP, link জোড়া, বড় অফিসের Wi-Fi | লেখা হবে |
+| [Part 5: অফিসের ভেতর](./switching) | Switch, VLAN ও তার মাঝের পাহারা, STP, জোড়া তার, Wi-Fi-র বাতাস ও roaming | ✅ তৈরি |
 | Part 6: দূরের পথ | Routing, OSPF, BGP, বাড়তি রাউটার, internet আসলে কীভাবে জোড়া | লেখা হবে |
 | Part 7: নিরাপত্তা | ACL, firewall, আক্রমণ চেনা ও ঠেকানো, VPN, zero trust | লেখা হবে |
 | Part 8: Linux, cloud ও বড় system | Namespace, Docker ও Kubernetes-এর network, VPC, VXLAN, QoS, গতি বাড়ানো, monitoring, eBPF | লেখা হবে |
@@ -35,8 +35,8 @@
 - **একদম নতুন:** [অধ্যায় ১](./basics) থেকে ক্রমে, দিনে একটি। প্রতিটি পড়তে আর হাতে চালাতে এক ঘণ্টার মতো রাখুন।
 - **Programmer, network সব সময় ঝাপসা লাগে:** [একটি click-এর যাত্রা](./one-click), তারপর [খামের ভেতর খাম](./tcp-ip-model), তারপর পুরো [Part 3](./ports) আর [Part 4](./dns-basics)।
 - **নিজের website চালান:** সোজা [Part 4](./dns-basics): নাম, certificate, proxy, CDN।
-- **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands), তারপর [DHCP](./dhcp-basics) আর [port forwarding](./port-forwarding)।
-- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review) আর [বিকল দরজাগুলো](./part4-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
+- **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands), তারপর [DHCP](./dhcp-basics), [port forwarding](./port-forwarding) আর পুরো [Part 5](./switching)।
+- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review), [বিকল দরজাগুলো](./part4-review) আর [বিকল অফিসগুলো](./part5-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
 
 ## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
@@ -78,6 +78,8 @@ docker run -it --rm --name netlab --hostname lab \
 | `timed counter eth0 "tcp port 80" on counter curl ...` | `spy`-এর মতোই, সাথে ঘড়ি আর যন্ত্রের নাম (Part 3 থেকে) |
 | `dhcp counter` | কাউন্টার ঘরে ঢুকে ঠিকানা চায়, যেমন phone করে (Part 2 থেকে) |
 | `front site.conf` | `web`-এ এই নিয়মে nginx চালায় বা নতুন নিয়ম পড়ায় (Part 4 থেকে) |
+| `access ground counter 10`, `trunk ground upper 10 30` | switch-এর একটি port-কে একটি ঘরে দেয়, বা কয়েকটি ঘর পার হতে দেয় (Part 5 থেকে) |
+| `doors ground` | switch-এর কোন port খোলা, কোনটি ঘুমিয়ে (Part 5 থেকে) |
 | `lab off` | সব মুছে দেয় |
 
 - `[আউটপুট]` আপনারও হুবহু আসবে। `[নমুনা আউটপুট]`-এ সময় বা এলোমেলো নম্বর আলাদা হবে।
