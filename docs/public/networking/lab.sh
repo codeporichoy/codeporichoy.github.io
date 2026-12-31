@@ -65,7 +65,7 @@ _off() {
     pids=$(ip netns pids "$name"); [ -z "$pids" ] || { kill $pids; kill -CONT $pids; } 2>/dev/null
     ip netns del "$name"
   done
-  pkill -9 -f /opt/routing/ 2>/dev/null; pkill -9 keepalived 2>/dev/null
+  pkill -9 -f /opt/routing/ 2>/dev/null; pkill -9 "keepalived|dnsmasq" 2>/dev/null
   rm -rf /etc/netns /run/dhcp.pid /var/run/frr/* /run/vrrp /etc/lab/r?.vrrp; _port=0
 }
 
@@ -1476,6 +1476,304 @@ rows = [(r["formatted"]["value"], r["formatted"]["key"]) if "formatted" in r els
 for value, key in sorted(rows, reverse=True): print(f"{socket.inet_ntoa(struct.pack("=I", key)):<16}{value}")'
 }
 
+# --- Part 9 ---
+
+# two rooms and a box between them. The box has two cards, and its kernel has been told to do nothing at all
+_plan_bench() {
+  _new counter box server
+  _wire counter eth0 02:00:00:00:01:10 box lan 02:00:00:00:01:01
+  _wire server eth0 02:00:00:00:09:80 box far 02:00:00:00:09:01
+  on box sysctl -qw net.ipv4.ip_forward=0 net.ipv4.conf.all.arp_ignore=8 net.ipv4.icmp_echo_ignore_all=1
+  ip -n counter addr add 192.168.1.10/24 dev eth0; ip -n counter route add default via 192.168.1.1
+  ip -n server addr add 10.9.0.80/24 dev eth0; ip -n server route add default via 10.9.0.1
+  _says server 80 "hello from the other room"; sleep 0.5
+  echo "counter 192.168.1.10 --- [lan] box [far] --- server 10.9.0.80"
+  echo "The box has two cards, no address, and forwards nothing. The router is for you to write."
+}
+
+# the shop with a new router, straight from its carton. The provider's line is plugged in
+_plan_blank() {
+  _switch sw; _new counter kitchen camera router
+  _plug sw counter eth0 02:00:00:00:01:10
+  _plug sw kitchen eth0 02:00:00:00:01:11
+  _plug sw camera eth0 02:00:00:00:01:90
+  _plug sw router lan 02:00:00:00:01:01
+  _internet; _camera
+  local m; for m in counter kitchen camera; do mkdir -p /etc/netns/$m; echo "# nothing yet" >/etc/netns/$m/resolv.conf; done
+  rm -rf /etc/router; mkdir -p /etc/router; restart router
+  cat <<'MAP'
+counter, kitchen, camera --- sw --- [lan] router [wan] --- isp 203.0.113.1 --- web, dns
+Nobody has an address. The provider's paper says: yours is 203.0.113.10/24, the way out is 203.0.113.1, names at 198.51.100.53
+MAP
+}
+# restart <machine>: load shedding. Everything that lived only in its memory is gone. Then /etc/<machine>/start runs, if there is one
+restart() {
+  local m=$1 c p; p="$(ip netns pids "$m") $(cat /run/$m.pid 2>/dev/null)"; kill -9 $p 2>/dev/null; rm -f /run/$m.pid; sleep 0.2
+  on "$m" nft flush ruleset; on "$m" sysctl -qw net.ipv4.ip_forward=0
+  for c in lan wan; do ip -n "$m" addr flush dev $c; ip -n "$m" link set $c down; done
+  [ ! -x "/etc/$m/start" ] || on "$m" "/etc/$m/start"
+}
+
+# the company: two floors, two routers, two providers, a branch in Chattogram. "bare" is how it looked before the plan:
+# one room for everybody, one router at work, the second still in its box (plugged in, no settings)
+_plan_bare() {
+  _office ground upper; _routers r1 r2 isp1 isp2 big ctg; _new counter manager db camera guest attic karim web dns
+  _plug ground counter eth0 02:00:00:00:01:10 192.168.1.10/24
+  _plug ground db eth0 02:00:00:00:01:60 192.168.1.60/24
+  _plug ground camera eth0 02:00:00:00:01:90 192.168.1.90/24
+  _plug upper manager eth0 02:00:00:00:01:20 192.168.1.20/24
+  _plug upper guest eth0 02:00:00:00:01:50 192.168.1.50/24
+  _plug upper attic eth0 02:00:00:00:01:77 192.168.1.77/24
+  _plug ground r1 lan 02:00:00:00:01:01 192.168.1.1/24
+  _plug upper r2 lan 02:00:00:00:01:02
+  _join ground upper 100mbit
+  _line r1 203.0.113.10/24 isp1 203.0.113.1/24 50mbit 2ms
+  _line r2 192.0.2.10/25 isp2 192.0.2.1/25 20mbit 5ms
+  _line isp1 10.99.1.1/30 big 10.99.1.2/30 1000mbit 2ms
+  _line isp2 10.99.2.1/30 big 10.99.2.2/30 1000mbit 2ms
+  _line ctg 192.0.2.130/25 big 192.0.2.129/25 20mbit 5ms
+  _house ctg 10.47.17.1/24 karim 10.47.17.10/24
+  _switch dc; _plug dc big dc 02:00:00:00:03:01 198.51.100.1/24
+  _plug dc web eth0 02:00:00:00:03:80 198.51.100.80/24; _plug dc dns eth0 02:00:00:00:03:53 198.51.100.53/24
+  local m; for m in web dns; do ip -n $m route add default via 198.51.100.1; done
+  ip -n isp1 route add default via 10.99.1.2; ip -n isp2 route add default via 10.99.2.2; ip -n ctg route add default via 192.0.2.129
+  ip -n big route add 203.0.113.0/24 via 10.99.1.1; ip -n big route add 192.0.2.0/25 via 10.99.2.1
+  ip -n r1 route add default via 203.0.113.1; ip -n r2 route add default via 192.0.2.1
+  on r1 nft 'table ip nat { chain out { type nat hook postrouting priority srcnat; oifname "isp1" masquerade; }; }'
+  on ctg nft 'table ip nat { chain out { type nat hook postrouting priority srcnat; oifname "big" masquerade; }; }'
+  on big nft 'table ip rules { chain f { type filter hook forward priority 0; ip saddr { 10.0.0.0/8, 192.168.0.0/16 } drop; ip daddr { 10.0.0.0/8, 192.168.0.0/16 } reject; }; }'
+  _gate 192.168.1.1 counter db camera manager guest attic; _dns karim ctg r1 r2 web
+  on dns dnsmasq --no-resolv --no-hosts --log-facility=/var/log/dns.log --pid-file=/run/dns.pid --host-record=rinacafe.example,198.51.100.80 --local=/example/ --local-ttl=300
+  _web; rm -rf /etc/company /run/company; mkdir -p /etc/company /run/company
+  _says counter 8000 "the shared folder of the office"; _says manager 8000 "the papers of the manager"; _says db 5432 "today: 214 orders"
+  _says camera 8080 "camera 1: the cash desk"; _says attic 8080 "recorder: 90 days of film, no password"; _says guest 8000 "a phone"; _says karim 8000 "the folder of Chattogram"
+  sleep 0.8
+  cat <<'MAP'
+ground   counter, db, camera, and router r1 --- isp1 (50 Mbps) ---\
+  |      (one cable)                                               big --- web, dns, and ctg (Chattogram) --- karim
+upper    manager, guest, and router r2 ------- isp2 (20 Mbps) ---/
+MAP
+}
+
+# matrix: everybody knocks at everybody's door, and we write down who opens
+matrix() {
+  local from to n; rm -rf /tmp/matrix; mkdir -p /tmp/matrix
+  local -A room=([counter]=office [db]=servers [camera]=things [guest]=guests [karim]=ctg [web]=internet) port=([counter]=8000 [db]=5432 [camera]=8080 [guest]=8000 [karim]=8000 [web]=80) at
+  for to in counter db camera guest karim; do at[$to]=$(ip -n $to -4 -o addr show dev eth0 | awk '{sub(/\/.*/, "", $4); print $4; exit}'); done; at[web]=198.51.100.80
+  for from in counter db camera guest karim; do for to in counter db camera guest karim web; do
+    [ $from = $to ] || (on $from curl -s -m 1.5 -o /dev/null "http://${at[$to]}:${port[$to]}/" && echo yes >/tmp/matrix/$from-$to || echo - >/tmp/matrix/$from-$to) &
+  done; done; wait
+  printf '%-9s' "from"; for to in counter db camera guest karim web; do printf '%-9s' ${room[$to]}; done | sed 's/ *$//'; echo
+  for from in counter db camera guest karim; do
+    printf '%-9s' ${room[$from]}; for to in counter db camera guest karim web; do [ $from = $to ] && n=. || n=$(cat /tmp/matrix/$from-$to); printf '%-9s' $n; done | sed 's/ *$//'; echo
+  done
+}
+
+# the settings of the company, written from one plan
+_company_files() {
+  mkdir -p /etc/company /run/company
+  cat >/etc/company/company.plan <<'PLAN'
+# room <name> <VLAN> <network> <what it is for>
+room office   10  10.47.1.0/24   counters and desks
+room servers  20  10.47.2.0/24   the order database
+room guests   30  10.47.4.0/23   phones of the customers
+room things   40  10.47.3.0/24   cameras and the recorder
+room ctg      -   10.47.17.0/24  Chattogram, behind the tunnel
+
+# host <name> <room> <last number> <MAC>: always the same address
+host db      servers  60  02:00:00:00:01:60
+host camera  things   90  02:00:00:00:01:90
+host attic   things   77  02:00:00:00:01:77
+
+# allow <from> <to> <port, or any>. What is not here is forbidden
+allow office  servers   5432
+allow office  things    8080
+allow ctg     servers   5432
+allow office  internet  any
+allow servers internet  any
+allow guests  internet  any
+PLAN
+  cat >/etc/company/make.py <<'CODE'
+import ipaddress
+import pathlib
+import sys
+
+plan = pathlib.Path(sys.argv[1])
+rooms, hosts, allowed = {}, [], []
+for line in plan.read_text().splitlines():
+    word, *rest = line.split() or ["#"]
+    if word == "room":
+        rooms[rest[0]] = (rest[1], ipaddress.ip_network(rest[2]))
+    elif word == "host":
+        hosts.append(rest)
+    elif word == "allow":
+        allowed.append(rest)
+
+local = {name: (vlan, net) for name, (vlan, net) in rooms.items() if vlan != "-"}
+card = {name: f"lan.{vlan}" for name, (vlan, net) in local.items()} | {"ctg": "wg0"}
+note = f"# written by make.py from {plan.name}. Do not edit: change the plan and run it again\n"
+
+def rules(line):
+    text = [note + "flush ruleset", "table ip company {", "  chain through {",
+            "    type filter hook forward priority filter; policy drop;",
+            "    ct state established,related accept"]
+    for source, target, port in allowed:
+        door = "" if port == "any" else f" tcp dport {port}"
+        way_out = line if target == "internet" else card[target]
+        text.append(f'    iifname "{card[source]}" oifname "{way_out}"{door} accept')
+    text += ["    counter", "  }", "  chain inside {",
+             "    type filter hook input priority filter; policy drop;",
+             '    ct state established,related accept', '    iifname "lo" accept',
+             "    ip protocol { icmp, vrrp } accept",
+             '    iifname "lan.*" udp dport { 53, 67 } accept', '    iifname "lan.*" tcp dport 53 accept', "  }",
+             "  chain out {", "    type nat hook postrouting priority srcnat;",
+             f'    oifname "{line}" masquerade', "  }", "}"]
+    return text
+
+def names(first):
+    text = [note + "no-resolv", "no-hosts", "server=198.51.100.53", "local=/rina.internal/", "dhcp-sequential-ip", "no-ping", "except-interface=wg0"]
+    for name, (vlan, net) in local.items():
+        text += [f"dhcp-range=set:{name},{net[first]},{net[first + 49]},{net.netmask},12h",
+                 f"dhcp-option=tag:{name},option:router,{net[1]}", f"dhcp-option=tag:{name},option:dns-server,{net[1]}"]
+    for name, room, number, mac in hosts:
+        address = local[room][1][int(number)]
+        text += [f"dhcp-host={mac},{address}", f"host-record={name}.rina.internal,{address}"]
+    return text
+
+def vrrp(line, priority):
+    text = [note + "global_defs {", "  script_user root", "  enable_script_security", "}",
+            "vrrp_script line {", '  script "/usr/bin/ping -c 1 -W 1 198.51.100.1"', "  interval 1", "  fall 2", "  rise 2", "  weight -50", "}",
+            "vrrp_instance company {", "  interface lan.10", "  virtual_router_id 47", f"  priority {priority}", "  advert_int 1", "  virtual_ipaddress {"]
+    text += [f"    {net[1]}/{net.prefixlen} dev {card[name]}" for name, (vlan, net) in local.items()]
+    return text + ["  }", "  track_script {", "    line", "  }",
+                   '  notify_master "/etc/company/vpn.sh up"', '  notify_backup "/etc/company/vpn.sh down"', '  notify_fault "/etc/company/vpn.sh down"', "}"]
+
+for router, line, own, priority, first in (("r1", "isp1", 2, 150, 100), ("r2", "isp2", 3, 120, 150)):
+    folder = plan.parent / router
+    folder.mkdir(exist_ok=True)
+    cards = [f"{vlan} {net[own]}/{net.prefixlen}" for vlan, net in local.values()]
+    for file, text in (("cards", cards), ("rules.nft", rules(line)), ("names.conf", names(first)), ("vrrp.conf", vrrp(line, priority))):
+        (folder / file).write_text("\n".join(text) + "\n")
+print(f"{len(local)} rooms, {len(allowed)} permissions, written for r1 and r2")
+CODE
+  cat >/etc/company/apply.sh <<'CODE'
+#!/bin/bash
+# apply.sh <router>: put the files of /etc/company/<router> to work on that router
+set -e
+dir=/etc/company/$1; run=/run/company/$1
+on() { ip netns exec "$@"; }
+stop() { [ -f $1 ] || return 0; local p=$(cat $1); kill $p 2>/dev/null || return 0; for i in $(seq 50); do kill -0 $p 2>/dev/null || return 0; sleep 0.1; done; }
+
+on $1 nft -c -f $dir/rules.nft                      # only checks. A mistake stops us here, and nothing has changed
+on $1 nft -f $dir/rules.nft                         # the guard first, the doors later
+ip -n $1 addr flush dev lan
+while read vlan address; do
+  ip -n $1 link add link lan name lan.$vlan type vlan id $vlan 2>/dev/null || true
+  ip -n $1 addr replace $address dev lan.$vlan; ip -n $1 link set lan.$vlan up
+done <$dir/cards
+stop $run.names; stop $run.vrrp                     # the old ones say goodbye before the new ones start
+on $1 dnsmasq --conf-file=$dir/names.conf --dhcp-leasefile=$run.leases --pid-file=$run.names --log-facility=/var/log/$1.names.log
+on $1 keepalived -f $dir/vrrp.conf -p $run.vrrp -r $run.vrrp2 -l -g /var/log/$1.vrrp.log
+CODE
+  cat >/etc/company/verify.py <<'CODE'
+import pathlib
+import sys
+
+DOORS = {"office": "8000", "servers": "5432", "things": "8080", "guests": "8000", "ctg": "8000", "internet": "80"}
+allowed = {}
+for line in pathlib.Path(sys.argv[1]).read_text().splitlines():
+    if line.startswith("allow "):
+        source, target, port = line.split()[1:4]
+        allowed.setdefault((source, target), set()).add(port)
+
+head, *rows = [line.split() for line in sys.stdin]
+wrong = 0
+for source, *answers in rows:
+    for target, answer in zip(head[1:], answers):
+        if (source, target) == ("ctg", "internet"):
+            continue  # Chattogram has a line of its own
+        planned = "yes" if allowed.get((source, target), set()) & {"any", DOORS[target]} else "-"
+        if answer not in (planned, "."):
+            wrong += 1
+            print(f"{source} -> {target}: the plan says {planned}, the network says {answer}")
+print(f"{wrong} differences between the plan and the network")
+CODE
+  cat >/etc/company/vpn.sh <<'CODE'
+#!/bin/bash
+# vpn.sh up|down: only the router that is chief holds the tunnel to Chattogram
+ip link del wg0 2>/dev/null
+[ "$1" = up ] || exit 0
+ip link add wg0 type wireguard
+/usr/local/bin/wg setconf wg0 /etc/company/vpn.conf
+ip addr add 10.47.255.1/30 dev wg0
+ip link set wg0 mtu 1420 up
+ip route replace 10.47.17.0/24 dev wg0
+CODE
+  chmod +x /etc/company/*.sh
+}
+# paint: the ports of the two switches, room by room
+paint() {
+  access ground counter 10; access upper manager 10
+  access ground db 20; access upper guest 30
+  access ground camera 40; access upper attic 40
+  trunk ground upper 10 20 30 40; trunk upper ground 10 20 30 40
+  trunk ground r1 10 20 30 40; trunk upper r2 10 20 30 40
+}
+# vpnkeys: one pair of keys for Dhaka (both routers carry it) and one for Chattogram, whose end is started here
+vpnkeys() {
+  mkdir -p /etc/wg; keys dhaka ctg
+  printf '%s\n' "[Interface]" "PrivateKey = $(cat /etc/wg/dhaka.key)" "[Peer]" "PublicKey = $(cat /etc/wg/ctg.pub)" "Endpoint = 192.0.2.130:51820" "AllowedIPs = 10.47.17.0/24, 10.47.255.2/32" "PersistentKeepalive = 5" >/etc/company/vpn.conf
+  printf '%s\n' "[Interface]" "PrivateKey = SECRET(ctg)" "ListenPort = 51820" "[Peer]" "PublicKey = PUBLIC(dhaka)" "AllowedIPs = 10.47.0.0/20, 10.47.255.1/32" >/tmp/ctg.conf
+  tunnel ctg 10.47.255.2/30 /tmp/ctg.conf
+}
+# chief: which router has the address of the gateway right now?
+chief() { local r; for r in r1 r2; do ip -n $r addr show dev lan.10 2>/dev/null | grep -q '10.47.1.1/' && echo -n "$r "; done; echo; }
+waitchief() { local i; for i in $(seq 100); do [ "$(chief)" = "$1 " ] && break; sleep 0.1; done; sleep 1; }  # one more second, for everybody to hear it
+# falls <r1|r2>: this router loses its power. rises <r1|r2>: it gets it back, and starts from its files
+falls() {
+  local r=$1 p; p=$(ip netns pids $r); kill -9 $p $(cat /run/company/$r.names) 2>/dev/null; rm -f /run/company/$r.names /run/company/$r.vrrp*; ip -n $r link set lan down; ip -n $r link set isp${r#r} down
+  on $r nft flush ruleset; ip -n $r link del wg0 2>/dev/null; for p in 10 20 30 40; do ip -n $r link del lan.$p 2>/dev/null; done
+}
+rises() { local r=$1; ip -n $r link set lan up; ip -n $r link set isp${r#r} up; [ $r = r1 ] && ip -n r1 route add default via 203.0.113.1 || ip -n r2 route add default via 192.0.2.1; /etc/company/apply.sh $r; }
+# outage <machine> <url> <seconds>: ask five times a second, and say how long nobody answered
+outage() {
+  on "$1" python3 - "$2" "$3" <<'CODE'
+import subprocess
+import sys
+import time
+
+begin, last, worst = time.time(), time.time(), 0
+while time.time() - begin < float(sys.argv[2]):
+    if subprocess.run(["curl", "-s", "-m", "0.4", "-o", "/dev/null", sys.argv[1]]).returncode == 0:
+        worst, last = max(worst, time.time() - last), time.time()
+    time.sleep(0.1)
+worst = max(worst, time.time() - last)
+print("nobody noticed" if worst < 1 else f"silence of {worst:.0f} seconds")
+CODE
+}
+# the company in the morning after the move: new rooms, one router, and no tunnel yet
+_plan_moved() {
+  _plan_bare >/dev/null; _company_files; rm /etc/company/vpn.sh; paint
+  python3 /etc/company/make.py /etc/company/company.plan >/dev/null
+  /etc/company/apply.sh r1; waitchief r1
+  local m; for m in counter manager db camera attic guest; do dhcp $m >/dev/null & done; wait
+  echo "four rooms, and r1 is the gateway of all of them. r2 is plugged in and has no settings. Chattogram is still outside."
+}
+_plan_company() {
+  _plan_bare >/dev/null; _company_files; paint; vpnkeys
+  python3 /etc/company/make.py /etc/company/company.plan >/dev/null
+  /etc/company/apply.sh r1; waitchief r1
+  local m; for m in counter manager db camera attic guest; do dhcp $m >/dev/null & done; wait
+  /etc/company/apply.sh r2; sleep 0.5
+  for m in $(seq 40); do on karim curl -s -m 0.5 -o /dev/null http://10.47.2.60:5432/ && break; sleep 0.1; done
+  cat <<'MAP'
+office   VLAN 10  10.47.1.0/24    counter, manager        r1 --- isp1 (50 Mbps)
+servers  VLAN 20  10.47.2.0/24    db .60 (port 5432)      r2 --- isp2 (20 Mbps)
+guests   VLAN 30  10.47.4.0/23    guest                   the gateway of every room is .1, r1 or r2
+things   VLAN 40  10.47.3.0/24    camera .90, attic .77   ctg 10.47.17.0/24 karim, through a tunnel
+MAP
+}
+
 # Broken shops for the review of Part 1. Do not read on before you have solved them!
 _plan_case1() { _plan_shop >/dev/null; ip -n laptop route replace default via 192.168.1.254; echo "Case 1. Laptop: the printer works, the internet does not."; }
 _plan_case2() { _plan_shop >/dev/null; on web nginx -c /etc/lab/nginx.conf -s stop 2>/dev/null; sleep 0.3; echo "Case 2. Everybody: our own site is down, other things work."; }
@@ -1925,6 +2223,41 @@ CODE
   bpftool map update name banned key 192 0 2 200 value 0 0 0 0 0 0 0 0; bpftool map update name banned key 198 51 100 80 value 0 0 0 0 0 0 0 0
   echo "Case 48. Our own website (198.51.100.80) opens for nobody in the shop. The name server beside it (198.51.100.53) answers. The company says: the answers of the website do reach your router."
 }
+
+# Broken nights in the company, for the last review.
+_plan_case49() {
+  _plan_company >/dev/null; on upper bridge vlan del dev ground vid 30; ip -n guest addr flush dev eth0; dhcp guest >/dev/null
+  echo "Case 49. Upstairs was cleaned up last night. This morning the phones of the customers join the Wi-Fi and get an address, and nothing opens. The manager, on the same floor, works as always."
+}
+_plan_case50() {
+  _plan_company >/dev/null; ip -n dns addr del 198.51.100.53/24 dev eth0; ip -n dns addr add 198.51.100.54/24 dev eth0; ip -n dns route add default via 198.51.100.1
+  echo "Case 50. Since ten o'clock 'the internet is down' for everybody. The database by its name (db.rina.internal) opens. The provider says: nothing is wrong, and we wrote to you last month."
+}
+_plan_case51() {
+  _plan_company >/dev/null; ip -n counter route replace default via 10.47.1.3; falls r2
+  echo "Case 51. The second router (r2) went out for repair at noon. It was not even in charge. Since then the counter has no internet and no database. The manager, in the same room, has both."
+}
+_plan_case52() {
+  _plan_company >/dev/null
+  on ctg nft 'table ip gate { chain in { type filter hook input priority 0; iifname "big" udp dport 51820 ip saddr != 203.0.113.10 drop; }; }'
+  falls r1; waitchief r2; sleep 2
+  echo "Case 52. r1 lost its power, and r2 took over as in every drill. Dhaka works. Karim in Chattogram sees no orders. The tunnel script is on both routers, and the keys are right."
+}
+_plan_case53() {
+  _plan_company >/dev/null
+  on isp1 nft 'table ip quiet { chain f { type filter hook forward priority 0; ip protocol icmp drop; }; }'; waitchief r2
+  echo "Case 53. Since this morning the whole company runs on the second, slow line. The first provider has measured his line three times: 50 Mbps, no fault. r1 is healthy, all lights are on."
+}
+_plan_case54() {
+  _plan_company >/dev/null; ip -n attic link set eth0 down; ip -n attic addr flush dev eth0; ip -n attic link set eth0 address 02:00:00:00:02:77; ip -n attic link set eth0 up; dhcp attic >/dev/null
+  echo "Case 54. The recorder in the attic was replaced by the same model. It has an address and it records. From the office, http://attic.rina.internal:8080/ does not open any more."
+}
+
+# lab mystery: one of the first 48 cases, and nobody says which. (MYSTERY=14 lab mystery takes that one.) answer: the solution's place
+_plan_mystery() {
+  local n=${MYSTERY:-$((RANDOM % 48 + 1))}; "_plan_case$n" >/tmp/mystery; sed -E 's/^Case [0-9]+\. //' /tmp/mystery; echo "$n $SECONDS" >/run/mystery
+}
+answer() { local n t; read -r n t </run/mystery; echo "It was case $n, in the review of Part $(((n - 1) / 6 + 1)). You had it for $(((SECONDS - t) / 60)) minutes."; }
 
 # lab <plan>: throw the old network away and build a new one. "lab off" only throws away.
 lab() {

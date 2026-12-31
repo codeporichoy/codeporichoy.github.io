@@ -43,7 +43,7 @@ dhaka --- ctg is a radio line of 3 Mbps. dhaka --- syl and syl --- ctg are fibre
 ```bash
 _rip dhaka ctg syl; sleep 8
 ask dhaka "show running-config" | sed -n '/^router rip/,/^exit/p'
-ip -n dhaka route | grep rip
+ip -n dhaka route | grep rip | sed 's/nhid [0-9]* //'
 ```
 
 ```text [আউটপুট]
@@ -52,9 +52,9 @@ router rip
  passive-interface lan
  timers basic 5 15 10
 exit
-10.47.1.0/24 nhid 10 via 10.47.255.2 dev ctg proto rip metric 20
-10.47.2.0/24 nhid 8 via 10.47.255.6 dev syl proto rip metric 20
-10.47.255.8/30 nhid 10 via 10.47.255.2 dev ctg proto rip metric 20
+10.47.1.0/24 via 10.47.255.2 dev ctg proto rip metric 20
+10.47.2.0/24 via 10.47.255.6 dev syl proto rip metric 20
+10.47.255.8/30 via 10.47.255.2 dev ctg proto rip metric 20
 ```
 
 `network` লাইনটি বলছে, "যেসব তারে তোমার `10.47`-এর ঠিকানা আছে, সেগুলোতে কথা বলো।" কোনো গন্তব্য লেখা নেই। তবু তিনটি নতুন পথ এসেছে, গায়ে লেখা `proto rip`: এগুলো শোনা কথা থেকে শেখা। (পেছনের `metric 20` kernel-এর নিজের হিসাব, RIP-এর ধাপ নয়। ধাপ একটু পরে দেখব।) কী শোনা কথা? তারে কান পাতি:
