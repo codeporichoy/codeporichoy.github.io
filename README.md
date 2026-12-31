@@ -20,7 +20,7 @@ The content is specifically designed for Bengali-speaking developers, providing 
 - 🦾 **AI Agent Engineer Book**: 48 chapters in 8 parts, from a 20-line agent loop to tools, MCP, sandboxes, memory, durable runs, multi-agent work, agent evals, permissions and a staged launch, with three projects.
 - 🧭 **AI Roadmap**: one common core, then twelve role books (AI Engineer, AI Agent Engineer, Harness Engineer, Voice AI Engineer and more). AI Engineer and AI Agent Engineer are complete; the other ten show the full learning path while they are being written.
 - 📋 **Project Management Roadmap**: 8 steps from the first charter to programs and portfolios, with Scrum, Kanban, critical path, Monte Carlo dates and earned value worked out on one bakery project, plus templates, practice projects, certificates and interview questions.
-- 🌐 **Networking Book** (Parts 1 to 5 of 9 written): every chapter starts from a real complaint and ends with proof, in a Docker lab that holds a whole shop network: switch, router, ISP, DNS and web server.
+- 🌐 **Networking Book** (Parts 1 to 6 of 9 written): every chapter starts from a real complaint and ends with proof, in a Docker lab that holds a whole shop network: switch, router, ISP, DNS and web server.
 - 📐 **Design Patterns & SOLID**: Industry-standard software design principles.
 - 🏛️ **Solution Architecture**: Scalability, Cloud architectures, and Microservices.
 - 🌓 **Premium UI/UX**: High-contrast dark mode, Anek Bangla headings, Inter and Noto Sans Bengali text, and mobile responsive design.

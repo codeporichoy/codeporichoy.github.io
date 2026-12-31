@@ -1174,13 +1174,24 @@ export default withMermaid({
           ]
         },
         {
+          text: 'Part 6: দূরের পথ',
+          collapsed: false,
+          items: [
+            { text: '৪০. Routing: প্রতিটি মোড়ে শুধু পরের মোড়', link: '/networking/routing-basics' },
+            { text: '৪১. দুটি লাইন, তবু অন্ধ', link: '/networking/two-lines' },
+            { text: '৪২. VRRP: দুই রাউটার, এক ঠিকানা', link: '/networking/vrrp' },
+            { text: '৪৩. RIP: রাউটারদের কানাকানি', link: '/networking/routing-distance-vector' },
+            { text: '৪৪. OSPF: সবার হাতে একই মানচিত্র', link: '/networking/routing-link-state' },
+            { text: '৪৫. BGP: internet-এর পথ কে চেনে', link: '/networking/bgp-basics' },
+            { text: '৪৬. BGP hijack: যেদিন ঠিকানা চুরি হলো', link: '/networking/bgp-hijack' },
+            { text: '৪৭. Internet-এর মানচিত্র: তার, বাজার আর যমজ গুদাম', link: '/networking/internet-map' },
+            { text: '🛠 Project ও Revision', link: '/networking/part6-review' },
+          ]
+        },
+        {
           text: 'পুরোনো নোট (নতুন করে লেখা হচ্ছে)',
           collapsed: true,
           items: [
-            { text: 'Routing Fundamentals', link: '/networking/routing-basics' },
-            { text: 'Distance Vector (RIP/EIGRP)', link: '/networking/routing-distance-vector' },
-            { text: 'Link-State (OSPF)', link: '/networking/routing-link-state' },
-            { text: 'Path Vector (BGP)', link: '/networking/bgp-basics' },
             { text: 'Access Control Lists (ACL)', link: '/networking/acls' },
           ]
         },
