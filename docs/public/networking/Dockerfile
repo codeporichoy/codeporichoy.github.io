@@ -5,6 +5,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
     dnsutils curl ca-certificates openssl netcat-openbsd nmap iperf3 ethtool \
     nftables conntrack dnsmasq udhcpc python3 procps less nginx-light frr wireguard-tools \
     unbound nsd keepalived \
+    gcc-bpf libbpf-dev bpftool \
  && rm -rf /var/lib/apt/lists/*
 
 # Newer Ubuntu hosts forbid a program called /usr/bin/wg to read our files, even in here. A copy elsewhere may.
