@@ -119,7 +119,7 @@ onMounted(loadProgress)
       <div class="wrap block">
         <h2 id="inside-title"><span class="matra">একটি অধ্যায়ের ভেতরে</span></h2>
         <p class="sub">
-          Python, DSA, Git, Docker, TypeScript, Node.js, Database, System Design, AI Engineer ও AI Agent Engineer বইয়ের {{ bn(['/python/', '/dsa/', '/git/', '/docker/', '/typescript/', '/nodejs/', '/database/', '/system-design/', '/ai-engineer/', '/ai-agent-engineer/'].reduce((n, book) => n + chaptersOf(book).length, 0)) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
+          Python, DSA, Git, Docker, TypeScript, Node.js, Database, System Design, Networking, AI Engineer ও AI Agent Engineer বইয়ের {{ bn(['/python/', '/dsa/', '/git/', '/docker/', '/typescript/', '/nodejs/', '/database/', '/system-design/', '/networking/', '/ai-engineer/', '/ai-agent-engineer/'].reduce((n, book) => n + chaptersOf(book).length, 0)) }}টি অধ্যায়ই এই ছকে লেখা। নিচের নমুনাটি
           <a :href="withBase(sample)">{{ titleOf(sample) }}</a> থেকে।
         </p>
         <dl>

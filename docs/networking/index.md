@@ -14,7 +14,7 @@
 
 ## 🗺️ সূচিপত্র
 
-বইটি এক Part এক Part করে লেখা হচ্ছে। **Part 1 থেকে Part 8 পড়ার জন্য তৈরি।** বাকিগুলোর তালিকা নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
+বইটি নয়টি Part-এ, আর **পুরোটাই পড়ার জন্য তৈরি**। তালিকাটি নিচে, যেন পুরো পথটি চোখের সামনে থাকে।
 
 | Part | কী শিখবেন | অবস্থা |
 | --- | --- | --- |
@@ -26,7 +26,7 @@
 | [Part 6: দূরের পথ](./routing-basics) | Routing, দুটি internet লাইন, বাড়তি রাউটার (VRRP), RIP, OSPF, BGP ও ঠিকানা চুরি, internet আসলে কীভাবে জোড়া | ✅ তৈরি |
 | [Part 7: নিরাপত্তা](./acls) | ACL, firewall, DMZ, ARP-এর মিথ্যা, খোলা দরজা ও password, DDoS, VPN, zero trust | ✅ তৈরি |
 | [Part 8: Linux, cloud ও বড় system](./namespaces) | Namespace, Docker ও Kubernetes-এর network, VXLAN, VPC, QoS, গতির হিসাব, monitoring, eBPF | ✅ তৈরি |
-| Part 9: Project ও Interview | নিজের রাউটার, নিজের DNS server, পুরো একটি কোম্পানির network, interview | লেখা হবে |
+| [Part 9: Project ও Interview](./own-router) | নিজের লেখা রাউটার, দোকানের আসল রাউটার, নিজের DNS server, একটি কোম্পানির পুরো network, interview | ✅ তৈরি |
 
 **কোথা থেকে শুরু করবেন?**
 
@@ -36,7 +36,8 @@
 - **দোকান বা অফিসের network দেখেন:** [OSI model](./osi-model)-এর পাঁচটি দোকান, [তার ও Wi-Fi](./cables), [তদন্তের যন্ত্রপাতি](./commands), তারপর [DHCP](./dhcp-basics), [port forwarding](./port-forwarding) আর পুরো [Part 5](./switching)। দুটি লাইন বা কয়েকটি শাখা থাকলে সাথে [অধ্যায় ৪০ থেকে ৪৪](./routing-basics)।
 - **নিরাপত্তার জন্য এসেছেন:** আগে [subnetting](./subnetting), [port](./ports) আর [handshake](./tcp-handshake), তারপর পুরো [Part 7](./acls)।
 - **Docker, Kubernetes বা cloud চালান:** [NAT](./nat), [port forwarding](./port-forwarding) আর [firewall](./firewall) ঝালিয়ে নিয়ে সোজা [Part 8](./namespaces)।
-- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review), [বিকল দরজাগুলো](./part4-review), [বিকল অফিসগুলো](./part5-review), [হারানো পথগুলো](./part6-review), [ভাঙা পাহারাগুলো](./part7-review) আর [আধুনিক ধাঁধাগুলো](./part8-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
+- **সামনে interview:** [এক প্রশ্ন, পাঁচ গভীরতা](./interview-questions), তারপর রোজ একটি `lab mystery` ([কীভাবে](./interview-table))।
+- **আগে শিখেছেন, যাচাই করতে চান:** সোজা [ছয়টি বিকল দোকান](./part1-review), তারপর [আরও ছয়টি](./part2-review), তারপর [বিকল আলাপগুলো](./part3-review), [বিকল দরজাগুলো](./part4-review), [বিকল অফিসগুলো](./part5-review), [হারানো পথগুলো](./part6-review), [ভাঙা পাহারাগুলো](./part7-review), [আধুনিক ধাঁধাগুলো](./part8-review) আর [কোম্পানির ছয় রাত](./part9-review)। যেটিতে আটকাবেন, সেই অধ্যায়টি পড়ুন।
 
 ## 🧠 প্রতিটি অধ্যায় যেভাবে সাজানো
 
@@ -86,6 +87,9 @@ docker run -it --rm --name netlab --hostname lab \
 | `keys dhaka ctg`, `tunnel dhaka 10.9.0.1/24 dhaka.conf` | WireGuard-এর চাবি বানায়, আর একটি VPN-এর মুখ বসায় (Part 7 থেকে) |
 | `box server docker0 menu 172.17.0.4/16` | server-এর ভেতরে একটি container-এর মতো ঘর বানায় (Part 8 থেকে) |
 | `cloudroute private 0.0.0.0/0 nat` | cloud-এর route table-এ একটি লাইন লেখে; একা লিখলে সব table দেখায় (Part 8 থেকে) |
+| `matrix` | কোম্পানির প্রতিটি ঘর থেকে বাকি সব ঘরের দরজায় টোকা দেয়, ফল এক ছকে (Part 9 থেকে) |
+| `chief`, `falls r1`, `rises r1` | কোন রাউটার এখন প্রধান; একটির বিদ্যুৎ যায়, আবার আসে (Part 9 থেকে) |
+| `lab mystery`, `answer` | ৪৮টি ভাঙা network-এর যেকোনো একটি, না বলে; পরে উত্তর (Part 9 থেকে) |
 | `lab off` | সব মুছে দেয় |
 
 - `[আউটপুট]` আপনারও হুবহু আসবে। `[নমুনা আউটপুট]`-এ সময় বা এলোমেলো নম্বর আলাদা হবে।

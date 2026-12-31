@@ -1220,6 +1220,22 @@ export default withMermaid({
             { text: '🛠 Project ও Revision', link: '/networking/part8-review' },
           ]
         },
+        {
+          text: 'Part 9: Project ও Interview',
+          collapsed: false,
+          items: [
+            { text: '৬৬. নিজের রাউটার: আশি লাইনে', link: '/networking/own-router' },
+            { text: '৬৭. দোকানের রাউটার: load-shedding-এর পরের সকাল', link: '/networking/shop-router' },
+            { text: '৬৮. নিজের DNS server: দশ সেকেন্ডে একবার', link: '/networking/own-dns' },
+            { text: '৬৯. কোম্পানির network: আগে কাগজে', link: '/networking/company-plan' },
+            { text: '৭০. কোম্পানির network: এক রাতে বাসা বদল', link: '/networking/company-build' },
+            { text: '৭১. দুই রাউটার, দুই লাইন, আর চট্টগ্রাম', link: '/networking/company-doors' },
+            { text: '৭২. হস্তান্তর: যে নিয়মের কথা কেউ জানত না', link: '/networking/company-handover' },
+            { text: '৭৩. Interview: এক প্রশ্ন, পাঁচ গভীরতা', link: '/networking/interview-questions' },
+            { text: '৭৪. Interview-এর টেবিলে: অচেনা রোগ আর ফাঁকা কাগজ', link: '/networking/interview-table' },
+            { text: '🛠 শেষ Revision', link: '/networking/part9-review' },
+          ]
+        },
       ],
       '/design-patterns/': [
         {

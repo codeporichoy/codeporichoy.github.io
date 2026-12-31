@@ -81,7 +81,7 @@ def tidy(text):
 def check(path, fill):
     page = path.read_text()
     box = f"cpnet-{path.stem}-{os.getpid()}"
-    started = sh("docker", "run", "-d", "--rm", "--name", box, "--hostname", "lab", "-m", "700m", *RIGHTS, "-v", f"{LAB}/lab.sh:/etc/lab/lab.sh:ro", "netlab", "sleep", "3600")
+    started = sh("docker", "run", "-d", "--init", "--rm", "--name", box, "--hostname", "lab", "-m", "700m", *RIGHTS, "-v", f"{LAB}/lab.sh:/etc/lab/lab.sh:ro", "netlab", "sleep", "3600")
     if started.returncode:
         return f"{path.name}: {started.stderr}"
     report, last, count, wrong, changes = [], None, 0, 0, []
